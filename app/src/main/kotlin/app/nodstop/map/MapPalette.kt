@@ -20,7 +20,7 @@ object MapPalette {
         /** The learned route: Google's route blue, with a darker edge. */
         val route: Long,
         val routeCasing: Long,
-        /** You: the blue dot (also the heading beam and the circle's tint). */
+        /** You: the blue dot (also the heading beam and the wake marks). */
         val me: Long,
         /** Bus stops on the map. */
         val busStop: Long,

@@ -127,7 +127,9 @@ Steps only he can do, the plain answer to "is there no approval?", and the secre
 `docs/LEARN.md` L0–L5, and Tae has now said go.
 - **Done when:** LEARN.md's milestones, in order, each its own PR. Next: L0's report from one recorded ride.
 
-### F6 (+F5). [ ] "Wake me 1 stop before", and the circle by default
+### F6 (+F5). [ ] "Wake me 1 stop before", and the circle by default (superseded by F40, 2026-11-28)
+Tae replaced this with F40: "x minutes before the stop, or x m before. Just those two. (no more circle)". What's left of
+it: a "1 stop before" choice would be a distance along the bus's road (F40's road knows each stop's), only if he asks.
 "that'd be nice. If we can know. this beats 5." And for 5: "wake when inside the radius, not time."
 - Today the alarm is timed (about 45 s before the stop), and your own circle rings on entry if you've set one.
   Tae wants place, not time, to be what he thinks in.
@@ -228,6 +230,15 @@ Ideas in the spirit of the Pūkeko alarm: what makes Nodstop feel made in Auckla
   jacket?"), the way each region gets its welcome joke. Never on a ring that went wrong.
 
 ## Done
+- [x] **F40. Measure the ride on the bus's road; wake by time or distance (2026-11-28, Run 14).** "Show accurate bus
+  route & walk routes… accurate bus time, and walk time… remaining time until arrival… alarm me x minutes before stop,
+  or x m before my next stop. Just those two. (no more circle)."
+  - Each stop: Wake me → Time (45 s, 1–5 min, or a slider) or Distance along the road (200 m–1.5 km, or a slider), on
+    Set a stop and by tapping the stop on the trip map. The circle is gone.
+  - On a bus Plan a trip knows, the trip rides on its road from the timetable: the distance left, the time left at
+    today's pace against the timetable, stops left, and where a distance wake rings on the map.
+  - Plan a trip's walks stay with the route: dotted on the trip map, "Walk 5 min" in the journey, "Home about 8:07".
+  - DESIGN §2.4, §2.6, §2.7; `CourseTest`, `CourseRideTest`, `DistanceWakeTest`, the invariant on the road.
 - [x] **F25. "Where to?" on Now (2026-11-24).** Under your routes, "Where to? · A one-off trip, from one search"
   opens Plan a trip with the destination field ready (the same planner as Routes → Plan a trip).
 - [x] **F1. Ride report (2026-11-24).** Now's "Last trip" says how long before each stop it rang: "Rang 42 s

@@ -105,7 +105,7 @@ new, or repeats something, add it here in the same PR.
   must agree with the time until arrival (the aimed time, not the dead-man's switch).
 - **His circle decides where it rings** (2026-11-24, "seen it fail multiple times… woke me outside the ring"): on entering
   it, per stop and per route, updated mid-trip; the stop's own timing only as the 30 s minimum. Don't go back to
-  "a circle only adds an earlier ring".
+  "a circle only adds an earlier ring". (2026-11-28: the circle is gone; a distance along the road keeps these rules.)
 - He likes the route map (buses on their roads, current blue, the rest grey). He wants every stop's circle editable on
   the trip map, but not by accident: tap the stop first (bold circle), then drag. A fixed-length scale bar whose label
   changes.
@@ -150,6 +150,16 @@ new, or repeats something, add it here in the same PR.
   **Nodstop dev** (`app.nodstop.debug`), so trying a PR never touches his Play install.
 - Still his call: the final name and application ID (Nodstop / `app.nodstop`), which can't change after the first
   upload. Ask once in the report, and don't pick them for him.
+
+## 2026-11-28 (measuring the ride, waking by time or distance)
+- He asked for accurate bus and walk routes on the app, accurate bus and walk times, an accurate time left, and a
+  revamped wake: "alarm me x minutes before the stop, or x m before my next stop. Just those two. (no more circle)."
+  And: "Do not be afraid to delete entire modules… correct architecture wins over workarounds."
+- Done in Run 14 (`docs/PLAN.md`): each stop wakes you by **Time** or **Distance along the bus's road**; the circle and
+  its drag, sizes and auto zones are gone; the ratings no longer tune a lead. The trip rides on the bus's road from the
+  timetable (`Course`, DESIGN §2.7) for distance, time left and stops left; walks from Plan a trip stay with the route.
+- Read "x m" as metres (he spelled "minute" out, and "m" next to it). If he meant stops ("1 stop before", BACKLOG F6),
+  it's the same thing on the road: the distance from that stop to his. Don't bring the circle back.
 
 ## Things he has decided; don't change them unless he asks
 - **App icon:** "I don't like it. Don't change it. I'll tell you when you should address it again." Leave the icon

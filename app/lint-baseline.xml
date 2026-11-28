@@ -98,26 +98,4 @@
             column="27"/>
     </issue>
 
-    <issue
-        id="ClickableViewAccessibility"
-        message="Custom view ``MapView`` has `setOnTouchListener` called on it but does not override `performClick`"
-        errorLine1="        AndroidView(factory = { mapView.also { it.setOnTouchListener(edge) } }, modifier = Modifier.fillMaxSize())"
-        errorLine2="                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/kotlin/app/nodstop/map/PickerMap.kt"
-            line="130"
-            column="48"/>
-    </issue>
-
-    <issue
-        id="ClickableViewAccessibility"
-        message="Custom view ``MapView`` has `setOnTouchListener` called on it but does not override `performClick`"
-        errorLine1="        AndroidView(factory = { mapView.also { it.setOnTouchListener(edge) } }, modifier = Modifier.fillMaxSize())"
-        errorLine2="                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/kotlin/app/nodstop/map/RideMap.kt"
-            line="110"
-            column="48"/>
-    </issue>
-
 </issues>

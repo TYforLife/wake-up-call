@@ -63,7 +63,7 @@ data class EngineState(
     val skipWatch: List<Pair<Int, Double>> = emptyList(),
     /** How many stops the pick at Start skipped to reach this leg (shown, so a skip is never silent). */
     val pickedPast: Int = 0,
-    /** Since when you've been in the stop's circle at walking pace, after "I'm awake" (quick get-off). */
+    /** Since when you've been near the stop at walking pace, after "I'm awake" (quick get-off). */
     val quickSinceMs: Long? = null,
     /** The stop you just left by a quick get-off, watched in case you were still on the bus. */
     val watchStop: LatLng? = null,
@@ -288,7 +288,7 @@ class Engine(val cfg: Config = Config()) {
      * Keeps the pending alarm where it is when moving it would make it ring later. Android fires an app's alarm no
      * sooner than 5 s after it is set, and each set replaces the last ([SystemAlarm]): moved on every fix while it is
      * due, it never rings. So:
-     * - a ring that is due (you're close, inside your circle, past your stop, an urgent message) stays until it rings,
+     * - a ring that is due (you're close, within its distance, past your stop, an urgent message) stays until it rings,
      *   or you act (I'm awake, I'm off this bus, Stop);
      * - an alarm due within those 5 s stays when the new one is due within them too: set again, it would ring 5 s
      *   from now, later than either (rule 4: err early).

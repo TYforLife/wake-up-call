@@ -52,7 +52,6 @@ import app.nodstop.engine.Input
 import app.nodstop.engine.Leg
 import app.nodstop.engine.Output
 import app.nodstop.engine.Phase
-import app.nodstop.engine.Geo
 import app.nodstop.engine.TraceEvent
 import app.nodstop.engine.Status
 import app.nodstop.engine.SystemAlarm
@@ -113,7 +112,7 @@ class TripService : Service() {
     private var lastReason: AlarmReason? = null
     private val handler = Handler(Looper.getMainLooper())
     private var briefing: BriefingCoordinator? = null
-    /** GPS gaps and circle entries for the trip log (PLAN R0). */
+    /** GPS gaps and wake-distance entries for the trip log (PLAN R0). */
     private var notes = RideNotes()
     private val routesScope = MainScope()
     private var index: TransitIndex? = null
@@ -324,13 +323,12 @@ class TripService : Service() {
         pending = next
 
         val legName = t.legs.getOrNull(t.legOffset + out.status.legIndex)?.name
-        // Entering your circle: was boarding detected, and when is the alarm? (Explains a circle that didn't ring.)
+        // Getting within a stop's wake distance: was boarding detected, and when is the alarm? (Explains one that didn't ring.)
         val s = out.status
         if (s.phase == Phase.WAITING || s.phase == Phase.RIDING) {
             val leg = t.legs.getOrNull(t.legOffset + s.legIndex)
-            val straight = s.position?.let { p -> leg?.let { Geo.distanceM(p, it.stop) } }
             notes.onPosition(
-                t.legOffset + s.legIndex, (leg?.wake as? Wake.Distance)?.metres, straight, s.startDistanceM != null || s.phase == Phase.RIDING,
+                t.legOffset + s.legIndex, (leg?.wake as? Wake.Distance)?.metres, s.distanceM, s.startDistanceM != null || s.phase == Phase.RIDING,
                 s.alarmAtMs?.let { (it - now) / 1000 },
             )?.let { app.traces.write(listOf(TraceEvent(now, "zone", msg = it))) }
         }

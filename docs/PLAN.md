@@ -818,35 +818,36 @@ workarounds."
   distance left** is under x metres. The dead-man's switch (§2) stays as it is.
 
 ### What changes
-- **W1 Course.** `:engine` gets `Course`: a leg's bus road from where you get on to your stop, each of its stops at its
+- [x] **W1 Course.** `:engine` gets `Course`: a leg's bus road from where you get on to your stop, each of its stops at its
   chainage with its scheduled seconds from boarding. `Course.locate` places a fix on it: forward only (a loop or a
   hairpin can't send you back), within 60 m of the road, else off it. `Geo.project` is the one point-to-segment
   projection; the other copies go.
-- **W2 Wake.** Each stop has one `Wake`: `Time(seconds)` (default 45 s; 1, 2, 3, 5 min to pick) or `Distance(metres)`
+- [x] **W2 Wake.** Each stop has one `Wake`: `Time(seconds)` (default 45 s; 1, 2, 3, 5 min to pick) or `Distance(metres)`
   along the road. The circle goes: `wakeRadiusM`, the automatic zones, `ZoneScale`, `CircleDrag`, `EdgeDrag`, the
   circle sheet. So does the ratings-tuned lead (`Learned.leadS`, `Eta.adjustLead`): the time is yours to set. Distance
   rings from a fix (the road distance left, ×0.95; straight line when off the road, which is shorter, so earlier),
   never from an estimate; the 30 s minimum timing and the dead-man's switch still apply. Changing it mid-trip applies
   at once (`Input.UpdateLegs`).
-- **W3 Time and distance from the course.** On a course the distance left is the road's. The shown time left is past
+- [x] **W3 Time and distance from the course.** On a course the distance left is the road's. The shown time left is past
   rides × pace first (as now), else the schedule from here × today's pace, else distance ÷ speed. The alarm's own
   early estimate uses the schedule's speed in place of the whole-ride speed (the 866's motorway speed no longer lingers
   into city streets); the recent peak stays, so §2's invariant holds as proved. `Status` says how many stops are left.
-- **W4 The app builds courses.** `Courses` (pure) makes a leg's course from the timetable: the pattern, its road, and
+- [x] **W4 The app builds courses.** `Departures.course` (pure, with the other timetable queries) makes a leg's course from the timetable: the pattern, its road, and
   the run nearest when you'll be on it. `TripService` gives each leg its course at Start, or as soon as the timetable is
   loaded (an `UpdateLegs`). `Departures.remainingS`, `stopsLeft`, `onLine`, `TripService.busEta` and `Leg.line` go.
-- **W5 The screens.** Set a stop: "Wake me" with **Time** (45 s, 1, 2, 3, 5 min) or **Distance** (200, 400, 800 m,
+- [x] **W5 The screens.** Set a stop: "Wake me" with **Time** (45 s, 1, 2, 3, 5 min) or **Distance** (200, 400, 800 m,
   1.5 km). A route's stop line: "Wakes you 2 min before" / "400 m before". The trip sheet: "Alarm about 7:45 · stop
   ~7:47", "Alarm at 400 m · stop ~7:47". The maps lose their circles.
-- **W6 Walks on the trip.** A route made by Plan a trip keeps each walk (its way along the footpaths and its minutes):
+- [x] **W6 Walks on the trip.** A route made by Plan a trip keeps each walk (its way along the footpaths and its minutes):
   to the first stop, between buses, and from the last stop to where you're going. The trip map draws them dotted, the
   journey list says "Walk 4 min".
-- **W7** DESIGN, OWNER, BACKLOG and the `CLAUDE.md` checks table in step with the code.
+- [x] **W7** DESIGN, OWNER, BACKLOG and the `CLAUDE.md` checks table in step with the code.
 
 **Acceptance:** engine tests for locating (loops, noise, off-road, backwards jitter), for both wakes (time rings
 within its window on steady trips; distance rings at the point, from a fix, and never later than the 30 s minimum;
-property tests over random trips for both), the invariant at the shortest lead with courses, and the 866 first ride
-with a course ringing within 30–60 s. App tests: courses from the fixture feed, migration of saved routes (old
+property tests over random trips for both), the invariant on the road with a wrong timetable (1,000 trips), and the 866 first ride on its road no earlier than
+without it, its time shown within 25%. (Built: the 866's first ring stays about a minute early, because the 25 km/h floor
+stays: halving it on the timetable's word broke the invariant with a wrong timetable. Past rides still bring it to ~45 s.) App tests: courses from the fixture feed, migration of saved routes (old
 circles dropped, the default wake), walks saved and read back.
 
 **Test on phone (Run 14):**

@@ -65,7 +65,8 @@ loosen a check to get green. If a check is wrong, change it in its own commit an
 | Rule | Checked by |
 | --- | --- |
 | 1. One ring path | `ArchitectureTest` (one `setAlarmClock`, no other exact or waking alarm, audio only in the ring service), `RingPathTest` |
-| 2. Dead-man's switch, 4. ring earlier | `InvariantPropertyTest`, `SkipPropertyTest` (a stop skipped at Start still rings), `WakeZoneEdgeTest` and `UpdateLegsTest` (your circle never rings later than the 30 s minimum), engine scenario tests, `ReplayTest` |
+| 2. Dead-man's switch, 4. ring earlier | `InvariantPropertyTest` (also on the bus's road with a wrong timetable), `SkipPropertyTest` (a stop skipped at Start still rings), `DistanceWakeEdgeTest` and `UpdateLegsTest` (a distance wake never rings later than the 30 s minimum), engine scenario tests, `ReplayTest` |
+| A stop wakes you by a time or a distance along the bus's road, never a circle (DESIGN §2.6, §2.7) | `DistanceWakeTest`, `CourseTest`, `CourseRideTest`, `RouteTextTest` (`WakeChoice`) |
 | The alarm rings the way Android fires it (5 s floor, each set replaces the last; a due ring is never moved) | `Harness` in every engine test, `SystemAlarmTest` |
 | 3. Pure `:engine` and `:brief` | `PurityTest` in each module |
 | 7. The AI only rings earlier (W1–W6) | `UrgentTest`, `GuardrailsTest`, `NotifyIsolationTest`, `:brief` `PurityTest` |

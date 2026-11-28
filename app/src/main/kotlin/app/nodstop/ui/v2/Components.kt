@@ -199,7 +199,7 @@ fun NSwitch(checked: Boolean) {
     }
 }
 
-/** Choose one of a few options (a stop's circle: Auto, 150 m, 250 m, 400 m). */
+/** Choose one of a few options (when a stop wakes you: Time or Distance, then its choices). */
 @Composable
 fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     val c = LocalN.current
