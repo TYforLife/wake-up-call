@@ -196,6 +196,14 @@ jobs:
           if ls compare/*.png > /dev/null 2>&1; then
             gh release upload debug-latest compare/*.png --repo "$REPO" --clobber
           fi
+          # Only this build's pictures stay: a screen that was renamed or removed would otherwise keep showing its old look
+          # (docs/design/system/README.md). Skipped when this run made no screenshots, so a failed shot keeps the last ones.
+          if ls screenshots/*.png > /dev/null 2>&1; then
+            made=$({ ls screenshots; ls compare 2> /dev/null || true; } | grep '\.png$' | sort -u)
+            gh release view debug-latest --repo "$REPO" --json assets --jq '.assets[].name' | grep '\.png$' | while read -r a; do
+              grep -qxF "$a" <<< "$made" || gh release delete-asset debug-latest "$a" --repo "$REPO" --yes
+            done
+          fi
           gh release edit debug-latest --repo "$REPO" --prerelease --notes "$NOTES"
 
   # Every merge to main goes to Play's internal testing track (BACKLOG F35, DESIGN §6). Skipped until the upload key is in
