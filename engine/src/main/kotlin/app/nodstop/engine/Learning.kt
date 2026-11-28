@@ -1,9 +1,6 @@
 package app.nodstop.engine
 
-import kotlin.math.cos
-import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sqrt
 
 /**
  * Route learning (DESIGN §2.3): each completed ride that reached your pin becomes a [Track] from boarding
@@ -70,8 +67,6 @@ object Learning {
         if (learned == null || learned.tracks.isEmpty()) return null
         var bestToEnd = Double.MAX_VALUE
         val perTrackTimes = ArrayList<Double>()
-        val kx = Math.toRadians(1.0) * Geo.EARTH_RADIUS_M * cos(Math.toRadians(pos.lat))
-        val ky = Math.toRadians(1.0) * Geo.EARTH_RADIUS_M
         for (track in learned.tracks) {
             val pts = track.points
             // Per track: the nearest segment (its position on that ride); across tracks: the least left (errs early).
@@ -81,19 +76,9 @@ object Learning {
             for (i in 0 until pts.size - 1) {
                 val a = pts[i]
                 val b = pts[i + 1]
-                // Local plane around pos (metres).
-                val ax = (a.lng - pos.lng) * kx
-                val ay = (a.lat - pos.lat) * ky
-                val bx = (b.lng - pos.lng) * kx
-                val by = (b.lat - pos.lat) * ky
-                val dx = bx - ax
-                val dy = by - ay
-                val len2 = dx * dx + dy * dy
-                val t = if (len2 <= 1e-9) 0.0 else ((-ax) * dx + (-ay) * dy) / len2
-                val tc = min(1.0, max(0.0, t))
-                val px = ax + dx * tc
-                val py = ay + dy * tc
-                val dist = sqrt(px * px + py * py)
+                val pr = Geo.project(pos, a.pos, b.pos)
+                val tc = pr.along
+                val dist = pr.distM
                 if (dist > radiusM) continue
                 val toEnd = a.toEndM + (b.toEndM - a.toEndM) * tc
                 if (dist < nearest - 1e-6 || (dist <= nearest + 1e-6 && toEnd < trackBest)) {
