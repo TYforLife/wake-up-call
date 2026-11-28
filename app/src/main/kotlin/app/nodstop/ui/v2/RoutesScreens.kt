@@ -50,7 +50,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.nodstop.map.ZoneScale
 
@@ -172,15 +171,6 @@ private fun StopStep(s: StopRowUi, last: Boolean, onClick: () -> Unit) {
             Text(s.detail, style = NType.secondary, color = if (s.kind == StopRowUi.Kind.NOT_SET) c.danger else c.muted)
         }
     }
-}
-
-/** An underlined text button, left-aligned (the mockups' `.link`). */
-@Composable
-fun LinkButton(text: String, onClick: () -> Unit) {
-    Text(
-        text, style = NType.button.copy(textDecoration = TextDecoration.Underline), color = LocalN.current.fg,
-        modifier = Modifier.heightIn(min = Tokens.TAP.dp).clickable(onClick = onClick).padding(vertical = 14.dp),
-    )
 }
 
 // ---- Set a stop (mockup `stop`) ----

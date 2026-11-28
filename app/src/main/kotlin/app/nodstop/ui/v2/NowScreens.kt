@@ -104,7 +104,7 @@ fun NowIdle(ui: NowIdleUi, a: NowActions, modifier: Modifier = Modifier) {
                         trailing = if (v.bad) ({ Pill("Send", a.sendReport) }) else null,
                     )
                 }
-                TextLinkButton("OK", a.dismissLastTrip)
+                LinkButton("OK", a.dismissLastTrip)
                 Spacer(Modifier.height(8.dp))
             }
             ui.routes.forEachIndexed { i, r ->
@@ -131,7 +131,7 @@ fun NowIdle(ui: NowIdleUi, a: NowActions, modifier: Modifier = Modifier) {
                         }
                     }
                 }
-                TextLinkButton("Skip", a.skipRating)
+                LinkButton("Skip", a.skipRating)
             }
         }
         if (selected == null) {
@@ -140,13 +140,6 @@ fun NowIdle(ui: NowIdleUi, a: NowActions, modifier: Modifier = Modifier) {
             Hint("Wakes you about 45 s before each stop", Modifier.fillMaxWidth().padding(bottom = 12.dp), center = true)
             PrimaryButton("Start", { a.start(selected.id) }, enabled = selected.problem == null)
         }
-    }
-}
-
-@Composable
-fun TextLinkButton(text: String, onClick: () -> Unit) {
-    androidx.compose.material3.TextButton(onClick = onClick) {
-        Text(text, style = NType.button, color = LocalN.current.fg)
     }
 }
 

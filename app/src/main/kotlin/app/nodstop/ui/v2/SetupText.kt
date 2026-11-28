@@ -23,6 +23,8 @@ object FirstRun {
 }
 
 object SetupText {
+    /** Settings' about line, before the build (docs/design/system/README.md "Brand": Kiwi, lightly). */
+    const val MADE_IN = "Made in Tāmaki Makaurau"
     /** The first screen's promise, under the name and above "Where's home?": what the app does, then what to do. */
     const val WELCOME = "Sleep on the bus. We'll wake you before your stop. Start with your address."
     /** Alarm sound → Buzz my watch (BACKLOG F3): what the watch's own app needs, in one line. */

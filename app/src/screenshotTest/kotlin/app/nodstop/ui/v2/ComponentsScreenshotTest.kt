@@ -34,6 +34,13 @@ class ComponentsScreenshotTest {
         GhostButton("I'm off this bus", {})
         PrimaryButton("Continue", {}, enabled = false)
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { Pill("Allow", {}); IconCircle(NIcons.Plus, "Add", {}); IconCircle(NIcons.Locate, "Recentre", {}, floating = true) }
+        LinkButton("Skip", {})
+    }
+
+    /** The brand inside the app (docs/design/system/README.md "Brand"): the first run's row and the mark. */
+    @Test fun brand() = shot("brand") {
+        BrandRow()
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { BrandMark(40.dp); BrandMark(24.dp) }
     }
 
     @Test fun rows() = shot("rows") {

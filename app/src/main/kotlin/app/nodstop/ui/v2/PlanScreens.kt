@@ -109,7 +109,7 @@ fun PlanTripScreen(ui: PlanUi, a: PlanActions, modifier: Modifier = Modifier) {
             ui.rides.forEachIndexed { i, r -> RideRow(r, divider = i < ui.rides.lastIndex) { a.ride(i) } }
         }
         ui.note?.let { Hint(it, Modifier.padding(top = 16.dp)) }
-        if (ui.canSkip) Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) { TextLinkButton("Skip", a.skip) }
+        if (ui.canSkip) Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) { LinkButton("Skip", a.skip) }
     }
 }
 
@@ -304,6 +304,6 @@ fun PlacePickScreen(ui: PlacePickUi, a: PlacePickActions, modifier: Modifier = M
             }
             ui.note?.let { Hint(it, Modifier.padding(top = 12.dp)) }
         }
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TextLinkButton("Skip", a.skip) }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LinkButton("Skip", a.skip) }
     }
 }
