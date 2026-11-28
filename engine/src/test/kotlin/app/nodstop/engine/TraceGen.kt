@@ -335,6 +335,15 @@ object Trips {
     fun leg(dest: LatLng, name: String = "Stop", learned: Learned? = null, alarm: Boolean = true) =
         Leg(name = name, dest = dest, alarmEnabled = alarm, learned = learned)
 
+    /**
+     * A bus road through [points] (DESIGN §2.7): stops at [stopsAtM] metres along it (default: its two ends), each at
+     * [scheduleS] seconds after boarding when given.
+     */
+    fun course(points: List<LatLng>, stopsAtM: List<Double>? = null, scheduleS: List<Double>? = null): Course {
+        val at = stopsAtM ?: listOf(0.0, Path(points).length)
+        return Course(points, at.mapIndexed { i, m -> CourseStop(m, scheduleS?.get(i)) })
+    }
+
     /** A distance wake of [metres], or the default timing when null. */
     fun within(metres: Double?): Wake = metres?.let { Wake.Distance(it) } ?: Wake.DEFAULT
 

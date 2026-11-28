@@ -61,10 +61,10 @@ data class Leg(
     /** What you ride to this stop (BACKLOG F29): its top speed bounds the failsafe (DESIGN §2). */
     val mode: Mode = Mode.BUS,
     /**
-     * The bus's own way to this stop, from where you get on (its road or stops, from the timetable; BACKLOG F9), for
-     * placing a trip started mid-ride. Empty when not known. Never used for the alarm's timing.
+     * The bus's road to this stop from where you get on, with its stops and timetable (DESIGN §2.7), when the app knows
+     * the bus: the distance left along it, the time left, and where a trip started mid-ride is (BACKLOG F9).
      */
-    val line: List<LatLng> = emptyList(),
+    val course: Course? = null,
 ) {
     /** The stop the engine aims for: always your pin. */
     val stop: LatLng get() = dest
@@ -105,8 +105,9 @@ sealed interface Input {
      */
     data class Urgent(override val tMs: Long) : Input
     /**
-     * The route was edited during the trip (PLAN U3): only each stop's [Leg.wake] is taken, and only for legs whose stop
-     * is unchanged. A distance you're already inside rings now.
+     * The route was edited during the trip (PLAN U3), or the app has just worked out a bus's road: only each stop's
+     * [Leg.wake] and [Leg.course] are taken, and only for legs whose stop is unchanged. A distance you're already inside
+     * rings now.
      */
     data class UpdateLegs(override val tMs: Long, val legs: List<Leg>) : Input
 }
@@ -138,9 +139,9 @@ data class Status(
     val legCount: Int,
     val legName: String?,
     val phase: Phase,
-    /** Distance to the stop: along the learned route when matched, else straight line. */
+    /** Distance to the stop: along the road (past rides or the bus's road) when on it, else straight line. */
     val distanceM: Double?,
-    /** A realistic ETA for display: past rides' time from here × today's pace, else recent speed. */
+    /** A realistic ETA for display: past rides' time from here × today's pace, else the timetable's × today's pace, else recent speed. */
     val etaS: Double?,
     val vEstKmh: Double?,
     val speedKmh: Double?,
@@ -163,6 +164,9 @@ data class Status(
     val wake: Wake? = null,
     /** Stops skipped by the pick at Start to reach this leg; 0 once you're past it or on a later leg. */
     val pickedPast: Int = 0,
+    /** On the bus's road: how far along it you are (metres from where you got on), and the stops still to come, yours included. */
+    val alongM: Double? = null,
+    val stopsLeft: Int? = null,
 )
 
 data class Output(

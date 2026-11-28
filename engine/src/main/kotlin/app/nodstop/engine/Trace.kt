@@ -106,8 +106,8 @@ object Trace {
         fun mv(p: LatLng) = LatLng(p.lat + dLat, p.lng + dLng)
         fun mvLeg(l: Leg) = l.copy(
             dest = mv(l.dest),
-            // The bus's way (BACKLOG F9) is your street too.
-            line = l.line.map(::mv),
+            // The bus's road (DESIGN §2.7) is your street too.
+            course = l.course?.let { c -> c.copy(points = c.points.map(::mv)) },
             learned = l.learned?.let { le ->
                 le.copy(
                     stop = mv(le.stop),

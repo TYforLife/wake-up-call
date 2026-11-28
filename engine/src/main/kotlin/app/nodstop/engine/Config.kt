@@ -72,6 +72,10 @@ data class Config(
     val ackCountsWithinS: Double = 180.0,
     /** While You Slept: urgent-message rings per trip, at most (DESIGN §10). */
     val maxUrgentRings: Int = 2,
+    /** On the bus's road (DESIGN §2.7): within this of it; further is off it, and the straight line is used. */
+    val courseNearM: Double = 60.0,
+    /** How far past where the bus could have got (at its V_MAX since the last fix) a fix may still land on the road. */
+    val courseSlackM: Double = 150.0,
     /** Route learning. */
     val matchRadiusM: Double = 60.0,
     /** Along-route distances are scaled down by this (GPS noise and corner-cutting never make them too long). */

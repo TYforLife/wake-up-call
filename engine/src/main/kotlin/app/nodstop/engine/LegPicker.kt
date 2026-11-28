@@ -31,8 +31,9 @@ object LegPicker {
         }
         // 2b. On a bus's own line: you're on that bus. The earliest such leg, so no stop still ahead is skipped.
         for (i in legs.indices) {
-            val at = onLine(legs[i].line, pos, cfg.pickOnBusLineM) ?: continue
-            val rest = legs[i].line.drop(at)
+            val line = legs[i].course?.points.orEmpty()
+            val at = onLine(line, pos, cfg.pickOnBusLineM) ?: continue
+            val rest = line.drop(at)
             val ahead = (0 until i).firstOrNull { j -> rest.any { Geo.distanceM(it, legs[j].stop) <= cfg.pickAtStopM } }
             return ahead ?: i
         }

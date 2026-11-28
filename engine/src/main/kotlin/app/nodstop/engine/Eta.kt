@@ -40,10 +40,18 @@ object Eta {
         return prev + a * (mps - prev)
     }
 
-    /** The ETA to show, in seconds, or null when it can't be known (e.g. still waiting for the bus). */
-    fun display(typicalToEndS: Double?, pace: Double?, distanceM: Double, recentMps: Double?, waiting: Boolean): Double? {
+    /**
+     * The ETA to show, in seconds, or null when it can't be known (e.g. still waiting for the bus): past rides' typical
+     * time from here at today's pace against them; else the timetable's time from here at today's pace against it;
+     * else the distance at the recent speed.
+     */
+    fun display(
+        typicalToEndS: Double?, pace: Double?, scheduleLeftS: Double?, schedulePace: Double?,
+        distanceM: Double, recentMps: Double?, waiting: Boolean,
+    ): Double? {
         if (waiting) return null
         if (typicalToEndS != null) return typicalToEndS * (pace ?: 1.0)
+        if (scheduleLeftS != null) return scheduleLeftS * (schedulePace ?: 1.0)
         val v = recentMps ?: return null
         return if (v >= 2.0) distanceM / v else null
     }

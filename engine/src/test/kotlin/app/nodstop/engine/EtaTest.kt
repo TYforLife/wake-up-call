@@ -16,8 +16,15 @@ class EtaTest {
         assertEquals(1.5, Eta.pace(listOf(0L to 300.0, 90_000L to 240.0))!!, 1e-9) // 90 s for 60 s of usual
         assertEquals(0.5, Eta.pace(listOf(0L to 300.0, 10_000L to 200.0))!!, 1e-9) // clamped
         assertNull(Eta.pace(listOf(0L to 300.0, 20_000L to 280.0)), "only 20 s of past-ride time")
-        assertNull(Eta.display(null, null, 1_000.0, 10.0, waiting = true), "no ETA while waiting for the bus")
-        assertNull(Eta.display(null, null, 1_000.0, 0.5, waiting = false), "no ETA while stopped")
+        assertNull(Eta.display(null, null, null, null, 1_000.0, 10.0, waiting = true), "no ETA while waiting for the bus")
+        assertNull(Eta.display(null, null, null, null, 1_000.0, 0.5, waiting = false), "no ETA while stopped")
+    }
+
+    @Test fun `the time to show - past rides first, then the timetable at today's pace, then speed`() {
+        assertEquals(240.0, Eta.display(200.0, 1.2, 100.0, 1.0, 1_000.0, 10.0, waiting = false)!!, 1e-9)
+        assertEquals(150.0, Eta.display(null, null, 100.0, 1.5, 1_000.0, 10.0, waiting = false)!!, 1e-9)
+        assertEquals(100.0, Eta.display(null, null, 100.0, null, 1_000.0, 10.0, waiting = false)!!, 1e-9, "pace not known yet: as timetabled")
+        assertEquals(100.0, Eta.display(null, null, null, null, 1_000.0, 10.0, waiting = false)!!, 1e-9)
     }
 
     /** Motorway 6 km at 85 km/h, then 1.5 km of residential streets at 18 km/h; you stop at the stop. */

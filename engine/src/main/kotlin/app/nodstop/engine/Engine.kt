@@ -37,6 +37,12 @@ data class EngineState(
     val paceSamples: List<Pair<Long, Double>> = emptyList(),
     /** Today's pace vs past rides (1.2 = 20% slower), or null. */
     val pace: Double? = null,
+    /** On the leg's bus road (DESIGN §2.7): metres along it at the last fix on it, and when that was. */
+    val courseAtM: Double? = null,
+    val courseFixMs: Long? = null,
+    /** (fix time, the timetable's time left from that point) on the road: today's pace against the timetable. */
+    val schedSamples: List<Pair<Long, Double>> = emptyList(),
+    val schedPace: Double? = null,
     val lastVest: Double? = null,
     /** Whole-ride speed since boarding, exponentially weighted (recent minutes count most), and its time. */
     val tripV: Double? = null,
@@ -78,9 +84,10 @@ data class EngineState(
  * The deterministic engine: step(state, input) -> (state, output). No clocks, no randomness, no I/O.
  *
  * Every accepted fix while waiting or riding schedules min(wakeAt, failsafeAt), clamped to >= now:
- *   d          = distance left along the learned route (× 0.95), else straight line, to the stop
- *   v_est      = max(V_FLOOR, avg15, learned: d / fastest past time from here; else fastest 15-s avg of the last 30 s)
- *   wakeAt     = fixTime + d / v_est - LEAD                       (LEAD = 45 s)
+ *   d          = distance left along the road (past rides or the bus's road, × 0.95), else straight line, to the stop
+ *   v_est      = max(V_FLOOR, avg15, learned: d / fastest past time from here;
+ *                else fastest 15-s avg of the last 30 s, and the timetable's speed from here at today's pace (or the whole-ride speed))
+ *   wakeAt     = fixTime + d / v_est - lead                       (the stop's wake; 45 s unless set)
  *   failsafeAt = fixTime + max(DEADMAN_MIN, straight / V_MAX - LEAD)
  */
 class Engine(val cfg: Config = Config()) {
@@ -303,7 +310,7 @@ class Engine(val cfg: Config = Config()) {
     private fun updateLegs(s: EngineState, input: Input.UpdateLegs): EngineState {
         if (s.phase !in ACTIVE) return s
         val merged = s.legs.mapIndexed { i, old ->
-            input.legs.getOrNull(i)?.takeIf { it.dest == old.dest }?.let { old.copy(wake = it.wake) } ?: old
+            input.legs.getOrNull(i)?.takeIf { it.dest == old.dest }?.let { old.copy(wake = it.wake, course = it.course ?: old.course) } ?: old
         }
         val st = s.copy(legs = merged)
         val leg = st.leg ?: return st
@@ -447,7 +454,21 @@ class Engine(val cfg: Config = Config()) {
         val board = displacementSpeed(samples, ft, cfg.boardWindowS, minSpanS = cfg.boardMinSpanS)
 
         val match = Learning.match(leg.learned, pos, cfg.matchRadiusM)
-        val dEff = match?.let { max(straight, it.toEndM * cfg.routeFactor) } ?: straight
+        // On the bus's road (DESIGN §2.7): forward only from the last fix on it, no further than the bus could have gone.
+        val course = leg.course
+        val sinceCourseS = s.courseFixMs?.let { (ft - it) / 1000.0 } ?: 0.0
+        val located = course?.locate(pos, s.courseAtM, cfg.vMaxOf(leg.mode) * sinceCourseS + cfg.courseSlackM, cfg.courseNearM)
+        val courseLeft = located?.let { course.leftM(it.atM) }
+        // Along the road: the least of past rides' and the bus's road (errs early), never under the straight line.
+        val road = listOfNotNull(match?.toEndM, courseLeft).minOrNull()
+        val dEff = road?.let { max(straight, it * cfg.routeFactor) } ?: straight
+        // Today's pace against the timetable: how long the last few minutes on the bus took vs its time for the same
+        // stretch. Only once on the bus: the wait at the stop says nothing about the bus's pace.
+        val schedLeft = located?.let { course.scheduleLeftS(it.atM) }
+        val schedSamples = schedLeft?.takeIf { s.boarded }?.let { left ->
+            (s.schedSamples + (ft to left)).filter { it.first >= ft - (cfg.paceWinS * 1000).toLong() }
+        } ?: emptyList()
+        val schedPace = Eta.pace(schedSamples, cfg) ?: s.schedPace.takeIf { located != null }
         // Today's pace on a learned route: how long the last few minutes took vs past rides over the same stretch.
         val paceSamples = match?.typicalToEndS?.let { typ ->
             (s.paceSamples + (ft to typ)).filter { it.first >= ft - (cfg.paceWinS * 1000).toLong() }
@@ -457,7 +478,13 @@ class Engine(val cfg: Config = Config()) {
         // today's pace (minus a safety margin) if that's sooner. Either way, only ever earlier than before.
         val learnedTime = Eta.learnedTimeLeft(match?.fastestToEndS, match?.typicalToEndS, pace, cfg)
         val learnedV = learnedTime?.takeIf { it >= 1.0 }?.let { dEff / it }
-        // On a learned route, past rides are a better guide than the fixed floor (city streets under 25 km/h).
+        // On the bus's road with today's pace known, the timetable's speed from here (minus the same margin as past
+        // rides) replaces the whole-ride speed: it knows the motorway ends and city streets begin (the 866). The recent
+        // peak stays, which is what §2's invariant rests on.
+        val schedV = schedLeft?.let { left -> schedPace?.let { p -> left * p * cfg.paceSafety } }?.takeIf { it >= 1.0 }?.let { dEff / it }
+        // On a learned route, past rides are a better guide than the fixed floor (city streets under 25 km/h). A timetable
+        // isn't: it can be wrong for today, and the floor is what §2's invariant rests on near the stop
+        // (`InvariantPropertyTest` on the road with a wrong timetable breaks with it halved).
         val floor = if (learnedV != null) cfg.vFloor * cfg.learnedFloorFrac else cfg.vFloor
         // Whole-ride speed (PLAN U4): a bus that slows for a few lights near the end still counts as the
         // speed it's been doing. Only after boarding (walking to the stop says nothing about the bus).
@@ -472,10 +499,10 @@ class Engine(val cfg: Config = Config()) {
         // Never faster than a bus can go (owner, 2026-11-24: woken ~4 km out). A past ride with bad timing made the
         // speed impossible and the time left nothing. Capping at V_MAX keeps §2's invariant: its precondition is
         // that the bus never exceeds V_MAX, which the failsafe already assumes.
-        val vEst = minOf(cfg.vMaxOf(leg.mode), maxOf(floor, short ?: 0.0, learnedV ?: maxOf(peak ?: 0.0, tripV ?: 0.0)))
+        val vEst = minOf(cfg.vMaxOf(leg.mode), maxOf(floor, short ?: 0.0, learnedV ?: maxOf(peak ?: 0.0, schedV ?: tripV ?: 0.0)))
         val etaS = dEff / vEst
         val recentV = avgSpeed(samples, ft, cfg.etaSpeedWinS, cfg.minSpanS)
-        val displayEta = Eta.display(match?.typicalToEndS, pace, dEff, tripV ?: recentV, s.phase == Phase.WAITING && !s.boarded)
+        val displayEta = Eta.display(match?.typicalToEndS, pace, schedLeft, schedPace, dEff, tripV ?: recentV, s.phase == Phase.WAITING && !s.boarded)
 
         var boarded = s.boarded
         var phase = s.phase
@@ -499,6 +526,8 @@ class Engine(val cfg: Config = Config()) {
             lastVest = vEst, lastSpeed = short, tripV = tripV, tripVMs = tripVMs, lastFixMs = ft, lastPos = pos, onLearned = match != null,
             displayEtaS = displayEta, dwellSinceMs = dwellSince, dwellStartPos = dwellPos,
             paceSamples = paceSamples, pace = pace,
+            courseAtM = located?.atM ?: s.courseAtM, courseFixMs = if (located != null) ft else s.courseFixMs,
+            schedSamples = schedSamples, schedPace = schedPace,
         )
         // The alarm's ETA only means something for the leg you might sleep on.
         if (leg.alarmEnabled) st = st.copy(lastEtaS = etaS, lastEtaBaseMs = ft)
@@ -667,6 +696,8 @@ class Engine(val cfg: Config = Config()) {
             position = s.lastPos,
             pace = s.pace,
             wake = s.leg?.wake,
+            alongM = s.courseAtM,
+            stopsLeft = s.courseAtM?.let { at -> s.leg?.course?.stopsLeft(at) },
             pickedPast = s.pickedPast,
         )
     }

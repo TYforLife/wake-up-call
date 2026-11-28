@@ -48,6 +48,18 @@ class InvariantPropertyTest {
 
     private var leadOverride: Double? = null
 
+    /**
+     * DESIGN §2.7: the same invariant with the bus's road and a timetable that is wrong for the ride (from a third to
+     * three times the real time, different on every stretch). The road makes the distance left longer than the straight
+     * line and the timetable's speed replaces the whole-ride speed: both could ring later, so they're proved here.
+     */
+    @Test
+    fun `invariant holds on the bus's road with a wrong timetable`() {
+        val cases = (1..1_000).map { runCase(it, withRoad = true) }
+        val failures = cases.filter { it.worstMarginS < 0 || it.leadS == null }
+        assertTrue(failures.isEmpty()) { "violations on the road: " + failures.take(5).joinToString { "seed ${it.seed}: ${it.worstMarginS}" } }
+    }
+
     /** BACKLOG F29: the same invariant on trains, at speeds up to the train's V_MAX, with the leg marked as a train. */
     @Test
     fun `invariant holds on trains up to the train's V_MAX`() {
@@ -79,7 +91,7 @@ class InvariantPropertyTest {
 
     private var engineOverride: Config? = null
 
-    private fun runCase(seed: Int, mode: Mode = Mode.BUS): Case {
+    private fun runCase(seed: Int, mode: Mode = Mode.BUS, withRoad: Boolean = false): Case {
         val vMax = cfg.vMaxOf(mode)
         val rnd = Random(seed)
         val startDist = rnd.nextDouble(3_000.0, 20_000.0)
@@ -148,7 +160,8 @@ class InvariantPropertyTest {
         simRef = null
 
         val arrivalMs = Trips.arrivalMs(sim)
-        val legs = listOf(Leg("Dest", dest, wake = leadOverride?.let { Wake.Time(it) } ?: Wake.DEFAULT, mode = mode))
+        val legs = listOf(Leg("Dest", dest, wake = leadOverride?.let { Wake.Time(it) } ?: Wake.DEFAULT, mode = mode,
+            course = if (withRoad) wrongTimetable(path, destAlong, sim, Random(seed * 17 + 3)) else null))
         val inputs = plan.inputs(sim, T0, legs, Random(planSeed), fixTimes.filter { it < sim.endS })
         var worst = Double.MAX_VALUE
         val bound = arrivalMs - ((leadOverride ?: cfg.leadS) * 1000).toLong() + toleranceMs
@@ -163,4 +176,22 @@ class InvariantPropertyTest {
     }
 
     private var simRef: Sim? = null
+
+    /**
+     * The trip's own road, with a stop every 300–1,500 m, each timed from a third to three times what the bus really
+     * took to get there (a stretch-by-stretch factor, so pace against it changes along the way).
+     */
+    private fun wrongTimetable(path: Path, destAlong: Double, sim: Sim, rnd: Random): Course {
+        val stops = ArrayList<Double>()
+        var at = 0.0
+        while (at < destAlong) { stops += at; at += rnd.nextDouble(300.0, 1_500.0) }
+        stops += destAlong
+        var t = 0.0
+        val sched = stops.mapIndexed { i, m ->
+            if (i > 0) t += (sim.timeWhen(m) - sim.timeWhen(stops[i - 1])).coerceAtLeast(1.0) * rnd.nextDouble(0.33, 3.0)
+            t
+        }
+        val pts = path.pts.filterIndexed { i, _ -> path.cum[i] < destAlong } + path.at(destAlong)
+        return Course(pts, stops.zip(sched) { m, s -> CourseStop(m, s) })
+    }
 }
