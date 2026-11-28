@@ -33,7 +33,6 @@ import app.nodstop.engine.CoordParser
 import app.nodstop.engine.LatLng
 import app.nodstop.map.MapModel
 import app.nodstop.map.PickerMap
-import app.nodstop.map.ZoneScale
 import app.nodstop.trip.FusedLocationSource
 import app.nodstop.trip.TripService
 import app.nodstop.ui.Readiness
@@ -91,7 +90,7 @@ fun RouteHost(routeId: String?, go: (Screen) -> Unit, back: () -> Unit) {
 
     if (r != null) {
         val ui = RouteDetailUi(
-            r.name, RouteText.stops(r) { learned[Route.stopKey(it)] }, RouteText.next(r), r.legs.size < MAX_BUSES, RouteText.addLabel(r),
+            r.name, RouteText.stops(r), RouteText.next(r), r.legs.size < MAX_BUSES, RouteText.addLabel(r),
         )
         // "Add stop 2": no name to type, straight to the map (PLAN B1).
         val addBus = {
@@ -137,7 +136,7 @@ fun RouteHost(routeId: String?, go: (Screen) -> Unit, back: () -> Unit) {
     LaunchedEffect(r == null) { if (r == null) back() }
 }
 
-/** Set a stop (mockup `stop`): the map under a fixed pin, a circle size, Save. */
+/** Set a stop (mockup `stop`): the map under a fixed pin, when it wakes you, Save. */
 @Composable
 fun StopHost(routeId: String, leg: Int, fresh: Boolean, back: () -> Unit) {
     val ctx = LocalContext.current
@@ -151,8 +150,7 @@ fun StopHost(routeId: String, leg: Int, fresh: Boolean, back: () -> Unit) {
     val draft0 = route.legs[leg]
     var name by remember { mutableStateOf(draft0.name) }
     var alarm by remember { mutableStateOf(draft0.alarmEnabled) }
-    var custom by remember { mutableStateOf(draft0.wakeRadiusM) }
-    var slider by remember { mutableStateOf(CircleChoice.index(draft0.wakeRadiusM) < 0) }
+    var wake by remember { mutableStateOf(draft0.wake) }
     var paste by remember { mutableStateOf("") }
     var me by remember { mutableStateOf<LatLng?>(null) }
     var locating by remember { mutableStateOf(false) }
@@ -163,7 +161,6 @@ fun StopHost(routeId: String, leg: Int, fresh: Boolean, back: () -> Unit) {
     var moveTick by remember { mutableIntStateOf(0) }
     val fused = remember { FusedLocationSource(ctx) }
     val learned = learnedAll[Route.stopKey(centre)]
-    val zoneM = custom ?: MapModel.autoZoneM(centre, learned)
 
     // A Google Maps link (PLAN Run 12, C1): a place, the last stop of directions, or a short link opened first.
     val scope = rememberCoroutineScope()
@@ -229,9 +226,9 @@ fun StopHost(routeId: String, leg: Int, fresh: Boolean, back: () -> Unit) {
     androidx.activity.compose.BackHandler { leave() }
     StopPicker(
         StopPickerUi(
-            eyebrow = if (alarm) StopText.eyebrow(stopName, custom?.takeIf { CircleChoice.index(it) < 0 }) else "$stopName · no alarm",
-            choice = CircleChoice.index(custom), radiusM = zoneM, alarm = alarm,
-            paste = paste, pasteError = linkError ?: StopText.pasteError(paste), busy = busy, slider = slider,
+            eyebrow = if (alarm) StopText.eyebrow(stopName, wake) else "$stopName · no alarm",
+            wake = wake, alarm = alarm,
+            paste = paste, pasteError = linkError ?: StopText.pasteError(paste), busy = busy,
             results = hits.map { h ->
                 StopResultUi(h.stop.name, listOfNotNull(h.stop.code.takeIf { it.isNotEmpty() }?.let { "Stop $it" }, h.distanceM?.let { TripService.distance(it) }).joinToString(" · "))
             },
@@ -241,9 +238,7 @@ fun StopHost(routeId: String, leg: Int, fresh: Boolean, back: () -> Unit) {
             back = leave,
             paste = { t -> paste = t; read(t) },
             pickResult = { i -> hits.getOrNull(i)?.let { h -> place(MapsLink.Place(h.stop.name, h.stop.pos)); paste = "" } },
-            choose = { custom = CircleChoice.radius(it); slider = false },
-            showSlider = { slider = true; if (custom == null) custom = ZoneScale.round(zoneM) },
-            slide = { custom = it },
+            wake = { wake = it },
             locate = { locate(move = true) },
             save = save@{
                 val now = app.routes.get(routeId) ?: return@save back()
@@ -252,7 +247,7 @@ fun StopHost(routeId: String, leg: Int, fresh: Boolean, back: () -> Unit) {
                     val d = legs[leg]
                     // A stop set by hand at a station is a train leg (BACKLOG F29); Plan a trip's legs know their own.
                     val mode = if (d.bus == null) index?.modeNear(centre) ?: d.mode else d.mode
-                    legs[leg] = d.copy(name = name.trim(), coords = StopText.saved(draft0.coords, centre), alarmEnabled = alarm, wakeRadiusM = custom, mode = mode)
+                    legs[leg] = d.copy(name = name.trim(), coords = StopText.saved(draft0.coords, centre), alarmEnabled = alarm, wake = wake, mode = mode)
                     app.routes.upsert(now.copy(legs = legs))
                 }
                 back()
@@ -270,10 +265,7 @@ fun StopHost(routeId: String, leg: Int, fresh: Boolean, back: () -> Unit) {
         ),
         map = { m ->
             PickerMap(
-                start, zoneM, LocalN.current, moveTo, moveTick, me, { centre = it }, m,
-                // Drag the circle's edge (PLAN B4): a size off the presets shows on the slider.
-                onRadius = { r -> custom = r; slider = CircleChoice.index(r) < 0 },
-                onCircleTap = { slider = true; if (custom == null) custom = ZoneScale.round(zoneM) },
+                start, LocalN.current, moveTo, moveTick, me, { centre = it }, m,
                 // Tap a bus stop on the map: it becomes this stop, with its name (PLAN Run 12, C2).
                 onBusStopTap = { n, p -> place(MapsLink.Place(n, p)) },
             )

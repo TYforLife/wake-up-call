@@ -11,7 +11,6 @@ import android.os.Build
 import app.nodstop.alarm.AlarmActivity
 import app.nodstop.alarm.AlarmChannel
 import app.nodstop.engine.AlarmReason
-import app.nodstop.engine.LatLng
 import app.nodstop.trip.RateReceiver
 import app.nodstop.engine.Phase
 import app.nodstop.trip.TripService
@@ -174,7 +173,7 @@ object Notifications {
     }
 
     /** The glanceable trip notification (mockup `lock`): "<stop> in 6 min", the alarm time, an accent bar. */
-    fun trip(ctx: Context, ui: TripService.TripUi, quiet: String? = null, radiusM: Double? = null): Notification {
+    fun trip(ctx: Context, ui: TripService.TripUi, quiet: String? = null): Notification {
         val s = ui.status
         val note = TripNoteText.of(ui, ::hm, quiet)
         val d = s.distanceM
@@ -190,7 +189,7 @@ object Notifications {
             .setContentIntent(openApp(ctx))
         // The "island" (PLAN U2, Run 10 A3): get off, or stop the trip, from the notification or the status-bar
         // chip. Stop trip, and getting off before it rang or you're near, need the phone unlocked.
-        for (a in TripNoteText.actions(ui, radiusM)) {
+        for (a in TripNoteText.actions(ui)) {
             b.addAction(
                 Notification.Action.Builder(Icon.createWithResource(ctx, R.drawable.ic_tile), a.label, tripAction(ctx, a.kind))
                     .setAuthenticationRequired(a.unlock).build(),
@@ -223,12 +222,11 @@ object Notifications {
     }
 
     /** After "I'm awake" on a stop's ring: optional, silent, gone after 15 min (PLAN U3 feedback). */
-    fun rateLeg(ctx: Context, traceFile: String, leg: Int, legName: String?, dest: LatLng?) {
+    fun rateLeg(ctx: Context, traceFile: String, leg: Int, legName: String?) {
         fun action(label: String, value: String, code: Int): Notification.Action {
             val i = Intent(ctx, RateReceiver::class.java).setAction(RateReceiver.ACTION_RATE)
                 .putExtra(RateReceiver.EXTRA_VALUE, value).putExtra(RateReceiver.EXTRA_FILE, traceFile)
                 .putExtra(RateReceiver.EXTRA_LEG, leg)
-            if (dest != null) i.putExtra(RateReceiver.EXTRA_LAT, dest.lat).putExtra(RateReceiver.EXTRA_LNG, dest.lng)
             val pi = PendingIntent.getBroadcast(ctx, 4200 + code, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             return Notification.Action.Builder(null as Icon?, label, pi).build()
         }

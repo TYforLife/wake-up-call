@@ -1,6 +1,7 @@
 package app.nodstop.data
 
 import app.nodstop.engine.LatLng
+import app.nodstop.engine.LearnedUpdate
 import app.nodstop.engine.Learned
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -28,7 +29,7 @@ class StoresStartupTest {
     @Test
     fun `update - existing files load in a new process`() {
         RouteStore(dir).upsert(Route(name = "Evening", legs = listOf(LegDraft("Stop", "-36.8, 174.7"))))
-        LearnedStore(dir).rate(LatLng(-36.8, 174.7), "too_late")
+        LearnedStore(dir).merge(LearnedUpdate(LatLng(-36.8, 174.7), null))
         val routes = RouteStore(dir).routes.value
         assert(routes.any { it.name == "Evening" })
         assertEquals(1, LearnedStore(dir).all.value.size)

@@ -211,8 +211,8 @@ fun PlanHost(
         val name = routeName ?: to?.let(PlanText::routeName) ?: "To ${i.stops[j.getOffs.last()].name}"
         // Planning "To work" again updates that route rather than adding another.
         val existing = app.routes.routes.value.firstOrNull { it.name == name }
-        // A stop that stays keeps your circle and its alarm setting.
-        val kept = legs.map { l -> existing?.legs?.firstOrNull { it.coords == l.coords }?.let { o -> l.copy(wakeRadiusM = o.wakeRadiusM, alarmEnabled = o.alarmEnabled) } ?: l }
+        // A stop that stays keeps when it wakes you and its alarm setting.
+        val kept = legs.map { l -> existing?.legs?.firstOrNull { it.coords == l.coords }?.let { o -> l.copy(wake = o.wake, alarmEnabled = o.alarmEnabled) } ?: l }
         val r = existing?.copy(legs = kept) ?: Route(name = name, legs = kept)
         app.routes.upsert(r)
         onUsed(r, start)

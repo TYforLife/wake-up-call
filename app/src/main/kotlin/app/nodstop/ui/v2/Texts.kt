@@ -1,7 +1,9 @@
 package app.nodstop.ui.v2
 
 import app.nodstop.engine.AlarmReason
+import app.nodstop.engine.Config
 import app.nodstop.engine.Phase
+import app.nodstop.engine.Wake
 import app.nodstop.trip.TripService
 import kotlin.math.roundToInt
 
@@ -25,35 +27,34 @@ object TripSheetText {
     /** [nowMs]: when the sheet is drawn, for "stop ~8:02" (the stop's time from now). */
     /**
      * When the alarm aims to ring, for "Alarm about 7:45" (owner, 2026-11-24: it "is not consistent with the time
-     * until arrival"): the shown time left minus the stop's lead, or, with your own circle and outside it, when the
-     * bus reaches it. Not the scheduled system alarm: while GPS is fine that's the dead-man's switch (DESIGN §2), a
-     * few minutes ahead and pushed on with every fix, so it says nothing about when it will ring. The ring itself may
-     * come a little earlier (the alarm errs early). Null without a time left.
+     * until arrival"): the shown time left minus the stop's time to wake you, or, woken at a distance and further than
+     * that, when the bus gets there (at its pace from here). Not the scheduled system alarm: while GPS is fine that's
+     * the dead-man's switch (DESIGN §2), a few minutes ahead and pushed on with every fix, so it says nothing about when
+     * it will ring. The ring itself may come a little earlier (the alarm errs early). Null without a time left.
      */
     fun aimMs(t: TripService.TripUi, nowMs: Long): Long? {
         val s = t.status
         val eta = s.etaS ?: return null
-        val r = t.legRadii.getOrNull(t.legIndex)
         val d = s.distanceM
-        // Your circle: when the bus reaches it, but never later than the 30 s minimum (Engine.wakeLead).
-        val toRing = if (r != null && d != null && d > r) minOf(eta * (d - r) / d, eta - MIN_LEAD_S)
-        else if (r != null) eta - MIN_LEAD_S
-        else eta - (s.leadS ?: DEFAULT_LEAD_S)
+        val minLead = Config().minLeadS
+        // A distance: when the bus gets there, but never later than the 30 s minimum (Engine.wakeLead).
+        val toRing = when (val w = s.wake ?: Wake.DEFAULT) {
+            is Wake.Distance -> if (d != null && d > w.metres) minOf(eta * (d - w.metres) / d, eta - minLead) else eta - minLead
+            is Wake.Time -> eta - maxOf(minLead, w.leadS)
+        }
         return nowMs + (maxOf(0.0, toRing) * 1000).toLong()
     }
 
-    private const val DEFAULT_LEAD_S = 45.0
-    private const val MIN_LEAD_S = 30.0
-
     /**
-     * [stopsLeft] with [bus]: on a bus Plan a trip knows, how many stops it still calls at up to yours (BACKLOG F9), so
-     * the sheet reads "On the 866 · 4 stops to" / "Symonds St".
+     * [bus]: the bus Plan a trip knows for this stop. On its road, the sheet says how many stops it still calls at up to
+     * yours (BACKLOG F9, [app.nodstop.engine.Status.stopsLeft]): "On the 866 · 4 stops to" / "Symonds St".
      */
     fun of(
         t: TripService.TripUi, clock: (Long) -> String, nowMs: Long = System.currentTimeMillis(), nextBus: String? = t.waitLine,
-        bus: String? = null, stopsLeft: Int? = null,
+        bus: String? = null,
     ): TripSheetUi {
         val s = t.status
+        val stopsLeft = s.stopsLeft
         val aimAt = aimMs(t, nowMs)?.let(clock)
         val stop = t.legName ?: "your stop"
         val distance = s.distanceM?.let { TripService.distance(it) }
@@ -61,8 +62,8 @@ object TripSheetText {
         val waiting = s.phase == Phase.WAITING
         val transfer = waiting && t.legIndex > 0
         val alarmAt = s.alarmAtMs?.let(clock)
-        // Your own circle rings at its edge, before the stop's time (owner: "5 min left but the alarm is in 1 min").
-        val circle = t.legRadii.getOrNull(t.legIndex)?.takeIf { r -> s.distanceM?.let { it > r } == true }
+        // A distance rings there, before the stop's time (owner: "5 min left but the alarm is in 1 min").
+        val distanceWake = (s.wake as? Wake.Distance)?.metres?.takeIf { r -> s.distanceM?.let { it > r } == true }
         val stopAt = s.etaS?.let { "stop ~${clock(nowMs + (it * 1000).toLong())}" }
         // Started past a stop (BACKLOG 5): say so, and offer the first one skipped. Never a silent skip.
         val first = t.legIndex - s.pickedPast
@@ -99,7 +100,7 @@ object TripSheetText {
                     s.phase == Phase.RINGING -> "Ringing"
                     s.phase == Phase.AWAKE -> "You're awake for this stop"
                     // Both times, labelled (BACKLOG 1): the alarm is meant to come before the stop.
-                    aimAt != null && circle != null -> listOfNotNull("Alarm about $aimAt at your ${TripService.distance(circle)} circle", stopAt).joinToString(" · ")
+                    aimAt != null && distanceWake != null -> listOfNotNull("Alarm about $aimAt at ${TripService.distance(distanceWake)}", stopAt).joinToString(" · ")
                     aimAt != null -> listOfNotNull("Alarm about $aimAt", stopAt).joinToString(" · ")
                     alarmAt != null -> "Alarm set"
                     else -> null
@@ -255,16 +256,17 @@ object TripNoteText {
         return TripNoteUi(title, listOfNotNull(text, quiet).joinToString(" · "), progress)
     }
 
-    /** Without your own circle, "near the stop" for the notification's I'm off button means this close. */
+    /** "Near the stop" for the notification's I'm off button: this close, or the stop's wake distance if that's further. */
     const val NEAR_M = 300.0
 
     /**
      * The notification's buttons (PLAN Run 10, A3): I'm off this bus (or Skip this bus while waiting for the next
-     * one), then Stop trip. Getting off needs no unlock once this stop has rung or you're inside its circle;
-     * before that it asks you to unlock, so a pocket can't skip your alarm. Stop trip always asks.
+     * one), then Stop trip. Getting off needs no unlock once this stop has rung or you're near it; before that it asks
+     * you to unlock, so a pocket can't skip your alarm. Stop trip always asks.
      */
-    fun actions(t: TripService.TripUi, radiusM: Double?): List<TripActionUi> {
+    fun actions(t: TripService.TripUi): List<TripActionUi> {
         val s = t.status
+        val radiusM = (s.wake as? Wake.Distance)?.metres
         val stop = TripActionUi("Stop trip", TripActionUi.Kind.STOP, unlock = true)
         val v = t.vehicle()
         val off = when (s.phase) {
@@ -376,7 +378,7 @@ object WidgetText {
      */
     fun riding(t: TripService.TripUi, clock: (Long) -> String, nowMs: Long): WidgetUi {
         val line = CompactSheetText.of(t, clock, nowMs)
-        val off = TripNoteText.actions(t, t.legRadii.getOrNull(t.legIndex)).firstOrNull { it.kind == TripActionUi.Kind.OFF }
+        val off = TripNoteText.actions(t).firstOrNull { it.kind == TripActionUi.Kind.OFF }
         val legs = t.legNames.size
         val where = if (legs > 1) "${t.routeName} · ${t.vehicle()} ${t.legIndex + 1} of $legs" else t.routeName
         return WidgetUi(line.line, where, off?.let { WidgetUi.Action(it.label, WidgetUi.Kind.OFF) }, live = true, danger = line.danger)

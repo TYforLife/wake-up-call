@@ -16,6 +16,7 @@ import android.util.Log
 import app.nodstop.data.Route
 import app.nodstop.engine.LatLng
 import app.nodstop.engine.CoordParser
+import app.nodstop.engine.Course
 import app.nodstop.App
 import app.nodstop.Notifications
 import app.nodstop.alarm.RingService
@@ -34,6 +35,7 @@ import app.nodstop.notify.DndController
 import app.nodstop.notify.MessageStore
 import app.nodstop.data.ActiveTrip
 import app.nodstop.data.Departures
+import app.nodstop.data.Planner
 import app.nodstop.data.Timetable
 import app.nodstop.data.TransitData
 import app.nodstop.data.TransitIndex
@@ -54,6 +56,7 @@ import app.nodstop.engine.Geo
 import app.nodstop.engine.TraceEvent
 import app.nodstop.engine.Status
 import app.nodstop.engine.SystemAlarm
+import app.nodstop.engine.Wake
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.text.SimpleDateFormat
@@ -76,8 +79,10 @@ class TripService : Service() {
         val status: Status,
         val simulated: Boolean,
         val startedMs: Long,
-        /** Each stop's own circle, or null for automatic (so a simulated trip's circles show and change, PLAN B4). */
-        val legRadii: List<Double?> = emptyList(),
+        /** When each stop wakes you (so a simulated trip's stops show and change theirs too). */
+        val legWakes: List<Wake> = emptyList(),
+        /** Each leg's bus road when the timetable knows it (DESIGN §2.7), for the map; null where it doesn't. */
+        val legCourses: List<Course?> = emptyList(),
         /** What each leg is ridden on (BACKLOG F29), for the words: "I'm off this train". */
         val legModes: List<Mode> = emptyList(),
         /**
@@ -149,10 +154,14 @@ class TripService : Service() {
         super.onCreate()
         instance = this
         pending = app.scheduler.scheduledAtMs?.let { SystemAlarm.Pending(it, it) }
-        // A wake circle changed on the map applies to this trip at once (PLAN U3).
+        // A stop's wake changed on the map applies to this trip at once (PLAN U3).
         routesJob = routesScope.launch { app.routes.routes.collect { onRoutesChanged(it) } }
-        // The timetable, for the bus's ETA on screen (`busEta`); a build without it keeps the engine's.
-        routesScope.launch { index = TransitData.get(this@TripService); timetable = TransitData.timetable(this@TripService) }
+        // The timetable: each leg's bus road (DESIGN §2.7) once it's loaded, and the departures while you wait. A build
+        // without it rides on GPS alone.
+        routesScope.launch {
+            index = TransitData.get(this@TripService); timetable = TransitData.timetable(this@TripService)
+            trip?.let { t -> applyLegs(withCourses(t.routeId?.let { app.routes.get(it) }, t.legs)) }
+        }
         val f = android.content.IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF) }
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(screen, f, RECEIVER_NOT_EXPORTED) else registerReceiver(screen, f)
     }
@@ -172,7 +181,7 @@ class TripService : Service() {
         when (intent?.action) {
             ACTION_START_ROUTE -> {
                 val route = intent.getStringExtra(EXTRA_ROUTE_ID)?.let { app.routes.get(it) }
-                val legs = route?.toLegs { app.learned.get(it) }?.let { withBusLines(route, it) }
+                val legs = route?.toLegs { app.learned.get(it) }?.let { withCourses(route, it) }
                 if (route == null || legs == null) { if (trip == null) shutdown(); return START_NOT_STICKY }
                 // "Start from leg…" picks the leg; plain Start lets the engine pick it from where you are.
                 val from = intent.getIntExtra(EXTRA_FROM_LEG, -1).takeIf { it in legs.indices }
@@ -223,18 +232,22 @@ class TripService : Service() {
     }
 
     /**
-     * Each leg Plan a trip knows the bus of gets that bus's way from where you get on (BACKLOG F9), so a trip started
-     * mid-ride knows which bus you're on. Only when the timetable is already loaded: Start never waits for it, and a
-     * leg without a line is placed as before.
+     * Each leg Plan a trip knows the bus of gets that bus's road and timetable (DESIGN §2.7): the distance and time
+     * left along it, and where a trip started mid-ride is (BACKLOG F9). The first bus is timed by its run nearest now,
+     * each later one by its run after the one before arrives (plus a change). Only when the timetable is loaded: Start
+     * never waits for it, and the trip takes the roads when it is (`onCreate`). A leg that has one keeps it.
      */
-    private fun withBusLines(route: Route, legs: List<Leg>): List<Leg> {
+    private fun withCourses(route: Route?, legs: List<Leg>): List<Leg> {
         val (ix, tt) = TransitData.loaded() ?: return legs
+        val date = java.time.LocalDate.now()
+        var atS = java.time.LocalTime.now().toSecondOfDay()
         return legs.mapIndexed { i, leg ->
-            val d = route.legs.getOrNull(i)
+            val d = route?.legs?.getOrNull(i)
             val bus = d?.bus
             val board = d?.boardCoords?.let { CoordParser.parse(it) }
-            if (bus == null || board == null) leg
-            else Departures.path(ix, tt, bus, board, leg.stop)?.let { leg.copy(line = it) } ?: leg
+            val ride = if (bus != null && board != null) Departures.course(ix, tt, bus, board, leg.stop, date, atS) else null
+            ride?.arriveS?.let { atS = it + Planner.CHANGE_S }
+            if (leg.course != null || ride == null) leg else leg.copy(course = ride.course)
         }
     }
 
@@ -316,7 +329,7 @@ class TripService : Service() {
             val leg = t.legs.getOrNull(t.legOffset + s.legIndex)
             val straight = s.position?.let { p -> leg?.let { Geo.distanceM(p, it.stop) } }
             notes.onPosition(
-                t.legOffset + s.legIndex, leg?.wakeRadiusM, straight, s.startDistanceM != null || s.phase == Phase.RIDING,
+                t.legOffset + s.legIndex, (leg?.wake as? Wake.Distance)?.metres, straight, s.startDistanceM != null || s.phase == Phase.RIDING,
                 s.alarmAtMs?.let { (it - now) / 1000 },
             )?.let { app.traces.write(listOf(TraceEvent(now, "zone", msg = it))) }
         }
@@ -337,42 +350,21 @@ class TripService : Service() {
             app.trips.save(updated); lastPersistMs = now
         }
 
-        // On a bus Plan a trip knows, the time left shown is the timetable's from where you are (owner, 2026-11-24).
-        val shown = busEta(updated, out.status)?.let { out.status.copy(etaS = it) } ?: out.status
         val ui = TripUi(
-            updated.routeName, updated.legs.map { it.name }, updated.legs.map { it.stop }, updated.legIndex, shown, updated.simulated,
-            updated.startedMs, updated.legs.map { it.wakeRadiusM }, updated.legs.map { it.mode },
+            updated.routeName, updated.legs.map { it.name }, updated.legs.map { it.stop }, updated.legIndex, out.status, updated.simulated,
+            updated.startedMs, updated.legs.map { it.wake }, updated.legs.map { it.course }, updated.legs.map { it.mode },
             waitLine(updated, out.status, now),
         )
         _status.value = ui
         if (changed || now - lastNotifyMs >= 2_000) {
             lastNotifyMs = now
             getSystemService(NotificationManager::class.java).notify(
-                Notifications.ID_TRIP, Notifications.trip(this, ui, quietLine(), updated.currentLeg?.wakeRadiusM),
+                Notifications.ID_TRIP, Notifications.trip(this, ui, quietLine()),
             )
             TripWidget.onTrip(this, ui)
         }
 
         if (out.status.phase == Phase.DONE) finishTrip(updated)
-    }
-
-    /**
-     * The timetable's time left on this bus (`Departures.remainingS`): only on the bus, only when Plan a trip knows
-     * which bus it is and where you got on, and only off a learned route (past rides come first). For what's shown;
-     * the alarm keeps the engine's earlier estimate.
-     */
-    private fun busEta(t: ActiveTrip, s: Status): Double? {
-        if (s.phase != Phase.RIDING) return null
-        // Past rides on this route know your bus best (owner: "use the past rides as well"): then the engine's ETA.
-        if (s.onLearnedRoute && s.etaS != null) return null
-        val here = s.position ?: return null
-        val ix = index ?: return null
-        val tt = timetable ?: return null
-        val draft = t.routeId?.let { app.routes.get(it) }?.legs?.getOrNull(t.legOffset + s.legIndex) ?: return null
-        val bus = draft.bus ?: return null
-        val board = draft.boardCoords?.let { CoordParser.parse(it) } ?: return null
-        val alight = CoordParser.parse(draft.coords) ?: return null
-        return Departures.remainingS(ix, tt, bus, board, alight, here, java.time.LocalDate.now(), java.time.LocalTime.now().toSecondOfDay())
     }
 
     /** When you started waiting for this leg's bus, and the wait line worked out for that leg and minute. */
@@ -425,7 +417,7 @@ class TripService : Service() {
         if (t.simulated || !app.settings.askTiming.value) return
         val rated = t.legs.withIndex().filter { it.value.alarmEnabled && it.index !in askedLegs }
         if (rated.isNotEmpty()) app.settings.setPendingRating(
-            PendingRating(t.traceFile, rated.map { it.index to it.value.name }, System.currentTimeMillis(), rated.map { it.value.dest }),
+            PendingRating(t.traceFile, rated.map { it.index to it.value.name }, System.currentTimeMillis()),
         )
     }
 
@@ -474,7 +466,7 @@ class TripService : Service() {
             val l = t.legs.getOrNull(leg)
             if (l != null && l.alarmEnabled) {
                 askedLegs += leg
-                Notifications.rateLeg(this, t.traceFile, leg, l.name, l.dest)
+                Notifications.rateLeg(this, t.traceFile, leg, l.name)
             }
         }
     }
@@ -500,17 +492,17 @@ class TripService : Service() {
         if (trip != null) input(Input.Stop(System.currentTimeMillis())) else shutdown()
     }
 
-    /** This trip's route changed: take its circles (per stop, per route: `Route.circlesFor`). */
+    /** This trip's route changed: take its stops' wakes (per stop, per route: `Route.wakesFor`). */
     private fun onRoutesChanged(routes: List<Route>) {
         val t = trip ?: return
         val own = routes.firstOrNull { it.id == t.routeId } ?: return
-        applyLegs(own.circlesFor(t.legs))
+        applyLegs(own.wakesFor(t.legs))
     }
 
-    /** A simulated trip's stop isn't in any saved route: the map sets its circle here (not saved). */
-    fun setWakeRadius(stop: LatLng, radiusM: Double?) {
+    /** A simulated trip's stop isn't in any saved route: the map sets its wake here (not saved). */
+    fun setWake(stop: LatLng, wake: Wake) {
         val t = trip ?: return
-        applyLegs(t.legs.map { if (it.dest == stop) it.copy(wakeRadiusM = radiusM) else it })
+        applyLegs(t.legs.map { if (it.dest == stop) it.copy(wake = wake) else it })
     }
 
     private fun applyLegs(merged: List<Leg>) {

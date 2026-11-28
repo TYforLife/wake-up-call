@@ -6,6 +6,7 @@ import app.nodstop.engine.LatLng
 import app.nodstop.engine.Phase
 import app.nodstop.engine.Status
 import app.nodstop.trip.TripService
+import app.nodstop.engine.Wake
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -53,10 +54,10 @@ class TextsTest {
     }
 
     @Test
-    fun `riding with your own circle - the alarm says it's at the circle, before the stop's time`() {
-        val t = trip(status()).copy(legRadii = listOf(null, 400.0))
-        assertEquals("Alarm about 7:45 at your 400 m circle · stop ~7:45", TripSheetText.of(t, clock).alarm)
-        val inside = trip(status(d = 300.0, eta = null)).copy(legRadii = listOf(null, 400.0))
+    fun `riding to a stop woken at a distance - the alarm says it's at that distance, before the stop's time`() {
+        val t = trip(status().copy(wake = Wake.Distance(400.0)))
+        assertEquals("Alarm about 7:45 at 400 m · stop ~7:45", TripSheetText.of(t, clock).alarm)
+        val inside = trip(status(d = 300.0, eta = null).copy(wake = Wake.Distance(400.0)))
         assertEquals("Alarm set", TripSheetText.of(inside, clock).alarm, "no time left known: no made-up time")
         // The stop's time is now + its ETA: 6 min 12 s after 7:40 is 7:46.
         val real: (Long) -> String = { ms -> "%d:%02d".format(ms / 3_600_000 % 24, ms / 60_000 % 60) }
@@ -64,13 +65,14 @@ class TextsTest {
         // The alarm aims at the stop's time minus its lead (6 min 12 s - 45 s after 7:40), not the scheduled
         // dead-man's switch (alarmAt), which sits a few minutes ahead while GPS is fine.
         assertEquals("Alarm about 7:45 · stop ~7:46", TripSheetText.of(trip(status(alarmAt = 0L)), real, at740).alarm)
-        assertEquals("Alarm about 7:42 · stop ~7:46", TripSheetText.of(trip(status(alarmAt = 0L).copy(leadS = 240.0)), real, at740).alarm)
-        // Own 400 m circle, 2.34 km out: the bus reaches it at 1940/2340 of the time left.
-        val circled = trip(status(alarmAt = 0L)).copy(legRadii = listOf(null, 400.0))
-        assertEquals("Alarm about 7:45 at your 400 m circle · stop ~7:46", TripSheetText.of(circled, real, at740).alarm)
-        // A circle the bus reaches less than 30 s before the stop: the 30 s minimum (6:12 - 0:30 after 7:40 = 7:45:42).
-        val tiny = trip(status(alarmAt = 0L, d = 2_340.0, eta = 372.0)).copy(legRadii = listOf(null, 50.0))
-        assertEquals("Alarm about 7:45 at your 50 m circle · stop ~7:46", TripSheetText.of(tiny, real, at740).alarm)
+        // Woken 4 min before: 6 min 12 s - 4 min after 7:40.
+        assertEquals("Alarm about 7:42 · stop ~7:46", TripSheetText.of(trip(status(alarmAt = 0L).copy(wake = Wake.Time(240.0))), real, at740).alarm)
+        // 400 m before, 2.34 km out: the bus gets there at 1940/2340 of the time left.
+        val far = trip(status(alarmAt = 0L).copy(wake = Wake.Distance(400.0)))
+        assertEquals("Alarm about 7:45 at 400 m · stop ~7:46", TripSheetText.of(far, real, at740).alarm)
+        // A distance the bus reaches less than 30 s before the stop: the 30 s minimum (6:12 - 0:30 after 7:40 = 7:45:42).
+        val tiny = trip(status(alarmAt = 0L, d = 2_340.0, eta = 372.0).copy(wake = Wake.Distance(50.0)))
+        assertEquals("Alarm about 7:45 at 50 m · stop ~7:46", TripSheetText.of(tiny, real, at740).alarm)
     }
 
     @Test
@@ -157,11 +159,12 @@ class TextsTest {
 
     @Test
     fun `notification buttons - I'm off this bus without unlocking once it rang or you're near, Stop trip always locked`() {
-        fun acts(st: Status, leg: Int = 1, r: Double? = null) = TripNoteText.actions(trip(st, leg = leg), r).map { Triple(it.label, it.kind, it.unlock) }
+        fun acts(st: Status, leg: Int = 1, r: Double? = null) =
+            TripNoteText.actions(trip(r?.let { st.copy(wake = Wake.Distance(it)) } ?: st, leg = leg)).map { Triple(it.label, it.kind, it.unlock) }
         val stop = Triple("Stop trip", TripActionUi.Kind.STOP, true)
         // Far out, riding: getting off asks you to unlock (a pocket can't skip your alarm).
         assertEquals(listOf(Triple("I'm off this bus", TripActionUi.Kind.OFF, true), stop), acts(status(d = 2_340.0)))
-        // Near the stop, or inside your own bigger circle: one tap.
+        // Near the stop, or closer than a longer wake distance: one tap.
         assertEquals(false, acts(status(d = 250.0))[0].third)
         assertEquals(false, acts(status(d = 600.0), r = 700.0)[0].third)
         assertEquals(true, acts(status(d = 600.0), r = 150.0)[0].third)
@@ -217,10 +220,10 @@ class TextsTest {
     }
 
     @Test
-    fun `on a bus Plan a trip knows - how many stops to yours (F9)`() {
-        assertEquals("On the 866 · 4 stops to", TripSheetText.of(trip(status()), clock, bus = "866", stopsLeft = 4).eyebrow)
-        assertEquals("On the 866 · 1 stop to", TripSheetText.of(trip(status()), clock, bus = "866", stopsLeft = 1).eyebrow)
+    fun `on a bus Plan a trip knows - how many stops to yours, from its road (F9)`() {
+        assertEquals("On the 866 · 4 stops to", TripSheetText.of(trip(status().copy(stopsLeft = 4)), clock, bus = "866").eyebrow)
+        assertEquals("On the 866 · 1 stop to", TripSheetText.of(trip(status().copy(stopsLeft = 1)), clock, bus = "866").eyebrow)
         assertEquals("Get off at", TripSheetText.of(trip(status()), clock).eyebrow, "not known: as before")
-        assertEquals("Get off at", TripSheetText.of(trip(status(phase = Phase.AWAKE)), clock, bus = "866", stopsLeft = 1).eyebrow)
+        assertEquals("Get off at", TripSheetText.of(trip(status(phase = Phase.AWAKE).copy(stopsLeft = 1)), clock, bus = "866").eyebrow)
     }
 }

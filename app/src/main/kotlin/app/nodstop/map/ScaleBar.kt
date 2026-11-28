@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.nodstop.ui.v2.NColors
+import kotlin.math.roundToInt
 
 /**
  * A map scale bar (owner, 2026-11-24: "fixed length, change units"): always [WIDTH_DP] long; its label says how far
@@ -35,7 +36,11 @@ object Scale {
         return maxOf(step, Math.round(m / step) * step)
     }
 
-    fun label(metresPerDp: Double): String = ZoneScale.label(metres(metresPerDp))
+    fun label(metresPerDp: Double): String = distance(metres(metresPerDp))
+
+    /** A distance as the app writes it: "140 m", "1.4 km", "1.25 km". */
+    fun distance(m: Double): String =
+        if (m < 1_000) "${m.roundToInt()} m" else java.lang.String.format(java.util.Locale.US, "%.2f", m / 1000).trimEnd('0').trimEnd('.') + " km"
 }
 
 @Composable

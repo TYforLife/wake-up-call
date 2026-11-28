@@ -47,6 +47,7 @@ import app.nodstop.alarm.VerdictLine
 import app.nodstop.engine.Phase
 import app.nodstop.engine.Sleep
 import app.nodstop.engine.Trace
+import app.nodstop.engine.Wake
 import app.nodstop.BuildConfig
 import app.nodstop.Shortcuts
 import app.nodstop.widget.TripWidget
@@ -154,7 +155,6 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
             rate = { leg, value ->
                 rating?.let { r ->
                     app.traces.rate(r.traceFile, System.currentTimeMillis(), leg, value)
-                    r.dests.getOrNull(r.legs.indexOfFirst { it.first == leg })?.let { app.learned.rate(it, value) }
                     app.settings.setPendingRating(r.without(leg))
                 }
             },
@@ -231,10 +231,10 @@ private fun NowRidingTab(t: TripService.TripUi) {
     val all = if (routes.none { it.name == t.routeName })
         routes + Route(
             name = t.routeName,
-            legs = t.legNames.zip(t.legStops).mapIndexed { i, (n, p) -> LegDraft(n, "${p.lat}, ${p.lng}", wakeRadiusM = t.legRadii.getOrNull(i)) },
+            legs = t.legNames.zip(t.legStops).mapIndexed { i, (n, p) -> LegDraft(n, "${p.lat}, ${p.lng}", wake = t.legWakes.getOrNull(i) ?: Wake.DEFAULT) },
         )
     else routes
-    // The timetable, for each leg's bus path and the journey's later times (none in a build without it).
+    // The timetable, for the way of a bus a route doesn't know and the journey's later times (none in a build without it).
     var ix by remember { mutableStateOf<TransitIndex?>(null) }
     var tt by remember { mutableStateOf<Timetable?>(null) }
     LaunchedEffect(Unit) { ix = TransitData.get(ctx); tt = TransitData.timetable(ctx) }
@@ -242,16 +242,15 @@ private fun NowRidingTab(t: TripService.TripUi) {
     // Where the trip started: the first leg's line when there's no bus path or learned ride for it.
     var start by remember { mutableStateOf<LatLng?>(null) }
     LaunchedEffect(t.status.position) { if (start == null) start = t.status.position }
-    val paths = remember(drafts, t.legStops, t.legIndex, ix, tt, learned, start) {
+    val paths = remember(drafts, t.legStops, t.legIndex, t.legCourses, ix, tt, learned, start) {
         MapModel.legPaths(
             t.legStops, t.legIndex, start,
             bus = { i ->
-                val d = drafts?.getOrNull(i)
-                val board = d?.boardCoords?.let { CoordParser.parse(it) }
                 val i2 = ix; val t2 = tt
                 when {
-                    i2 == null || t2 == null -> null
-                    d?.bus != null && board != null -> Departures.path(i2, t2, d.bus, board, t.legStops[i])
+                    // The bus's road the trip rides on (DESIGN §2.7).
+                    t.legCourses.getOrNull(i) != null -> t.legCourses[i]?.points
+                    i2 == null || t2 == null || drafts?.getOrNull(i)?.bus != null -> null
                     // A route that doesn't know its bus: the bus from near the stop before (or where you started).
                     else -> (if (i == 0) start else t.legStops[i - 1])?.let { from ->
                         Departures.likelyPath(i2, t2, from, t.legStops[i], if (i == 0) Planner.ACCESS_M else Planner.CHANGE_M + 150.0)
@@ -261,10 +260,10 @@ private fun NowRidingTab(t: TripService.TripUi) {
             learned = { i -> learned[Route.stopKey(t.legStops[i])]?.tracks?.firstOrNull()?.points?.map { it.pos } },
         )
     }
-    val layers = remember(all, learned, t.routeName, t.legIndex, paths) {
+    val layers = remember(all, learned, t.routeName, t.legIndex, paths, t.legCourses, t.legWakes) {
         // On a trip the map shows the trip's legs (blue now, grey the rest), not every learned ride in blue.
         MapModel.layers(MapModel.visibleRoutes(all, t.routeName, null, null), { learned[Route.stopKey(it)] }, t.routeName, t.legIndex)
-            .copy(tracks = emptyList(), legPaths = paths)
+            .copy(tracks = emptyList(), legPaths = paths, wakeMarks = MapModel.wakeMarks(t.legCourses, t.legWakes, t.legIndex))
     }
     var full by rememberSaveable { mutableStateOf(false) }
     val journey = JourneyText.of(t, drafts, java.time.LocalTime.now().toSecondOfDay()) { i, from ->
@@ -274,24 +273,15 @@ private fun NowRidingTab(t: TripService.TripUi) {
         if (d?.bus == null || board == null || i2 == null || t2 == null) null
         else Departures.ride(i2, t2, d.bus, board, t.legStops[i], java.time.LocalDate.now(), from)
     }
-    // On a bus Plan a trip knows: how many stops it still calls at up to yours (BACKLOG F9).
     val bus = drafts?.getOrNull(t.legIndex)?.bus
-    val stopsLeft = remember(ix, tt, t.status.position, t.legIndex, t.status.phase, drafts) {
-        val board = drafts?.getOrNull(t.legIndex)?.boardCoords?.let { CoordParser.parse(it) }
-        val here = t.status.position
-        val i2 = ix; val t2 = tt
-        if (t.status.phase != Phase.RIDING || bus == null || board == null || here == null || i2 == null || t2 == null) null
-        else Departures.stopsLeft(i2, t2, bus, board, t.legStops[t.legIndex], here)
-    }
     val colors = LocalN.current
     // More map, less panel (PLAN B3): touching the map folds the sheet; it remembers while the trip runs.
     var expanded by rememberSaveable { mutableStateOf(true) }
-    // Your stop's circle, tapped on the map (PLAN B4): its sizes replace the sheet until Done.
-    // Any of the trip's circles (owner, 2026-11-24): the leg whose circle was tapped.
-    var circleLeg by remember { mutableStateOf<Int?>(null) }
-    val circlePin = circleLeg?.let { leg -> MapModel.tripZones(layers).firstOrNull { it.legIndex == leg } }
+    // A stop of the trip tapped on the map (PLAN B4; owner, 2026-11-24: any of them): when it wakes you, until Done.
+    var wakeLeg by remember { mutableStateOf<Int?>(null) }
+    val wakePin = wakeLeg?.let { leg -> MapModel.tripStops(layers).firstOrNull { it.legIndex == leg } }
     NowRiding(
-        sheet = TripSheetText.of(t, ::hm, bus = bus, stopsLeft = stopsLeft)
+        sheet = TripSheetText.of(t, ::hm, bus = bus)
             .copy(arrival = JourneyText.arrival(t, journey)),
         onAction = { TripService.instance?.skipLeg() },
         onRecentre = { recentre++ },
@@ -306,19 +296,17 @@ private fun NowRidingTab(t: TripService.TripUi) {
         map = { m ->
             RideMap(
                 layers, t.status.position, colors, recentre, m, onUserGesture = { expanded = false; full = false },
-                onCircleTap = { p -> circleLeg = p.legIndex },
-                selectedLeg = circleLeg,
-                onCircleResize = { p, r -> saveCircle(p, r) },
+                onStopTap = { p -> wakeLeg = p.legIndex },
             )
         },
         compact = CompactSheetText.of(t, ::hm),
         expanded = expanded,
         onExpandedChange = { expanded = it },
-        overlay = circlePin?.let { p ->
+        overlay = wakePin?.let { p ->
             {
-                CircleSheet(
-                    CircleSheetUi(p.label, if (p.zoneIsYours) p.zoneM else null, p.zoneM),
-                    onChange = { saveCircle(p, it) }, onDone = { circleLeg = null },
+                WakeSheet(
+                    WakeSheetUi(p.label, all.firstOrNull { it.id == p.routeId }?.legs?.getOrNull(p.legIndex)?.wake ?: Wake.DEFAULT),
+                    onChange = { saveWake(p, it) }, onDone = { wakeLeg = null },
                 )
             }
         },
@@ -327,17 +315,17 @@ private fun NowRidingTab(t: TripService.TripUi) {
 }
 
 /**
- * A stop's circle changed on the map (PLAN B4): saved to that stop of its route, which the running trip takes at
- * once (`TripService.onRoutesChanged`, `UpdateLegs`: it can only ring earlier). A simulated trip's stops aren't in
- * any route: the trip takes it directly.
+ * When a stop wakes you, changed on the map (PLAN B4): saved to that stop of its route, which the running trip takes
+ * at once (`TripService.onRoutesChanged`, `UpdateLegs`). A simulated trip's stops aren't in any route: the trip takes
+ * it directly.
  */
-fun saveCircle(pin: MapModel.Pin, radiusM: Double?) {
+fun saveWake(pin: MapModel.Pin, wake: Wake) {
     val app = App.instance
     val r = app.routes.get(pin.routeId)
     if (r != null && pin.legIndex in r.legs.indices) {
-        app.routes.upsert(r.copy(legs = r.legs.mapIndexed { i, l -> if (i == pin.legIndex) l.copy(wakeRadiusM = radiusM) else l }))
+        app.routes.upsert(r.copy(legs = r.legs.mapIndexed { i, l -> if (i == pin.legIndex) l.copy(wake = wake) else l }))
     } else {
-        TripService.instance?.setWakeRadius(pin.pos, radiusM)
+        TripService.instance?.setWake(pin.pos, wake)
     }
 }
 

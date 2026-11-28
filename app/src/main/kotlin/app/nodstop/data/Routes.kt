@@ -5,6 +5,7 @@ import app.nodstop.engine.LatLng
 import app.nodstop.engine.Learned
 import app.nodstop.engine.Leg
 import app.nodstop.engine.Mode
+import app.nodstop.engine.Wake
 import kotlinx.serialization.Serializable
 import java.util.Locale
 import java.util.UUID
@@ -19,8 +20,11 @@ data class LegDraft(
     /** Whatever was pasted: "-36.78, 174.75", a Google Maps link, or "Use my location". Parsed on use. */
     val coords: String = "",
     val alarmEnabled: Boolean = true,
-    /** Your own wake zone in metres (set on the map), or null for automatic. */
-    val wakeRadiusM: Double? = null,
+    /**
+     * When this stop wakes you: a time or a distance before it (DESIGN §2.6). A route saved before Run 14 had a circle
+     * here instead (`wakeRadiusM`): that's dropped on load, and the stop wakes you at the default time.
+     */
+    val wake: Wake = Wake.DEFAULT,
     /** The bus you take to this stop ("871"), from Plan a trip; null for a stop set by hand. */
     val bus: String? = null,
     /** Where you get on it: its name and "lat, lng". */
@@ -39,18 +43,18 @@ data class Route(
     /** Engine legs with what has been learned about each stop, or null if any leg is incomplete. */
     fun toLegs(learned: (LatLng) -> Learned? = { null }): List<Leg>? = legs.mapIndexed { i, d ->
         val dest = CoordParser.parse(d.coords) ?: return null
-        Leg(name = d.name.ifBlank { "Stop ${i + 1}" }, dest = dest, alarmEnabled = d.alarmEnabled, learned = learned(dest), wakeRadiusM = d.wakeRadiusM, mode = d.mode)
+        Leg(name = d.name.ifBlank { "Stop ${i + 1}" }, dest = dest, alarmEnabled = d.alarmEnabled, learned = learned(dest), wake = d.wake, mode = d.mode)
     }.takeIf { it.isNotEmpty() }
 
     /**
-     * A running trip's legs with this route's circles (owner, 2026-11-24: "the ring is per station and per trip"): each
-     * leg takes the circle of the same stop in this route, so a circle changed mid-trip applies at once. Another
-     * route's circle at the same stop never does; a leg whose stop this route no longer has keeps its own.
+     * A running trip's legs with this route's wakes (owner, 2026-11-24: "the ring is per station and per trip"): each
+     * leg takes the wake of the same stop in this route, so a change mid-trip applies at once. Another route's setting
+     * at the same stop never does; a leg whose stop this route no longer has keeps its own.
      */
-    fun circlesFor(tripLegs: List<Leg>): List<Leg> {
-        val byStop = HashMap<LatLng, Double?>()
-        legs.forEach { d -> CoordParser.parse(d.coords)?.let { p -> byStop[p] = d.wakeRadiusM } }
-        return tripLegs.map { l -> if (byStop.containsKey(l.dest)) l.copy(wakeRadiusM = byStop[l.dest]) else l }
+    fun wakesFor(tripLegs: List<Leg>): List<Leg> {
+        val byStop = HashMap<LatLng, Wake>()
+        legs.forEach { d -> CoordParser.parse(d.coords)?.let { p -> byStop[p] = d.wake } }
+        return tripLegs.map { l -> byStop[l.dest]?.let { l.copy(wake = it) } ?: l }
     }
 
     /** Human-readable reason this route can't start yet, or null. */

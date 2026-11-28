@@ -4,6 +4,7 @@ import app.nodstop.engine.AlarmReason
 import app.nodstop.engine.LatLng
 import app.nodstop.engine.Learned
 import app.nodstop.engine.Leg
+import app.nodstop.engine.Wake
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -87,20 +88,19 @@ class RoutesAndResumeTest {
     }
 
     @Test
-    fun `a trip takes its own route's circles - per stop and per route, at once mid-trip`() {
+    fun `a trip takes its own route's wakes - per stop and per route, at once mid-trip`() {
         val a = "-36.80, 174.75"
         val b = "-36.85, 174.76"
-        val toWork = Route(name = "To work", legs = listOf(LegDraft("A", a, wakeRadiusM = 400.0), LegDraft("B", b)))
+        val far = Wake.Distance(400.0)
+        val toWork = Route(name = "To work", legs = listOf(LegDraft("A", a, wake = far), LegDraft("B", b)))
         val trip = toWork.toLegs()!!
-        // Mid-trip you set B's circle on the map: the trip takes it; A keeps its own.
-        val edited = toWork.copy(legs = listOf(LegDraft("A", a, wakeRadiusM = 400.0), LegDraft("B", b, wakeRadiusM = 250.0)))
-        assertEquals(listOf(400.0, 250.0), edited.circlesFor(trip).map { it.wakeRadiusM })
-        // Back to automatic.
-        val auto = toWork.copy(legs = listOf(LegDraft("A", a), LegDraft("B", b)))
-        assertEquals(listOf(null, null), auto.circlesFor(trip).map { it.wakeRadiusM })
-        // Another route's circle at the same stop is that route's, not this trip's.
-        val fromWork = Route(name = "From work", legs = listOf(LegDraft("B", b, wakeRadiusM = 900.0)))
-        assertEquals(listOf(400.0, null), toWork.circlesFor(trip).map { it.wakeRadiusM })
-        assertEquals(listOf(null, 900.0), fromWork.circlesFor(trip.map { it.copy(wakeRadiusM = null) }).map { it.wakeRadiusM }, "only for its own trips")
+        assertEquals(listOf(far, Wake.DEFAULT), trip.map { it.wake }, "each stop's own, the default where unset")
+        // Mid-trip you set B to 2 min on the map: the trip takes it; A keeps its own.
+        val edited = toWork.copy(legs = listOf(LegDraft("A", a, wake = far), LegDraft("B", b, wake = Wake.Time(120.0))))
+        assertEquals(listOf(far, Wake.Time(120.0)), edited.wakesFor(trip).map { it.wake })
+        // Another route's setting at the same stop is that route's, not this trip's.
+        val fromWork = Route(name = "From work", legs = listOf(LegDraft("B", b, wake = Wake.Distance(900.0))))
+        assertEquals(listOf(far, Wake.DEFAULT), toWork.wakesFor(trip).map { it.wake })
+        assertEquals(listOf(Wake.DEFAULT, Wake.Distance(900.0)), fromWork.wakesFor(trip.map { it.copy(wake = Wake.DEFAULT) }).map { it.wake }, "only for its own trips")
     }
 }

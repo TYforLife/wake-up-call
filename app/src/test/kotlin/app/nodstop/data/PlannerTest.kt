@@ -183,26 +183,33 @@ class PlannerTest {
     }
 
     @Test
-    fun `a leg's bus path and its timetabled ride, for the trip map and the journey list`() {
-        val path = Departures.path(ix, tt, "866", at("Test Farm Stop D"), at("Test Queen St"))!!
-        assertEquals(at("Test Farm Stop D"), path.first())
-        assertEquals(at("Test Queen St"), path.last())
+    fun `a leg's bus road and its timetabled ride, for the trip and the journey list (DESIGN 2-7)`() {
+        val ride = Departures.course(ix, tt, "866", at("Test Farm Stop D"), at("Test Queen St"), wednesday, hm(6, 50))!!
+        val c = ride.course
+        assertEquals(at("Test Farm Stop D").lat, c.points.first().lat, 1e-4)
+        assertEquals(at("Test Queen St").lat, c.points.last().lat, 1e-4)
+        assertEquals(0.0, c.stops.first().atM)
+        assertEquals(c.lengthM, c.stops.last().atM, 1.0)
+        assertEquals(0.0, c.stops.first().scheduleS)
+        assertEquals(1_200.0, c.stops.last().scheduleS, "the 7:00 run: 20 min to Queen St")
+        assertEquals(hm(7, 0), ride.departS)
+        assertEquals(hm(7, 20), ride.arriveS)
         assertEquals(hm(7, 0) to hm(7, 20), Departures.ride(ix, tt, "866", at("Test Farm Stop D"), at("Test Queen St"), wednesday, hm(6, 50)))
         assertEquals(hm(7, 30) to hm(7, 50), Departures.ride(ix, tt, "866", at("Test Farm Stop D"), at("Test Queen St"), wednesday, hm(7, 2)))
-        assertEquals(null, Departures.path(ix, tt, "866", at("Test Queen St"), at("Test Farm Stop D")), "not that way")
+        assertEquals(null, Departures.course(ix, tt, "866", at("Test Queen St"), at("Test Farm Stop D"), wednesday, hm(6, 50)), "not that way")
     }
 
     @Test
-    fun `the bus's ETA from the timetable - from where you are on its line, the run due there now`() {
+    fun `the timetable along the bus's road - the run nearest when you're on it, untimed when none is near`() {
         val farm = at("Test Farm Stop D"); val queen = at("Test Queen St")
-        fun rem(here: LatLng, nowS: Int) = Departures.remainingS(ix, tt, "866", farm, queen, here, wednesday, nowS)
-        val half = LatLng((farm.lat + queen.lat) / 2, (farm.lng + queen.lng) / 2)
-        assertEquals(1_200.0, rem(farm, hm(7, 0))!!, 1.0, "at the stop you got on: the whole 20 min")
-        assertEquals(600.0, rem(half, hm(7, 12))!!, 1.0, "halfway, 2 min late: still 10 min to go")
-        assertEquals(0.0, rem(queen, hm(7, 20))!!, 1.0)
-        assertEquals(600.0, rem(half, hm(7, 40))!!, 1.0, "the 7:30 run")
-        assertEquals(null, rem(LatLng(-36.70, 174.60), hm(7, 10)), "not on the 866's line")
-        assertEquals(null, rem(half, hm(12, 0)), "no run anywhere near now")
+        val c = Departures.course(ix, tt, "866", farm, queen, wednesday, hm(7, 12))!!.course
+        assertEquals(1_200.0, c.scheduleLeftS(0.0)!!, 1.0, "at the stop you got on: the whole 20 min")
+        assertEquals(600.0, c.scheduleLeftS(c.lengthM / 2)!!, 1.0, "halfway: 10 min to go")
+        assertEquals(0.0, c.scheduleLeftS(c.lengthM)!!, 1.0)
+        assertEquals(hm(7, 30), Departures.course(ix, tt, "866", farm, queen, wednesday, hm(7, 40))!!.departS, "the 7:30 run")
+        val noon = Departures.course(ix, tt, "866", farm, queen, wednesday, hm(12, 0))!!
+        assertEquals(null, noon.course.scheduleLeftS(0.0), "no run anywhere near: the road without times")
+        assertEquals(null, noon.departS)
     }
 
     @Test
@@ -219,16 +226,14 @@ class PlannerTest {
     }
 
     @Test
-    fun `stops left on the bus - from where you are on its line (F9)`() {
+    fun `stops left on the bus - from where you are on its road (F9)`() {
         val farm = at("Test Farm Stop D"); val queen = at("Test Queen St"); val harbour = at("Test Harbour Station A")
-        fun left(here: LatLng) = Departures.stopsLeft(ix, tt, "866", farm, harbour, here)
-        val half = LatLng((farm.lat + queen.lat) / 2, (farm.lng + queen.lng) / 2)
+        val c = Departures.course(ix, tt, "866", farm, harbour, wednesday, hm(6, 50))!!.course
+        fun left(here: LatLng) = c.locate(here, null, 0.0, 60.0)?.let { c.stopsLeft(it.atM) }
         assertEquals(2, left(farm), "at the stop you got on: Queen St, then Harbour Station")
-        assertEquals(2, left(half), "between Farm and Queen St")
         assertEquals(1, left(queen), "at Queen St: only yours left")
         assertEquals(1, left(harbour), "at your stop")
-        assertEquals(null, left(LatLng(-36.70, 174.60)), "not on the 866's line")
-        assertEquals(null, Departures.stopsLeft(ix, tt, "866", harbour, farm, farm), "not that way")
+        assertEquals(null, left(LatLng(-36.70, 174.60)), "not on the 866's road")
     }
 
     @Test
@@ -239,7 +244,7 @@ class PlannerTest {
             Timetable.decode("_p~iF~ps|U_ulLnnqC_mqNvxq`@"),
         )
         // The fixture 866 bends west between Test Farm Stop D and Test Queen St.
-        val road = Departures.path(ix, tt, "866", at("Test Farm Stop D"), at("Test Queen St"))!!
+        val road = Departures.course(ix, tt, "866", at("Test Farm Stop D"), at("Test Queen St"), wednesday, hm(6, 50))!!.course.points
         assertTrue(road.size > 2, "more than the two stops: $road")
         assertTrue(road.any { it.lng < 174.745 }, "it follows the road west, not the straight line")
         assertEquals(at("Test Farm Stop D").lat, road.first().lat, 1e-4)
@@ -248,7 +253,7 @@ class PlannerTest {
         val bus = plan("Test Farm Stop D", "Test Queen St", wednesday, hm(6, 50)).first().buses.first()
         assertEquals(road, bus.road)
         // A pattern without a shape: stop to stop, as before.
-        assertTrue(Departures.path(ix, tt, "70", at("Test Harbour Station A"), at("Test Hill Ave"))!!.size == 2)
+        assertTrue(Departures.course(ix, tt, "70", at("Test Harbour Station A"), at("Test Hill Ave"), wednesday, hm(6, 50))!!.course.points.size == 2)
     }
 
     @Test
