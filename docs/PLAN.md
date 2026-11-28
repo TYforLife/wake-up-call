@@ -790,6 +790,71 @@ correct." Learning a trip by riding (onboarding A) is planned separately in `doc
 3. Leave now, and a later departure time.
 4. Paste Google directions into Plan a trip.
 
+## Run 14: Measure the ride; wake by time or by distance (owner, 2026-11-28)
+
+Tae: "Show accurate bus route & walk routes. Show accurate bus time, and walk time. Show accurate estimation of
+remaining time until arrival. … allow 2 things: alarm me x minutes before the stop, or x m before my next stop. Just
+those two. (no more circle)." And: "Do not be afraid to delete entire modules… correct architecture wins over
+workarounds."
+
+### What the research found
+- **The bus's road is in the feed.** AT's GTFS `shapes.txt` is the road each trip drives; it's already bundled
+  (`shapes.tsv`, simplified to 8 m, with the point at each stop). Placing a fix on that line (linear referencing: the
+  distance along it, its *chainage*) gives the road distance left, which stop you're between and how many are left.
+  Today three different matchers project onto stop-to-stop lines or learned tracks (`Learning.match`,
+  `LegPicker.project`, `Departures.onLine`); none uses the road.
+- **The bus's time is in the feed too.** Each trip's per-stop times (`profiles.tsv`) differ by time of day (peak runs
+  are slower). The time left from a point is the schedule's time from that chainage to your stop, scaled by
+  **today's pace**: how long the last few minutes took against the schedule over the same stretch. That's the same
+  idea past rides already use (§2.4), now with the timetable as the reference when there are no past rides.
+- **AT's live feed is a delay, not a prediction.** Checked on `api.at.govt.nz` (2026-11-28): `/realtime/legacy`
+  carries 1,057 trips, each with **one** stop time update (the last stop it reported, with its delay), median age
+  about 18 min that evening. A future stop's live time is just schedule + that delay. On the bus, our own GPS on the
+  road says where the bus is now, which is better. Live data matters while you wait (BACKLOG F13, F19), not here.
+- **Walks:** OpenStreetMap's footpaths (`WalkGraph`, already built and compared against a foot router) are the right
+  geometry. Time is the length at 4.5 km/h. What's missing is on the trip: a route made by Plan a trip forgets its
+  walks, so the trip map and the journey list can't show them.
+- **Waking** reduces to one primitive on the same line: ring when the **time left** is under x, or when the **road
+  distance left** is under x metres. The dead-man's switch (§2) stays as it is.
+
+### What changes
+- **W1 Course.** `:engine` gets `Course`: a leg's bus road from where you get on to your stop, each of its stops at its
+  chainage with its scheduled seconds from boarding. `Course.locate` places a fix on it: forward only (a loop or a
+  hairpin can't send you back), within 60 m of the road, else off it. `Geo.project` is the one point-to-segment
+  projection; the other copies go.
+- **W2 Wake.** Each stop has one `Wake`: `Time(seconds)` (default 45 s; 1, 2, 3, 5 min to pick) or `Distance(metres)`
+  along the road. The circle goes: `wakeRadiusM`, the automatic zones, `ZoneScale`, `CircleDrag`, `EdgeDrag`, the
+  circle sheet. So does the ratings-tuned lead (`Learned.leadS`, `Eta.adjustLead`): the time is yours to set. Distance
+  rings from a fix (the road distance left, ×0.95; straight line when off the road, which is shorter, so earlier),
+  never from an estimate; the 30 s minimum timing and the dead-man's switch still apply. Changing it mid-trip applies
+  at once (`Input.UpdateLegs`).
+- **W3 Time and distance from the course.** On a course the distance left is the road's. The shown time left is past
+  rides × pace first (as now), else the schedule from here × today's pace, else distance ÷ speed. The alarm's own
+  early estimate uses the schedule's speed in place of the whole-ride speed (the 866's motorway speed no longer lingers
+  into city streets); the recent peak stays, so §2's invariant holds as proved. `Status` says how many stops are left.
+- **W4 The app builds courses.** `Courses` (pure) makes a leg's course from the timetable: the pattern, its road, and
+  the run nearest when you'll be on it. `TripService` gives each leg its course at Start, or as soon as the timetable is
+  loaded (an `UpdateLegs`). `Departures.remainingS`, `stopsLeft`, `onLine`, `TripService.busEta` and `Leg.line` go.
+- **W5 The screens.** Set a stop: "Wake me" with **Time** (45 s, 1, 2, 3, 5 min) or **Distance** (200, 400, 800 m,
+  1.5 km). A route's stop line: "Wakes you 2 min before" / "400 m before". The trip sheet: "Alarm about 7:45 · stop
+  ~7:47", "Alarm at 400 m · stop ~7:47". The maps lose their circles.
+- **W6 Walks on the trip.** A route made by Plan a trip keeps each walk (its way along the footpaths and its minutes):
+  to the first stop, between buses, and from the last stop to where you're going. The trip map draws them dotted, the
+  journey list says "Walk 4 min".
+- **W7** DESIGN, OWNER, BACKLOG and the `CLAUDE.md` checks table in step with the code.
+
+**Acceptance:** engine tests for locating (loops, noise, off-road, backwards jitter), for both wakes (time rings
+within its window on steady trips; distance rings at the point, from a fix, and never later than the 30 s minimum;
+property tests over random trips for both), the invariant at the shortest lead with courses, and the 866 first ride
+with a course ringing within 30–60 s. App tests: courses from the fixture feed, migration of saved routes (old
+circles dropped, the default wake), walks saved and read back.
+
+**Test on phone (Run 14):**
+1. A stop of "To work": Wake me → 2 min. Ride: it rings about 2 min before (the ride report says how long).
+2. The other stop: Distance → 400 m. It rings about 400 m before, on the road.
+3. On the bus, "6 min" and "stop ~7:47" against when you really get there.
+4. The trip map: the bus on its road, walks dotted, no circles.
+
 ## Later (not for automated runs yet)
 These come after Gate C:
 - privacy explanation and onboarding before the permission screens;
