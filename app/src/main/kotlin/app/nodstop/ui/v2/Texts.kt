@@ -1,5 +1,6 @@
 package app.nodstop.ui.v2
 
+import app.nodstop.data.Planner
 import app.nodstop.engine.AlarmReason
 import app.nodstop.engine.Config
 import app.nodstop.engine.Phase
@@ -294,25 +295,31 @@ object JourneyText {
      * timetable doesn't know a bus still to come. "To work" is going to Work; another route says its last stop.
      */
     fun arrival(t: TripService.TripUi, rows: List<JourneyRowUi>): String? {
-        if (t.legIndex >= t.legNames.lastIndex) return null
         val last = rows.lastOrNull() ?: return null
+        // On the last bus with no walk after it, the sheet already says when you get there.
+        if (t.legIndex >= t.legNames.lastIndex && rows.size <= t.legNames.size) return null
         val time = last.time.takeIf { it.startsWith("~") }?.removePrefix("~") ?: return null
-        val where = t.routeName.removePrefix("To ").takeIf { t.routeName.startsWith("To ") && it.isNotBlank() }
-            ?.replaceFirstChar { it.uppercase() } ?: last.title
-        return "$where about $time"
+        return "${destination(t) ?: last.title} about $time"
     }
+
+    /** Where "To work" is going: "Work". Null for a route not named that way. */
+    private fun destination(t: TripService.TripUi): String? =
+        t.routeName.removePrefix("To ").takeIf { t.routeName.startsWith("To ") && it.isNotBlank() }?.replaceFirstChar { it.uppercase() }
 
     /**
      * Every stop of the trip, in order: done, the one you're heading for (its time from now and the ETA), and the
      * ones after it with the timetable's times when Plan a trip knows their bus ([ride]: leg index and the earliest
-     * time you can board, both in seconds after midnight, to that ride's departure and arrival).
+     * time you can board, both in seconds after midnight, to that ride's departure and arrival). A change takes the
+     * walk Plan a trip found, at least 2 minutes; with a walk after the last stop ([walkAfter]), a last row for where
+     * you're going.
      */
     fun of(
         t: TripService.TripUi, legs: List<app.nodstop.data.LegDraft>?, nowS: Int,
+        walkAfter: app.nodstop.data.WalkDraft? = null,
         ride: (Int, Int) -> Pair<Int, Int>? = { _, _ -> null },
     ): List<JourneyRowUi> {
         var ready: Int? = t.status.etaS?.let { nowS + it.toInt() }
-        return t.legNames.indices.map { i ->
+        val stops = t.legNames.indices.map { i ->
             val leg = legs?.getOrNull(i)
             val bus = leg?.bus?.let { b -> leg.boardName?.let { "$b from $it" } ?: b }
             when {
@@ -322,17 +329,22 @@ object JourneyText {
                     listOfNotNull(bus, "next stop").joinToString(" · "), JourneyRowUi.State.NOW,
                 )
                 else -> {
-                    // A change takes at least 2 minutes (the planner's rule).
-                    val r = ready?.let { ride(i, it + 120) }
+                    // A change takes the walk to the next bus, and at least 2 minutes (the planner's rule).
+                    val walk = leg?.walk
+                    val r = ready?.let { ride(i, it + maxOf(Planner.CHANGE_S, walk?.seconds ?: 0)) }
                     ready = r?.second
                     JourneyRowUi(
                         r?.let { "~${PlanText.clock(it.second)}" } ?: "", t.legNames[i],
-                        listOfNotNull(bus, r?.let { "leaves ${PlanText.clock(it.first)}" }).joinToString(" · ").ifEmpty { "Stop ${i + 1}" },
+                        listOfNotNull(walk?.let(PlanText::walk), bus, r?.let { "leaves ${PlanText.clock(it.first)}" }).joinToString(" · ").ifEmpty { "Stop ${i + 1}" },
                         JourneyRowUi.State.LATER,
                     )
                 }
             }
         }
+        val end = walkAfter?.let { w ->
+            JourneyRowUi(ready?.let { "~${PlanText.clock(it + w.seconds)}" } ?: "", destination(t) ?: "Where you're going", PlanText.walk(w), JourneyRowUi.State.LATER)
+        }
+        return stops + listOfNotNull(end)
     }
 }
 

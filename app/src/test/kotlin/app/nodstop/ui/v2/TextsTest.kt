@@ -213,6 +213,31 @@ class TextsTest {
     }
 
     @Test
+    fun `the journey with Plan a trip's walks - a change waits for the walk, and the walk to where you're going ends it`() {
+        val change = app.nodstop.data.WalkDraft(350.0, 280)
+        val home = app.nodstop.data.WalkDraft(600.0, 480)
+        val legs = listOf(
+            app.nodstop.data.LegDraft("Smales Farm Stop B", "-36.8, 174.7", bus = "NX2", boardName = "Wellesley St"),
+            app.nodstop.data.LegDraft("Bond Cres", "-36.85, 174.76", bus = "83", boardName = "Stop C", walk = change),
+        )
+        val ui = trip(status(eta = 300.0), leg = 0, legs = listOf("Smales Farm Stop B", "Bond Cres")).copy(routeName = "To home")
+        val at740 = 7 * 3600 + 40 * 60
+        var asked: Int? = null
+        val rows = JourneyText.of(ui, legs, at740, home) { _, from -> asked = from; (from + 60) to (from + 600) }
+        // At Smales Farm 7:45, then a 4 min 40 s walk (more than the 2 min change): the next bus from 7:49:40.
+        assertEquals(at740 + 300 + 280, asked)
+        assertEquals("Walk 5 min · 83 from Stop C · leaves 7:50", rows[1].sub)
+        assertEquals(JourneyRowUi("~8:07", "Home", "Walk 8 min", JourneyRowUi.State.LATER), rows[2], "7:59:40 + 8 min")
+        assertEquals("Home about 8:07", JourneyText.arrival(ui, rows))
+        // On the last bus, the walk still says when you get home; without one, the sheet already says it.
+        val last = trip(status(eta = 120.0), leg = 1, legs = listOf("Smales Farm Stop B", "Bond Cres")).copy(routeName = "To home")
+        assertEquals("Home about 7:50", JourneyText.arrival(last, JourneyText.of(last, legs, at740, home)))
+        assertEquals(null, JourneyText.arrival(last, JourneyText.of(last, legs, at740)))
+        // An estimated walk says so.
+        assertEquals("Walk about 8 min", PlanText.walk(home.copy(estimated = true)))
+    }
+
+    @Test
     fun `passed your stop - off at the next one, and the way back is one tap (F23)`() {
         val t = trip(status(phase = Phase.AWAKE, ring = AlarmReason.OVERSHOOT))
         assertEquals(AwakeUi("Get off at the next stop", "You passed Harbour St.", backTo = "Harbour St"), AwakeText.of(t))

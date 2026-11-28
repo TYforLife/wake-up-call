@@ -4,6 +4,7 @@ import app.nodstop.engine.Learned
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
+import app.nodstop.engine.LatLng
 import app.nodstop.engine.Wake
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -39,6 +40,9 @@ class SchemaFixturesTest {
         // A circle from before Run 14 is dropped: the stop wakes you at the default time.
         assertEquals(Wake.DEFAULT, storeJson.decodeFromString(routes, routesV2).single().legs.single().wake)
         assertEquals(listOf(Wake.Distance(400.0), Wake.Time(120.0)), storeJson.decodeFromString(routes, routesV3).single().legs.map { it.wake })
+        // Run 14: Plan a trip's walks are kept, and read back.
+        val walked = Route(name = "To work", legs = listOf(LegDraft("A", "-36.7, 174.7", walk = WalkDraft(300.0, 240, listOf(LatLng(-36.7, 174.7))))), walkAfter = WalkDraft(90.0, 70))
+        assertEquals(walked, storeJson.decodeFromString(routes, storeJson.encodeToString(routes, listOf(walked))).single())
     }
 
     @Test

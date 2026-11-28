@@ -234,7 +234,7 @@ class TripService : Service() {
     /**
      * Each leg Plan a trip knows the bus of gets that bus's road and timetable (DESIGN §2.7): the distance and time
      * left along it, and where a trip started mid-ride is (BACKLOG F9). The first bus is timed by its run nearest now,
-     * each later one by its run after the one before arrives (plus a change). Only when the timetable is loaded: Start
+     * each later one by its run after the one before arrives (plus the walk to it). Only when the timetable is loaded: Start
      * never waits for it, and the trip takes the roads when it is (`onCreate`). A leg that has one keeps it.
      */
     private fun withCourses(route: Route?, legs: List<Leg>): List<Leg> {
@@ -246,7 +246,8 @@ class TripService : Service() {
             val bus = d?.bus
             val board = d?.boardCoords?.let { CoordParser.parse(it) }
             val ride = if (bus != null && board != null) Departures.course(ix, tt, bus, board, leg.stop, date, atS) else null
-            ride?.arriveS?.let { atS = it + Planner.CHANGE_S }
+            // The next bus: after this one arrives and the walk to it (at least the planner's 2-minute change).
+            ride?.arriveS?.let { atS = it + maxOf(Planner.CHANGE_S, route?.legs?.getOrNull(i + 1)?.walk?.seconds ?: 0) }
             if (leg.course != null || ride == null) leg else leg.copy(course = ride.course)
         }
     }

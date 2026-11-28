@@ -117,6 +117,7 @@ fun RideMap(
         s.getSourceAs<GeoJsonSource>("ride-tracks")?.setGeoJson(MapModel.tracksJson(layers))
         s.getSourceAs<GeoJsonSource>("ride-legs")?.setGeoJson(MapModel.legPathsJson(layers))
         s.getSourceAs<GeoJsonSource>("ride-wakes")?.setGeoJson(MapModel.wakeMarksJson(layers))
+        s.getSourceAs<GeoJsonSource>("ride-walks")?.setGeoJson(MapModel.walksJson(layers))
         s.getSourceAs<GeoJsonSource>("ride-pins")?.setGeoJson(MapModel.pinsJson(layers))
     }
     // Off one bus and on to the next stop (owner's feedback): frame you and the new stop again.
@@ -182,7 +183,9 @@ internal const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 
 private fun addRideLayers(s: Style, c: MapPalette.Colors) {
     val empty = """{"type":"FeatureCollection","features":[]}"""
-    for (id in listOf("ride-legs", "ride-tracks", "ride-wakes", "ride-pins", "ride-me")) s.addSource(GeoJsonSource(id, empty))
+    for (id in listOf("ride-walks", "ride-legs", "ride-tracks", "ride-wakes", "ride-pins", "ride-me")) s.addSource(GeoJsonSource(id, empty))
+    // The walks, dotted, under the buses' roads (as on Plan a trip's map).
+    MapStyle.addWalks(s, "nod-walks", "ride-walks", c)
     val blue = c.me.toInt()
     val current = Expression.eq(Expression.get("current"), true)
     // The trip's legs (owner, 2026-11-24): the others grey under, the one you're on in route blue on a darker edge.

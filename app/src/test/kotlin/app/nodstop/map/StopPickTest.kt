@@ -39,6 +39,22 @@ class StopPickTest {
     }
 
     @Test
+    fun `a route's walks to draw - to each bus and from the last, only those with a way`() {
+        val way = listOf(a, b)
+        val r = app.nodstop.data.Route(
+            name = "To work",
+            legs = listOf(
+                app.nodstop.data.LegDraft("A", walk = app.nodstop.data.WalkDraft(300.0, 240, way)),
+                app.nodstop.data.LegDraft("B", walk = app.nodstop.data.WalkDraft(100.0, 80)),
+            ),
+            walkAfter = app.nodstop.data.WalkDraft(500.0, 400, way, estimated = true),
+        )
+        assertEquals(listOf(240, 400), MapModel.walks(r).map { it.seconds }, "the one with no way isn't drawn")
+        assertTrue(MapModel.walksJson(MapModel.Layers(emptyList(), emptyList(), walks = MapModel.walks(r))).contains("\"estimated\":true"))
+        assertEquals(emptyList<app.nodstop.data.WalkDraft>(), MapModel.walks(null))
+    }
+
+    @Test
     fun `distances read as the app writes them`() {
         assertEquals("140 m", Scale.distance(140.0))
         assertEquals("1.4 km", Scale.distance(1_400.0))

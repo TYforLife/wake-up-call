@@ -149,6 +149,20 @@ internal object MapStyle {
     // ---- you ----
 
     /** You: halo, heading beam (when known) and the blue dot with its white ring. [source] holds `meJson`. */
+    /**
+     * Walks: Google's dotted grey, along the footpaths; lighter when only estimated (a straight line, BACKLOG F39).
+     * [filter] picks the walks out of a [source] that has other lines too.
+     */
+    fun addWalks(s: Style, id: String, source: String, c: MapPalette.Colors, filter: Expression? = null) {
+        val layer = LineLayer(id, source).withProperties(
+            PropertyFactory.lineColor(c.otherStop.toInt()), PropertyFactory.lineWidth(4f),
+            PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            PropertyFactory.lineDasharray(arrayOf(0.1f, 2f)),
+            PropertyFactory.lineOpacity(Expression.switchCase(Expression.eq(Expression.get("estimated"), true), Expression.literal(0.45f), Expression.literal(1f))),
+        )
+        s.addLayer(if (filter != null) layer.withFilter(filter) else layer)
+    }
+
     fun addMe(s: Style, source: String, c: MapPalette.Colors) {
         val blue = c.me.argb()
         s.addLayer(CircleLayer("${OURS}me-halo", source).withProperties(

@@ -40,6 +40,9 @@ object PlanText {
     /** "4 min", or "about 4 min" when the footpaths weren't known (BACKLOG 27). */
     private fun walk(w: Planner.Leg.Walk) = (if (w.estimated) "about " else "") + walk(w.seconds)
 
+    /** A route's saved walk, in the same words: "Walk 4 min", "Walk about 4 min". */
+    fun walk(w: app.nodstop.data.WalkDraft) = "Walk " + (if (w.estimated) "about " else "") + walk(w.seconds)
+
     fun ride(j: Planner.Journey, name: (Int) -> String): RideUi {
         val first = j.buses.first()
         return RideUi(

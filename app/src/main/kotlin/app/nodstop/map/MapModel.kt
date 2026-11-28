@@ -1,6 +1,7 @@
 package app.nodstop.map
 
 import app.nodstop.data.Route
+import app.nodstop.data.WalkDraft
 import app.nodstop.engine.CoordParser
 import app.nodstop.engine.Course
 import app.nodstop.engine.LatLng
@@ -41,6 +42,8 @@ object MapModel {
         val legPaths: List<LegPath> = emptyList(),
         /** During a trip: where each stop still to come that wakes you at a distance rings, on its bus's road. */
         val wakeMarks: List<WakeMark> = emptyList(),
+        /** During a trip: the walks Plan a trip found, along the footpaths. */
+        val walks: List<WalkDraft> = emptyList(),
     )
 
     data class LegPath(val points: List<LatLng>, val current: Boolean)
@@ -59,6 +62,12 @@ object MapModel {
             val w = wakes.getOrNull(i) as? Wake.Distance ?: return@mapNotNull null
             c.pointAt(c.lengthM - w.metres)?.let { WakeMark(it, w.metres, i == current) }
         }
+
+    /** The walks of a route made by Plan a trip that have a way to draw: to each bus, and from the last one. */
+    fun walks(r: Route?): List<WalkDraft> =
+        (r?.legs.orEmpty().mapNotNull { it.walk } + listOfNotNull(r?.walkAfter)).filter { it.points.size >= 2 }
+
+    fun walksJson(l: Layers): String = collection(l.walks.map { feature(line(it.points), mapOf("estimated" to JsonPrimitive(it.estimated))) })
 
     fun wakeMarksJson(l: Layers): String = collection(l.wakeMarks.map {
         feature(point(it.pos), mapOf("label" to JsonPrimitive(Scale.distance(it.metres)), "current" to JsonPrimitive(it.current)))

@@ -11,6 +11,13 @@ import java.util.Locale
 import java.util.UUID
 
 /**
+ * A walk Plan a trip found (BACKLOG F39): its length and minutes along the footpaths, and the way it goes (empty when
+ * only its length is known). [estimated]: the footpaths weren't known, so it's the straight line × 1.25.
+ */
+@Serializable
+data class WalkDraft(val metres: Double, val seconds: Int, val points: List<LatLng> = emptyList(), val estimated: Boolean = false)
+
+/**
  * A leg is "where you get off": the alarm uses only that (GPS and past rides do the rest). A leg made by Plan a trip
  * also knows its bus and where you get on, for the trip sheet while you wait ("871 due 7:43"); never for the alarm.
  */
@@ -32,6 +39,8 @@ data class LegDraft(
     val boardCoords: String? = null,
     /** What you ride to this stop (BACKLOG F29): a train's failsafe assumes a train's speed. Bus unless known. */
     val mode: Mode = Mode.BUS,
+    /** The walk to where you get on this bus (from where you start, or from the stop before), from Plan a trip. */
+    val walk: WalkDraft? = null,
 )
 
 @Serializable
@@ -39,6 +48,8 @@ data class Route(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
     val legs: List<LegDraft>,
+    /** The walk from the last stop to where you're going, from Plan a trip. */
+    val walkAfter: WalkDraft? = null,
 ) {
     /** Engine legs with what has been learned about each stop, or null if any leg is incomplete. */
     fun toLegs(learned: (LatLng) -> Learned? = { null }): List<Leg>? = legs.mapIndexed { i, d ->

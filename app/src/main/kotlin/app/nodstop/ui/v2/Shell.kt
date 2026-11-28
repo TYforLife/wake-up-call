@@ -238,7 +238,8 @@ private fun NowRidingTab(t: TripService.TripUi) {
     var ix by remember { mutableStateOf<TransitIndex?>(null) }
     var tt by remember { mutableStateOf<Timetable?>(null) }
     LaunchedEffect(Unit) { ix = TransitData.get(ctx); tt = TransitData.timetable(ctx) }
-    val drafts = routes.firstOrNull { it.name == t.routeName }?.legs
+    val ownRoute = routes.firstOrNull { it.name == t.routeName }
+    val drafts = ownRoute?.legs
     // Where the trip started: the first leg's line when there's no bus path or learned ride for it.
     var start by remember { mutableStateOf<LatLng?>(null) }
     LaunchedEffect(t.status.position) { if (start == null) start = t.status.position }
@@ -260,13 +261,13 @@ private fun NowRidingTab(t: TripService.TripUi) {
             learned = { i -> learned[Route.stopKey(t.legStops[i])]?.tracks?.firstOrNull()?.points?.map { it.pos } },
         )
     }
-    val layers = remember(all, learned, t.routeName, t.legIndex, paths, t.legCourses, t.legWakes) {
+    val layers = remember(all, learned, t.routeName, t.legIndex, paths, t.legCourses, t.legWakes, ownRoute) {
         // On a trip the map shows the trip's legs (blue now, grey the rest), not every learned ride in blue.
         MapModel.layers(MapModel.visibleRoutes(all, t.routeName, null, null), { learned[Route.stopKey(it)] }, t.routeName, t.legIndex)
-            .copy(tracks = emptyList(), legPaths = paths, wakeMarks = MapModel.wakeMarks(t.legCourses, t.legWakes, t.legIndex))
+            .copy(tracks = emptyList(), legPaths = paths, wakeMarks = MapModel.wakeMarks(t.legCourses, t.legWakes, t.legIndex), walks = MapModel.walks(ownRoute))
     }
     var full by rememberSaveable { mutableStateOf(false) }
-    val journey = JourneyText.of(t, drafts, java.time.LocalTime.now().toSecondOfDay()) { i, from ->
+    val journey = JourneyText.of(t, drafts, java.time.LocalTime.now().toSecondOfDay(), ownRoute?.walkAfter) { i, from ->
         val d = drafts?.getOrNull(i)
         val board = d?.boardCoords?.let { CoordParser.parse(it) }
         val i2 = ix; val t2 = tt
