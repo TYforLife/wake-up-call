@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
@@ -20,5 +21,23 @@ class TokensTest {
             assertEquals(theirs.keys, ours.keys, "$theme: token names")
             for ((name, value) in ours) assertEquals(theirs.getValue(name), hex(value), "$theme $name")
         }
+    }
+
+    @Test
+    fun `the bird's colours match docs-design-tokens-v2 brand`() {
+        val theirs = design.getValue("brand").jsonObject.mapValues { it.value.jsonPrimitive.content.lowercase() }
+        assertEquals(theirs, Tokens.brand.mapValues { hex(it.value) })
+    }
+
+    @Test
+    fun `the coloured icons use only the bird's colours, and never the UI's accent or danger`() {
+        val brand = Tokens.brand.values.map(::hex).toSet()
+        val icons = listOf("ic_launcher_foreground", "ic_launcher_background", "ic_splash")
+        for (name in icons) {
+            val xml = File("src/main/res/drawable/$name.xml").readText()
+            val used = Regex("""android:(?:fillColor|color)="#[Ff]{2}([0-9A-Fa-f]{6})"""").findAll(xml).map { "#" + it.groupValues[1].lowercase() }.toSet()
+            assertTrue(used.isNotEmpty() && brand.containsAll(used), "$name uses ${used - brand}, outside the brand colours $brand")
+        }
+        assertTrue(hex(Tokens.light.getValue("accent")) !in brand && hex(Tokens.light.getValue("danger")) !in brand, "the bird shares a colour with accent or danger")
     }
 }

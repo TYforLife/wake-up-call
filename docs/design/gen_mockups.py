@@ -425,7 +425,10 @@ def build():
     (HERE / "mockups.html").write_text("\n".join(html))
     (HERE / "screens.json").write_text(json.dumps([{k: s[k] for k in ("id", "title", "note", "dark")} for s in screens], indent=1))
     (HERE / "flows.json").write_text(json.dumps([{"name": n, "screens": i} for n, i in flows], indent=1))
-    (HERE / "tokens.v2.json").write_text(json.dumps({"light": LIGHT, "dark": DARK}, indent=1))
+    # The UI's colours come from here; the bird's ("brand", docs/design/gen_icon.py) are kept as they are.
+    tokens = HERE / "tokens.v2.json"
+    brand = json.loads(tokens.read_text()).get("brand") if tokens.exists() else None
+    tokens.write_text(json.dumps({"light": LIGHT, "dark": DARK, **({"brand": brand} if brand else {})}, indent=1, ensure_ascii=False) + "\n")
 
 
 if __name__ == "__main__":
