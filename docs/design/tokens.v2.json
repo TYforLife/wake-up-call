@@ -30,5 +30,11 @@
   "map-road": "#24262a",
   "map-park": "#16211a",
   "map-water": "#0f1a26"
+ },
+ "brand": {
+  "night": "#111111",
+  "violet": "#4b47c8",
+  "red": "#e5352b",
+  "white": "#ffffff"
  }
 }

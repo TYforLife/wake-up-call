@@ -1,13 +1,22 @@
-Nodstop is an alarm for sleeping on the bus. Its design follows what the most-used apps share: black and white, the phone's own typeface, one button per screen, plain lists, a full-screen map with a sheet over it, and an alarm that looks like the phone's clock. When in doubt, take something away.
+Sleepers is an alarm for sleeping on the bus. Its design follows what the most-used apps share: black and white, the phone's own typeface, one button per screen, plain lists, a full-screen map with a sheet over it, and an alarm that looks like the phone's clock. Its one bit of character is the pūkeko on its icon. When in doubt, take something away.
 
 ## Rules
 
 - **One button per screen.** `primary` on `bg`, full width, at the bottom, in the thumb's reach. Everything else is a list row, a pill or a link.
 - **Lists, not cards.** Rows sit on `bg`, divided by `line` hairlines, at least `row` tall: a `row` title and a `secondary` second line. A chevron (`faint`) means it opens; a pill (`fill`) means it acts.
-- **Colour is information, so there's almost none.** `fg` and `muted` on `bg` do all the work. `accent` (orange) means one thing: a trip is live (the Now tab's dot, the alarm's hold ring, the lock-screen progress bar). `danger` means something needs you, always in words ("GPS lost. Alarm at 7:44 at the latest.").
+- **One kind of link.** A text action that isn't the screen's button ("Skip", "Not now", "Add a stop") is `LinkButton`: `button` type in `fg`, no underline, at least `tap` tall. Centred under a button, left-aligned in a list.
+- **Colour is information, so there's almost none.** `fg` and `muted` on `bg` do all the work. `accent` (orange) means one thing: a trip is live (the Now tab's dot, the alarm's hold ring, the trip notification and its progress bar). `danger` means something needs you, always in words ("GPS lost. Alarm at 7:44 at the latest."). The map's blue is the map's: your route and your location dot, as in Google Maps.
 - **Dark is true black** (`bg` #000 in Dark), for a dark bus at night. The alarm and the screen after it are always dark.
 - **The map is the screen while riding.** The route in `fg`, your stop as an `fg` pin with your circle as a faint `fg` ring, you as the standard blue dot. One sheet (`radius-sheet`, `shadow-sheet`) holds the words: "Get off at", the `stop`, the `figure` line, the alarm line, one button.
 - **Type:** Roboto Flex (the system's Roboto on the phone). `title` for screens, `stop` for where you get off, `figure` for time and distance, `alarm` only on the ring. Nothing on a riding or alarm screen is smaller than 15px.
+
+## Brand
+
+- **The name is Sleepers**, with a capital S, set in the phone's own font like everything else (bold where it stands with the icon). In code it is `Brand.NAME`, never typed out. Never "Nodstop" (`ArchitectureTest`).
+- **The icon is a pūkeko nodding off**, white tail and red shield, violet-blue, on `brand-night`. It comes only from `docs/design/gen_icon.py`'s drawables: never redrawn, recoloured, stretched, outlined or put on another background. Where the system draws it in one colour (status bar, notifications, Quick Settings, themed icons), it is the silhouette with the eye cut out (`ic_tile`, `ic_launcher_monochrome`).
+- **The bird appears in few places, so it stays special:** the launcher, the splash, the system's one-colour places, the Play Store, and inside the app only as `BrandMark`, in the two places the app says who it is: the first screen of a first run (`BrandRow`) and the about line at the foot of Settings. Never on the alarm: nothing stands between you and "I'm awake".
+- **The bird's colours are the bird's.** `brand-night`, `brand-violet`, `brand-red` and `brand-white` are for the icon and `BrandMark` only. Screens never use them for text, buttons, states or the map, and the bird never takes `accent` or `danger` (`TokensTest`, `ArchitectureTest`).
+- **Kiwi, lightly.** Warmth lives in the few lines that are about the app or the region ("Kia ora, Auckland…", the region jokes, the about line), never in instructions or alarms. Te reo place and bird names keep their macrons: Tāmaki Makaurau, pūkeko.
 
 ## Words
 
@@ -18,4 +27,4 @@ Nodstop is an alarm for sleeping on the bus. Its design follows what the most-us
 
 ## Icons
 
-Thin outline icons (1.8px stroke, round caps) at 24px, drawn in `fg` or `muted`: Now (a target), Routes (a route line), Settings (sliders), back, chevron, bell, locate, search, plus. No filled icons except the active state of nothing: the active tab is just `fg` instead of `muted`.
+Thin outline icons (1.8px stroke, round caps) at 24px, drawn in `fg` or `muted`: Now (a target), Routes (a route line), Settings (sliders), back, chevron, bell, locate, search, plus. No filled icons except the active state of nothing: the active tab is just `fg` instead of `muted`. The pūkeko is the app's icon, not one of these: it never stands in for an action.

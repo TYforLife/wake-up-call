@@ -548,7 +548,9 @@ OpenFreeMap; the tile server sees roughly which area you're looking at, nothing 
 v2 (PLAN Runs 8 and 9): three tabs, **Now**, **Routes**, **Settings** (`ui/v2/`). The design is in `docs/design/`;
 the colours are checked against `docs/design/tokens.v2.json` by `TokensTest`. It is black and white in the system
 font, with one black primary button per screen and plain lists with hairlines. The only colour is the orange accent
-(a trip is live) and red (a problem). Every screen is a stateless composable fed by plain data, and its words come
+(a trip is live) and red (a problem). The rules, the brand's included (the pūkeko, its colours, the two places inside
+the app it appears, one kind of link), are `docs/design/system/README.md`; `TokensTest` and `ArchitectureTest` check
+them. Every screen is a stateless composable fed by plain data, and its words come
 from pure functions with unit tests (`TripSheetText`, `AwakeText`, `RingText`, `TripNoteText`, `RouteText`,
 `StopText`, `SetupText`). Each screen has a screenshot test, `v2_<id>.png` (`ScreensV2ScreenshotTest`). CI pairs
 each one with its mockup (`docs/design/compare.py`) and attaches the pairs to `debug-latest`.
@@ -767,7 +769,8 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - Report a missed alarm: shares the last trip log with locations hidden, and the last ring's report as the
     message.
   - The credit for the bundled stop data ("Stop and route data: Auckland Transport, CC BY 4.0").
-  - The build line. A long press opens Debug.
+  - The about line: the pūkeko (`BrandMark`), Sleepers, "Made in Tāmaki Makaurau · Build 64 · <sha>". A long press
+    opens Debug.
 - **Debug** (a tool, plain):
   - Test ring in 30 s: the real AlarmManager path, disabled during a trip.
   - Simulated trip (§5 LocationSource), and sample chats for While you slept.

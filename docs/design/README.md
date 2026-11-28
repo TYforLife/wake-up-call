@@ -1,4 +1,6 @@
-# Nodstop designs (v2, for Gate D)
+# Sleepers designs (v2, for Gate D)
+
+The rules every screen follows, the brand's included, are in `system/README.md`.
 
 Redesigned from scratch after the owner's review of v1 ("hate the colours, the lack of simplicity and aesthetic").
 Inspiration only, from what the most-used apps share (maps, ride-hailing, messaging, the phone's clock and settings):

@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
@@ -58,7 +59,7 @@ fun SetupScreen(rows: List<SetupRowUi>, samsung: Boolean, a: SetupActions, modif
         }
         val ready = SetupText.canContinue(rows)
         PrimaryButton("Continue", a.done, enabled = ready)
-        if (!ready) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TextLinkButton("Not now", a.notNow) }
+        if (!ready) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LinkButton("Not now", a.notNow) }
     }
 }
 
@@ -114,13 +115,22 @@ fun SettingsScreen(ui: SettingsUi, a: SettingsActions, modifier: Modifier = Modi
             ListRow("Report a missed alarm", "Shares the trip log, locations hidden", onClick = a.report, trailing = { Chevron() })
             if (ui.liveOff) ListRow("Progress on the lock screen", "Optional, Android 16", trailing = { Pill("Allow", a.live) })
             ListRow("Where Sleepers works", "Auckland, for now", divider = false, onClick = a.coverage, trailing = { Chevron() })
+            // The about line closes the list, so it scrolls with it and never covers a row (docs/design/system/README.md
+            // "Brand"): the stop data's credit, then the icon, the name, where it's made, the build. A long press opens Debug.
+            Spacer(Modifier.height(24.dp))
+            ui.credits?.let { Hint(it, Modifier.fillMaxWidth(), center = true) }
+            Column(
+                Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = a.debug).padding(vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BrandMark(24.dp)
+                    Text(Brand.NAME, style = NType.secondary.copy(fontWeight = FontWeight.SemiBold), color = LocalN.current.fg, modifier = Modifier.padding(start = 8.dp))
+                }
+                Hint("${SetupText.MADE_IN} · ${ui.build}", center = true)
+            }
         }
-        ui.credits?.let { Hint(it, Modifier.fillMaxWidth(), center = true) }
-        Hint(
-            ui.build,
-            Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = a.debug).padding(vertical = 12.dp),
-            center = true,
-        )
     }
 }
 
