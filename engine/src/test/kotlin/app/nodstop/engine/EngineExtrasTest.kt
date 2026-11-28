@@ -186,10 +186,9 @@ class EngineExtrasTest {
         val m = Learning.match(learned, Plane.toLatLng(20.0, -1_000.0), 60.0)!!
         assertEquals(1_000.0, m.toEndM, 5.0)
         assertNull(Learning.match(learned, Plane.toLatLng(200.0, -1_000.0), 60.0), "too far off the route")
-        val merged = Learning.merge(learned.copy(leadS = 40.0), LearnedUpdate(Plane.origin, track))
+        val merged = Learning.merge(learned, LearnedUpdate(Plane.origin, track))
         assertEquals(2, merged.rides)
         assertEquals(2, merged.tracks.size)
         assertEquals(Plane.origin, merged.stop, "the stop is always your pin")
-        assertEquals(40.0, merged.leadS, "ratings survive a new ride")
     }
 }

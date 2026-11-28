@@ -1,5 +1,6 @@
 package app.nodstop.engine
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -26,9 +27,27 @@ data class Learned(
     /** Most recent rides first. */
     val tracks: List<Track> = emptyList(),
     val rides: Int = 0,
-    /** This stop's lead in seconds, tuned by your ratings (too early: later; too late: earlier). Null = default. */
-    val leadS: Double? = null,
 )
+
+/**
+ * When a stop wakes you (DESIGN §2.6; owner, 2026-11-28: "alarm me x minutes before the stop, or x m before it. Just
+ * those two"). The dead-man's switch (§2) applies to both.
+ */
+@Serializable
+sealed interface Wake {
+    /** Ring this long before the bus reaches the stop, by the engine's early estimate. */
+    @Serializable @SerialName("time")
+    data class Time(val leadS: Double) : Wake
+
+    /** Ring when the bus is this far from the stop along its road (the straight line when off it: sooner), from a fix. */
+    @Serializable @SerialName("distance")
+    data class Distance(val metres: Double) : Wake
+
+    companion object {
+        /** A stop you haven't set: about 45 s before (the owner's 30–60 s, DESIGN §1). */
+        val DEFAULT: Wake = Time(Config.DEFAULT_LEAD_S)
+    }
+}
 
 /** A leg is just "where you get off". No times: everything else comes from GPS. */
 @Serializable
@@ -37,8 +56,8 @@ data class Leg(
     val dest: LatLng,
     val alarmEnabled: Boolean = true,
     val learned: Learned? = null,
-    /** Your own wake zone: once on the bus and within this many metres of the stop, ring (if not already). */
-    val wakeRadiusM: Double? = null,
+    /** When this stop wakes you: a time before it, or a distance before it along the road. */
+    val wake: Wake = Wake.DEFAULT,
     /** What you ride to this stop (BACKLOG F29): its top speed bounds the failsafe (DESIGN §2). */
     val mode: Mode = Mode.BUS,
     /**
@@ -86,8 +105,8 @@ sealed interface Input {
      */
     data class Urgent(override val tMs: Long) : Input
     /**
-     * The route was edited during the trip (PLAN U3). Only wake circles are taken, and only for legs whose
-     * stop is unchanged; a circle you're already inside rings now. It can only make an alarm earlier.
+     * The route was edited during the trip (PLAN U3): only each stop's [Leg.wake] is taken, and only for legs whose stop
+     * is unchanged. A distance you're already inside rings now.
      */
     data class UpdateLegs(override val tMs: Long, val legs: List<Leg>) : Input
 }
@@ -100,7 +119,7 @@ enum class Phase { IDLE, WAITING, RIDING, RINGING, AWAKE, DONE }
 
 /** Why the currently scheduled alarm would ring. */
 enum class AlarmReason {
-    /** Your stop is about 45 s away. */
+    /** Your stop is as close as you asked to be woken (a time or a distance before it). */
     WAKE,
     /** GPS updates stopped: ringing as late as is still safe. */
     FAILSAFE,
@@ -140,8 +159,8 @@ data class Status(
     val position: LatLng? = null,
     /** Today's pace vs past rides on this route (1.2 = 20% slower), when known. */
     val pace: Double? = null,
-    /** How many seconds before this stop it aims to ring (per stop, tuned by your ratings). */
-    val leadS: Double? = null,
+    /** When this stop wakes you. */
+    val wake: Wake? = null,
     /** Stops skipped by the pick at Start to reach this leg; 0 once you're past it or on a later leg. */
     val pickedPast: Int = 0,
 )

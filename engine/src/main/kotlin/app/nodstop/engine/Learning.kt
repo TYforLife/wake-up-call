@@ -108,6 +108,6 @@ object Learning {
      */
     fun merge(existing: Learned?, update: LearnedUpdate, cfg: Config = Config()): Learned {
         val tracks = (listOfNotNull(update.track) + existing?.tracks.orEmpty()).take(cfg.maxTracks)
-        return Learned(update.dest, tracks, (existing?.rides ?: 0) + 1, existing?.leadS)
+        return Learned(update.dest, tracks, (existing?.rides ?: 0) + 1)
     }
 }

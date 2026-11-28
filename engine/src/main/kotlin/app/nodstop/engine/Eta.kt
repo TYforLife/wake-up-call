@@ -29,17 +29,6 @@ object Eta {
         return listOfNotNull(fastestS, paced).minOrNull()
     }
 
-    /** A stop's new lead after a ring-timing rating: too early → ring later, too late → ring earlier. */
-    fun adjustLead(current: Double?, rating: String, cfg: Config = Config()): Double {
-        val l = current ?: cfg.leadS
-        val next = when (rating) {
-            "too_early" -> l - cfg.tooEarlyStepS
-            "too_late" -> l + cfg.tooLateStepS
-            else -> l
-        }
-        return next.coerceIn(cfg.minLeadS, cfg.maxLeadS)
-    }
-
     /**
      * Exponentially weighted speed: each new [mps] at [tMs] moves the average by 1 − e^(−Δt/τ), so the last
      * τ seconds weigh most and the whole ride still counts. First value: [mps] itself.

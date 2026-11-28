@@ -35,9 +35,9 @@ class InvariantPropertyTest {
         println("invariant: 2000 trips, ${cases.sumOf { it.steps }} steps, worst margin ${"%.1f".format(worst.worstMarginS)} s (seed ${worst.seed})")
     }
 
-    /** At the shortest per-stop lead a rating can set (30 s), the same bound holds relative to that lead. */
+    /** At the shortest lead a stop's timing uses (30 s, also a distance wake's backstop), the same bound holds relative to it. */
     @Test
-    fun `invariant holds at the shortest per-stop lead`() {
+    fun `invariant holds at the shortest lead`() {
         leadOverride = 30.0
         try {
             val cases = (1..500).map { runCase(it) }
@@ -148,7 +148,7 @@ class InvariantPropertyTest {
         simRef = null
 
         val arrivalMs = Trips.arrivalMs(sim)
-        val legs = listOf(Leg("Dest", dest, learned = leadOverride?.let { Learned(dest, emptyList(), 0, it) }, mode = mode))
+        val legs = listOf(Leg("Dest", dest, wake = leadOverride?.let { Wake.Time(it) } ?: Wake.DEFAULT, mode = mode))
         val inputs = plan.inputs(sim, T0, legs, Random(planSeed), fixTimes.filter { it < sim.endS })
         var worst = Double.MAX_VALUE
         val bound = arrivalMs - ((leadOverride ?: cfg.leadS) * 1000).toLong() + toleranceMs

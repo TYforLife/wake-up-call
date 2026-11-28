@@ -2,8 +2,11 @@ package app.nodstop.engine
 
 /** Engine parameters (DESIGN §3). Speeds in km/h, times in seconds, distances in metres. */
 data class Config(
-    /** Ring this long before the estimated arrival (owner's target: 30–60 s). */
-    val leadS: Double = 45.0,
+    /**
+     * The failsafe's lead, and a stop's wake when you haven't set one (owner's target: 30–60 s). A stop's own
+     * [Wake.Time] replaces it for its timing; the failsafe never uses less.
+     */
+    val leadS: Double = DEFAULT_LEAD_S,
     /** Stops the ETA blowing up at lights: also a distance floor of LEAD × V_FLOOR ≈ 310 m. */
     val vFloorKmh: Double = 25.0,
     /** Worst-case bus speed, used by the failsafe. Ferries use it too (Auckland's fastest are about 65 km/h). */
@@ -51,12 +54,11 @@ data class Config(
     val alightSlowKmh: Double = 8.0,
     val alightDwellS: Double = 45.0,
     /**
-     * After "I'm awake": inside this stop's wake circle (or [quickAlightM] without one; never more than
-     * [quickAlightMaxM]) at walking pace for [quickAlightS], the leg ends at once (PLAN U3). Then the old stop
-     * is watched for [prevStopWatchS]: if you were really still on the bus and it carries on past, it rings.
+     * After "I'm awake": within [quickAlightM] of the stop at walking pace for [quickAlightS], the leg ends at once
+     * (PLAN U3). Then the old stop is watched for [prevStopWatchS]: if you were really still on the bus and it carries
+     * on past, it rings.
      */
     val quickAlightM: Double = 150.0,
-    val quickAlightMaxM: Double = 500.0,
     val quickAlightS: Double = 10.0,
     val prevStopWatchS: Double = 120.0,
     /** The light "you're at your stop" nudge: within this distance, or stopped within [nudgeStoppedM]. */
@@ -86,11 +88,11 @@ data class Config(
     val etaSpeedWinS: Double = 60.0,
     /** Waking on a learned route uses typical time × today's pace × this (a safety margin). */
     val paceSafety: Double = 0.85,
-    /** Per-stop lead, tuned by ratings: within these bounds, moving by these steps. */
+    /**
+     * The shortest lead a stop's timing uses: a [Wake.Time] is never shorter, and a [Wake.Distance] still rings this
+     * long before the stop if its distance would come later (a short distance at speed).
+     */
     val minLeadS: Double = 30.0,
-    val maxLeadS: Double = 90.0,
-    val tooEarlyStepS: Double = 10.0,
-    val tooLateStepS: Double = 15.0,
     val maxTracks: Int = 5,
     /** A ride is learned only if GPS passed this close to your pin (not from where a trip ended). */
     val learnPassM: Double = 60.0,
@@ -108,4 +110,8 @@ data class Config(
 
     /** Inside this straight-line distance the 30 s dead-man minimum dominates the V_MAX failsafe. */
     val failsafeReachM: Double get() = (leadS + deadmanMinS) * vMax // on a bus; a train's is (LEAD + DEADMAN_MIN) × its V_MAX
+
+    companion object {
+        const val DEFAULT_LEAD_S = 45.0
+    }
 }

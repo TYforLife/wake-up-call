@@ -335,6 +335,9 @@ object Trips {
     fun leg(dest: LatLng, name: String = "Stop", learned: Learned? = null, alarm: Boolean = true) =
         Leg(name = name, dest = dest, alarmEnabled = alarm, learned = learned)
 
+    /** A distance wake of [metres], or the default timing when null. */
+    fun within(metres: Double?): Wake = metres?.let { Wake.Distance(it) } ?: Wake.DEFAULT
+
     /** Learns from a run the way the app does: merge each completed leg's update into the leg it belongs to. */
     fun learnInto(legs: List<Leg>, result: Harness.Result): List<Leg> = legs.map { leg ->
         result.learned.filter { it.dest == leg.dest }.fold(leg) { l, u -> l.copy(learned = Learning.merge(l.learned, u)) }
