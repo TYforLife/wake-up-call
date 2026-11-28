@@ -52,7 +52,7 @@ Steps only he can do, the plain answer to "is there no approval?", and the secre
         key straight into secrets. `ArchitectureTest` keeps keys out of the repo. The key exists once Tae runs it (step 3).
   - [ ] An **internal testing** track he installs from: no 14-day wait, no review queue to speak of, updates
         through Play. The debug APK keeps working alongside it. CI side done: every merge to `main` uploads to the
-        internal track (`tools/play_upload.sh`), and the debug APK is now `app.nodstop.debug` ("Nodstop dev"), so
+        internal track (`tools/play_upload.sh`), and the debug APK is now `app.sleepers.debug` ("Sleepers dev"), so
         both install side by side. Ticked once Tae has installed from Play (steps 1–8).
   - [x] The Play declarations DESIGN §8 lists are written (`docs/play/declarations.md`): exact alarm and full-screen
         intent (an alarm app), location foreground service (with what the demo video must show). The
@@ -64,8 +64,7 @@ Steps only he can do, the plain answer to "is there no approval?", and the secre
         planning walks on the phone, which is Tae's call.
   - [x] The steps only Tae can do are listed, one line each (`docs/play/README.md`): developer account, identity
         check, and the 12 testers for 14 days a new personal account needs before production.
-- **Needs Tae:** the final name and application ID (DESIGN §9: the ID can't change after the first upload), and a
-  Play developer account.
+- **Name and ID decided** (2026-11-28): **Sleepers**, `app.sleepers`. Play developer account: verified.
 
 ### F29. [ ] Trains and ferries
 "Yes. Add soon." AT's trains and ferries, not just buses.
@@ -177,9 +176,12 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
   kept on the phone, never in the repo.
   - 2026-11-24: AT's developer portal gave a server error when he tried to sign up. He'll try again; reminded
     2026-11-26.
+  - 2026-11-28: he has the key. It's saved for cloud sessions as a network secret on his environment, never in the
+    repo. AT's feed works: about 1,200 vehicles live, 435 on a trip; about 1,050 trip updates with each trip's delay.
+    Trip IDs match the bundled timetable's.
 
   Steps, each its own PR:
-  1. Settings → Live buses: paste the key, and **Check** says whether AT accepts it. CI works without a key; a key
+  1. [x] Settings → Live buses: paste the key, and **Check** says whether AT accepts it. CI works without a key; a key
      never goes in the repo, CI or a log.
   2. While you wait: the coming bus on the map, and "871 · 3 min away (live)" instead of the timetable.
   3. On the bus: match you to the vehicle that moves with you for about a minute; AT's predicted arrival beside ours.
