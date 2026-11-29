@@ -171,6 +171,17 @@ new, or repeats something, add it here in the same PR.
   the timetable (or AT's) and moves towards past rides' real time as rides come.
 - The live part needs his AT key in Settings → Live buses on the phone; without it nothing changes.
 
+## 2026-11-29 (users without a key, Google Maps)
+- On the AT key in Settings: "I don't like this. Then will the users on my application be unable to use it on their
+  own? perhaps I am happy to host a cheap server then, so that the secret key is unexposed via the application." For
+  the prototype his own key is fine. Before going public, nobody should need a key of their own (BACKLOG F13 step 5).
+  The same goes for any key he asks for later: users never bring their own.
+- He's nervous about Google Cloud's paywall: say plainly what costs money and when, and keep his setup at $0 unless he
+  chooses otherwise.
+- "Let's use the map API, roads API, etc, and not care about the cost for now. I am the sole tester mostly." He
+  expects Google's data to be more accurate (BACKLOG F41). AT stays the live source. Sending GPS points to Google
+  changes "your location never leaves the phone", so the privacy change is shown to him before it merges.
+
 ## Things he has decided; don't change them unless he asks
 - **Name: Sleepers**, with a capital S (2026-11-25). The name people see comes from `Brand.NAME`; `ArchitectureTest`
   keeps the old name off every screen. The application ID is `app.sleepers` (above).

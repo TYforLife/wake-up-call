@@ -66,6 +66,24 @@ Steps only he can do, the plain answer to "is there no approval?", and the secre
         check, and the 12 testers for 14 days a new personal account needs before production.
 - **Name and ID decided** (2026-11-28): **Sleepers**, `app.sleepers`. Play developer account: verified.
 
+### F41. [ ] Google Maps Platform for the map, the bus's road and walks
+"Let's use the map API, roads API, etc, and not care about the cost for now. I am the sole tester mostly." (2026-11-29)
+He expects Google's data to be "much more accurate" than the OpenStreetMap services used today. He has a Google Cloud
+project (`sleepers`, the same one as the Play upload account) with free-trial credits.
+- Which APIs, each only where it beats what's there: Roads (snap the ride's GPS and the timetable shape to the real
+  road for `Course`, DESIGN §2.7), Routes (walks in Plan a trip, instead of FOSSGIS), the Maps SDK or Google tiles (the
+  map already copies Google's look, OWNER "v2 visual language"). Measure each against today's answer before swapping.
+- **AT stays the live source** (F13): Google's APIs don't give AT's vehicle positions or per-stop predictions. Live
+  data may only make an alarm earlier (rule 6), and GPS stays the fallback when Google is unreachable.
+- **Privacy changes, and Tae says yes first:** Roads and Routes send GPS points to Google. `docs/privacy.md`, the Play
+  data-safety answers (`docs/play/declarations.md`) and DESIGN §5 change in the same PR.
+- **The key:** a Maps key is restricted to `app.sleepers` and `app.sleepers.debug` with their signing certificates,
+  never in the repo (`ArchitectureTest` keeps keys out). Before the public release it goes behind the same relay as
+  F13 step 5, or stays an app-restricted key with a quota cap.
+- **Cost:** free while one tester uses it (trial credits, then each API's monthly free allowance). Set a budget
+  alert before the trial ends. Not a concern until the public release.
+- New dependencies (Maps SDK) need their one-line reason (CLAUDE.md rule 5, DESIGN §5).
+
 ### F29. [ ] Trains and ferries
 "Yes. Add soon." AT's trains and ferries, not just buses.
 - **Done when:**
@@ -188,6 +206,14 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
   3. [x] On the bus: you're matched to the AT vehicle riding with you (within 200 m, seen in the last 90 s); its predicted
      arrival is the time shown, "6 min · live" (2026-11-29, DESIGN §2.8).
   4. [x] The alarm uses AT's arrival only to ring earlier; `LiveTest` proves it never rings later (400 random trips).
+  5. [ ] **Nobody needs their own AT key (required before F35 goes public).** Tae (2026-11-29): "will the users on my
+     application be unable to use it on their own? perhaps I am happy to host a cheap server then, so that the secret
+     key is unexposed via the application… for the current prototype, this is fine." Proposed: a small relay (e.g. a
+     Cloudflare Worker) holds one AT key and serves AT's feeds, cached about 15 s; the phone sends no location, keeps
+     matching on the phone, and falls back to timetable and GPS when the relay is down (rule 6). Abuse kept out with
+     Play Integrity and a rate limit. "Use my own AT key" stays optional in Settings. **Waiting on Tae:** how much data
+     to trade for privacy: (a) whole feeds every 60 s, about 10–15 MB a ride; (b) his route plus 2 decoy routes, about
+     10 KB a poll (recommended); (c) whole feeds only in the last 10 min. And AT's terms must allow relaying the feed.
 - [ ] **F19. Doze at the stop.** Rings (the one ring path) when your bus is **about 2 min away**, so you can stand
   and hail it. Live with F13; without it, the timetable minus 2 min, labelled "timetable". With both, the earlier.
 - [ ] **F20. Late or cancelled bus alerts**, with the next option, from AT's alerts and trip updates (needs F13's
