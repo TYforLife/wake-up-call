@@ -144,6 +144,28 @@ class ArchitectureTest {
     }
 
     @Test
+    fun `the pukeko appears only where the app says who it is (docs-design-system README, Brand)`() {
+        val ui = kt(app)
+        fun users(call: String) = ui.filter { f -> code(f).any { (_, l) -> call in l && "fun ${call.substringBefore('(')}" !in l } }.map { it.name }.toSet()
+        val mark = users("BrandMark(")
+        assertTrue(mark == setOf("Components.kt", "SetupScreens.kt"), "BrandMark is for BrandRow and Settings' about line only, not $mark")
+        val row = users("BrandRow(")
+        assertTrue(row == setOf("PlanScreens.kt"), "BrandRow is for the first run's first screen only, not $row")
+        val colours = users("Tokens.brand")
+        assertTrue(colours == setOf("Components.kt"), "the bird's colours are for BrandMark only, not $colours")
+        val birdHex = Regex("(?i)4b47c8|e5352b")
+        val res = File("src/main/res").walkTopDown().filter { it.isFile && it.extension == "xml" && !it.name.startsWith("ic_") }
+        val leaked = (ui.filter { it.name != "Tokens.kt" } + res).filter { birdHex.containsMatchIn(it.readText()) }.map(::rel)
+        assertTrue(leaked.isEmpty(), "the bird's violet or red is used outside the icon at $leaked: screens use the UI tokens")
+    }
+
+    @Test
+    fun `one kind of link, without an underline (docs-design-system README)`() {
+        val underlined = kt(app).filter { f -> code(f).any { (_, l) -> "TextDecoration.Underline" in l } }.map(::rel)
+        assertTrue(underlined.isEmpty(), "underlined text at $underlined: a text action is LinkButton")
+    }
+
+    @Test
     fun `no permission Play would refuse (docs-play-declarations)`() {
         val manifest = File("src/main/AndroidManifest.xml").readText()
         val refused = listOf("REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "ACCESS_BACKGROUND_LOCATION").filter { "android.permission.$it\"" in manifest }

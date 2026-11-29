@@ -1,5 +1,6 @@
 package app.nodstop.ui.v2
 
+import app.nodstop.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,8 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,8 +44,9 @@ fun LockPreview(note: TripNoteUi, time: String, date: String) {
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(c.accent))
-                Text("Sleepers", style = NType.tab.copy(fontSize = 13.sp, fontWeight = NType.button.fontWeight), color = c.fg, modifier = Modifier.padding(start = 6.dp).weight(1f))
+                // The small icon, tinted as Android tints it: the trip notification's colour (Notifications.trip).
+                Icon(painterResource(R.drawable.ic_tile), contentDescription = null, tint = c.accent, modifier = Modifier.size(14.dp))
+                Text(Brand.NAME, style = NType.tab.copy(fontSize = 13.sp, fontWeight = NType.button.fontWeight), color = c.fg, modifier = Modifier.padding(start = 6.dp).weight(1f))
                 Text("now", style = NType.tab.copy(fontSize = 13.sp), color = c.muted)
             }
             Text(note.title, style = NType.row, color = c.fg)

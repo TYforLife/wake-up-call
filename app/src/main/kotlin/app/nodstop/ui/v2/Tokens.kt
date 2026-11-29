@@ -18,6 +18,14 @@ object Tokens {
         "map-bg" to 0xFF121314, "map-road" to 0xFF24262A, "map-park" to 0xFF16211A, "map-water" to 0xFF0F1A26,
     )
 
+    /**
+     * The pūkeko's colours (`docs/design/tokens.v2.json` "brand"): for the icon and [BrandMark] only, never for a
+     * screen's text, buttons or states (docs/design/system/README.md "Brand"; `ArchitectureTest`).
+     */
+    val brand: Map<String, Long> = mapOf(
+        "night" to 0xFF111111, "violet" to 0xFF4B47C8, "red" to 0xFFE5352B, "white" to 0xFFFFFFFF,
+    )
+
     /** Spacing, radii and sizes from `docs/design/system/tokens.json`, in dp. */
     const val SPACE_1 = 4
     const val SPACE_2 = 8

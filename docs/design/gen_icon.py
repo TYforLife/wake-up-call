@@ -12,6 +12,7 @@ silhouette with the closed eye cut out (exact outlines), because a notification 
 
 Canvas: the adaptive icon's 108 x 108 with the safe zone a circle of radius 33 at the centre.
 """
+import json
 import math
 import os
 
@@ -24,11 +25,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 RES = os.path.join(ROOT, "app/src/main/res/drawable")
 OUT = os.path.join(ROOT, "docs/design/icon")
 
-NIGHT = "#FF111111"  # the background: tokens.v2.json light fg, the alarm's black
-BODY = "#FF4B47C8"  # pūkeko violet-blue, bright enough to read on black
-RED = "#FFE5352B"  # the frontal shield, beak and legs
-WHITE = "#FFFFFFFF"  # the tail flash and the closed eye
-PAPER = "#FFFFFFFF"
+# The bird's colours: docs/design/tokens.v2.json "brand" (TokensTest checks the app's copy, Tokens.brand).
+with open(os.path.join(ROOT, "docs/design/tokens.v2.json")) as _f:
+    _BRAND = {k: "#FF" + v.lstrip("#").upper() for k, v in json.load(_f)["brand"].items()}
+NIGHT = _BRAND["night"]  # the background, the alarm's black
+BODY = _BRAND["violet"]  # pūkeko violet-blue, bright enough to read on black
+RED = _BRAND["red"]  # the frontal shield, beak and legs
+WHITE = _BRAND["white"]  # the tail flash and the closed eye
+PAPER = "#FFFFFFFF"  # the one-colour icons: Android tints them
 
 NOD = -16.0  # degrees: the head droops toward the chest, about the neck
 NECK = (49.0, 48.0)

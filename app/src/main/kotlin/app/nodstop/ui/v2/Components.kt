@@ -434,18 +434,37 @@ fun LiveDot(modifier: Modifier = Modifier, size: Dp = 12.dp) {
 
 /** A row of actions laid out at the end of a title bar. */
 /**
- * The icon and the name, where the app introduces itself (the first run). The icon is the launcher's own: its
- * foreground layer (docs/design/gen_icon.py) on its ink background, cropped to the middle two thirds as a launcher
- * shows it. At night the disc meets the black screen and the bird stays.
+ * The app's icon inside the app: the launcher's own foreground layer (docs/design/gen_icon.py) on its night disc,
+ * cropped to the middle two thirds as a launcher shows it. Only where the app says who it is: [BrandRow] on the
+ * first run and the about line in Settings (docs/design/system/README.md "Brand"). At night the disc meets the black
+ * screen and the bird stays.
  */
+@Composable
+fun BrandMark(size: Dp, modifier: Modifier = Modifier) {
+    Box(modifier.size(size).clip(CircleShape).background(Color(Tokens.brand.getValue("night"))), contentAlignment = Alignment.Center) {
+        Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.requiredSize(size * 1.5f))
+    }
+}
+
+/** The icon and the name, where the first run introduces the app (in place of Back). */
 @Composable
 fun BrandRow(modifier: Modifier = Modifier) {
     Row(modifier.heightIn(min = Tokens.TAP.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(Color(Tokens.light.getValue("fg"))), contentAlignment = Alignment.Center) {
-            Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.requiredSize(60.dp))
-        }
+        BrandMark(40.dp)
         Text(Brand.NAME, style = NType.rowBig.copy(fontWeight = FontWeight.Bold), color = LocalN.current.fg, modifier = Modifier.padding(start = 10.dp))
     }
+}
+
+/**
+ * The one kind of link: a text action that isn't the screen's button ("Skip", "Not now", "Add a stop"). Button type
+ * in `fg`, no underline, at least a tap tall; the caller places it (centred under a button, or left in a list).
+ */
+@Composable
+fun LinkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Text(
+        text, style = NType.button, color = LocalN.current.fg,
+        modifier = modifier.heightIn(min = Tokens.TAP.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 14.dp),
+    )
 }
 
 @Composable
