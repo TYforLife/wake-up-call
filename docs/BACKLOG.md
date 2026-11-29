@@ -211,7 +211,9 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
      key is unexposed via the application… for the current prototype, this is fine." Proposed: a small relay (e.g. a
      Cloudflare Worker) holds one AT key and serves AT's feeds, cached about 15 s; the phone sends no location, keeps
      matching on the phone, and falls back to timetable and GPS when the relay is down (rule 6). Abuse kept out with
-     Play Integrity and a rate limit. "Use my own AT key" stays optional in Settings. **Waiting on Tae:** how much data
+     Play Integrity and a rate limit. "Use my own AT key" stays optional in Settings. **On hold** (Tae, 2026-11-29:
+     "hold for now, we have google map API"), while he weighs Google Maps (F41). Google doesn't carry AT's live feed,
+     so this step is still needed before going public. When it resumes, Tae picks how much data
      to trade for privacy: (a) whole feeds every 60 s, about 10–15 MB a ride; (b) his route plus 2 decoy routes, about
      10 KB a poll (recommended); (c) whole feeds only in the last 10 min. And AT's terms must allow relaying the feed.
 - [ ] **F19. Doze at the stop.** Rings (the one ring path) when your bus is **about 2 min away**, so you can stand
