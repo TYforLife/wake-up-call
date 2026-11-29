@@ -100,7 +100,8 @@ object TripSheetText {
                     "On the $bus · $stopsLeft stop${if (stopsLeft == 1) "" else "s"} to"
                 } else "Get off at",
                 stop = stop,
-                figure = listOfNotNull(s.etaS?.let(::minutes), distance).joinToString(" · ").ifEmpty { "Finding you…" },
+                // AT's live prediction for your bus (DESIGN §2.8) says so.
+                figure = listOfNotNull(s.etaS?.let(::minutes), distance, "live".takeIf { s.etaLive && s.etaS != null }).joinToString(" · ").ifEmpty { "Finding you…" },
                 figureMuted = false,
                 alarm = when {
                     s.phase == Phase.RINGING -> "Ringing"

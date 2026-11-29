@@ -6,16 +6,23 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import java.net.URLEncoder
 
 /**
- * Auckland Transport's live data (BACKLOG F13): where each bus is and how late each trip runs, from AT's realtime API
- * with your own free key (kept on the phone, sent only to AT, never logged). Step 1: check the key. Live data may only
- * ever make an alarm earlier (rule 6); GPS and the timetable stay the fallback when AT is down.
+ * Auckland Transport's live data (BACKLOG F13, DESIGN §2.8): where your bus is and when it gets to your stop, from AT's
+ * realtime API with your own free key (kept on the phone, sent only to AT, never logged). Only the AT trip ids of the
+ * runs that could be yours are sent, never where you are. Its GTFS Realtime feed is read as protocol buffers ([GtfsRt]):
+ * the JSON one keeps a single stop of each trip, the protobuf one AT's prediction for every stop still to come.
+ * Live data may only ever make an alarm earlier (rule 6); GPS and the timetable stay the fallback when AT is down.
  */
 object AtLive {
-    private const val VEHICLES = "https://api.at.govt.nz/realtime/legacy/vehiclelocations"
+    private const val BASE = "https://api.at.govt.nz/realtime/legacy"
+    private const val VEHICLES = "$BASE/vehiclelocations"
+    private const val TRIPS = "$BASE/tripupdates"
     /** The header AT's API (Azure API Management) reads the key from. */
     private const val KEY_HEADER = "Ocp-Apim-Subscription-Key"
+    /** The most trips asked about at once. */
+    const val MAX_TRIPS = 6
 
     sealed interface Check {
         /** AT took the key: [vehicles] report their position right now. */
@@ -28,11 +35,25 @@ object AtLive {
 
     suspend fun check(key: String): Check = withContext(Dispatchers.IO) {
         val r = Http.get(VEHICLES, mapOf(KEY_HEADER to key.trim()))
+        val body = r.body
         when {
             r.code == 401 || r.code == 403 -> Check.Rejected
-            r.code == 200 && r.body != null -> vehicleCount(r.body)?.let { Check.Ok(it) } ?: Check.Down(r.code)
+            r.code == 200 && body != null -> vehicleCount(body)?.let { Check.Ok(it) } ?: Check.Down(r.code)
             else -> Check.Down(r.code)
         }
+    }
+
+    /** AT's predictions for the trips [tripIds] (at most [MAX_TRIPS]); null when AT doesn't answer. */
+    suspend fun trips(key: String, tripIds: List<String>): GtfsRt.Feed? = feed(TRIPS, key, tripIds)
+
+    /** Where the buses of the trips [tripIds] are; null when AT doesn't answer. */
+    suspend fun vehicles(key: String, tripIds: List<String>): GtfsRt.Feed? = feed(VEHICLES, key, tripIds)
+
+    private suspend fun feed(url: String, key: String, tripIds: List<String>): GtfsRt.Feed? = withContext(Dispatchers.IO) {
+        if (tripIds.isEmpty()) return@withContext null
+        val ids = URLEncoder.encode(tripIds.take(MAX_TRIPS).joinToString(","), "UTF-8")
+        val r = Http.get("$url?tripid=$ids", mapOf(KEY_HEADER to key.trim(), "Accept" to "application/x-protobuf"))
+        r.bytes?.takeIf { r.code == 200 }?.let(GtfsRt::parse)
     }
 
     /** How many vehicles a vehicle-positions reply lists (`{"status":"OK","response":{"entity":[...]}}`); null if it isn't one. */

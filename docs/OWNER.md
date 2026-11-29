@@ -161,6 +161,16 @@ new, or repeats something, add it here in the same PR.
 - Read "x m" as metres (he spelled "minute" out, and "m" next to it). If he meant stops ("1 stop before", BACKLOG F6),
   it's the same thing on the road: the distance from that stop to his. Don't bring the circle back.
 
+## 2026-11-29 (AT live, the time shown)
+- "For time, that is not the strict AT timetable, but the estimated arrival time correct? I believe there should be AT
+  API that allows that… Use timetable first, then calibrate using past rides as time goes on." Then "No more circles"
+  (the second time: now `ArchitectureTest` fails if circle code comes back). "Integrate AT API as effectively as
+  possible… Test, merge and push."
+- Done (PLAN Run 15, DESIGN §2.4, §2.8): AT's protobuf feed has per-stop predictions; on the bus you're matched to AT's
+  vehicle and its predicted arrival is the time shown ("· live"), only ever ringing earlier. The time shown starts from
+  the timetable (or AT's) and moves towards past rides' real time as rides come.
+- The live part needs his AT key in Settings → Live buses on the phone; without it nothing changes.
+
 ## Things he has decided; don't change them unless he asks
 - **Name: Sleepers**, with a capital S (2026-11-25). The name people see comes from `Brand.NAME`; `ArchitectureTest`
   keeps the old name off every screen. The application ID is `app.sleepers` (above).

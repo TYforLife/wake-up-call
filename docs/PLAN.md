@@ -856,6 +856,28 @@ circles dropped, the default wake), walks saved and read back.
 3. On the bus, "6 min" and "stop ~7:47" against when you really get there.
 4. The trip map: the bus on its road, walks dotted, no circles.
 
+## Run 15: AT's live arrival, calibrated by past rides (owner, 2026-11-29)
+
+"For time, that is not the strict AT timetable, but the estimated arrival time… there should be AT API that allows
+that… Use timetable first, then calibrate using past rides as time goes on. No more circles. Also integrate AT API as
+effectively as possible. Take time. Test, merge and push."
+
+- [x] **What AT has** (probed `api.at.govt.nz`): GTFS Realtime as protocol buffers carries AT's prediction for every
+  stop still to come; the JSON keeps one. `?tripid=` takes several ids. AT trip ids contain their first departure.
+  The legacy departures board is not in the free subscription. DESIGN §2.8.
+- [x] **The index keeps AT trip ids** as templates (`tools/gtfs_index.py` → `tripids.tsv`, `Timetable.tripId`,
+  `Departures.runs`); CI's real-feed test checks every trip has one.
+- [x] **Reading the feed** without a library (`GtfsRt`), tested on replies recorded from AT.
+- [x] **Your bus and its arrival** (`LiveMatch`, `AtLive`, `TripService.pollLive`): waiting, AT's departure times;
+  riding, the vehicle within 200 m of you, its arrival at your stop to the engine (`Input.Live`).
+- [x] **Engine**: AT's arrival is the base of the time shown while fresh, and only ever an earlier alarm (`LiveTest`,
+  400 random trips). The time shown moves from the timetable towards past rides' as rides come (DESIGN §2.4).
+- [x] **No circles**, as a check (`ArchitectureTest`).
+
+**Test on phone (Run 15):** Settings → Live buses has your key. 1) Waiting for a bus Plan a trip knows: "NX2 due 8:09 ·
+live" against the bus that comes. 2) On it: "6 min · live" within a minute or so; compare with when you arrive. 3) A
+time wake rings about that long before, never later than without live.
+
 ## Later (not for automated runs yet)
 These come after Gate C:
 - privacy explanation and onboarding before the permission screens;

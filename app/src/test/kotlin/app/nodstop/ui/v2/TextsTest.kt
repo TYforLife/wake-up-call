@@ -34,6 +34,11 @@ class TextsTest {
     }
 
     @Test
+    fun `riding with AT's live time - the sheet says it's live`() {
+        assertEquals("6 min · 2.3 km · live", TripSheetText.of(trip(status().copy(etaLive = true)), clock).figure)
+    }
+
+    @Test
     fun `started past a stop - the sheet says so and offers that stop, never "off at" a bus you weren't on`() {
         val riding = TripSheetText.of(trip(status().copy(pickedPast = 1)), clock)
         assertEquals("Started past Central Station" to "Start at Central Station", riding.skipped to riding.skippedAction)

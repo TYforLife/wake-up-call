@@ -186,14 +186,17 @@ the straight line. Changing a stop's coordinates starts learning afresh; "Forget
 ### 2.4 ETA (display)
 
 Buses don't go at one speed (motorway, then residential streets), so a speed × distance ETA is far off.
-In order (`Eta.display`):
-1. On a learned route, **past rides' typical (median) time left from this exact point × today's pace**, where pace =
-   the time you took over the last ~4 min ÷ the time past rides took over the same stretch (needs ≥ 45 s of it;
-   clamped 0.5–2.5×). The owner: past rides stay first, the timetable only fills in.
-2. On the bus's road (§2.7), **the timetable's time from here to your stop × today's pace against the timetable**,
-   measured the same way, from boarding on (the wait at the stop says nothing about the bus). As timetabled until the
-   pace is known.
-3. Else the distance at the whole-ride speed (§2, falling back to the average over the last minute).
+Owner, 2026-11-29: "the estimated arrival time… use the timetable first, then calibrate using past rides as time goes
+on." In order (`Eta.base`, `Eta.display`):
+1. On the bus's road (§2.7), the **base**: AT's live predicted arrival for your bus while it's fresh (§2.8); else **the
+   timetable's time from here to your stop × today's pace against the timetable**, where pace = the time you took over
+   the last ~4 min ÷ the timetable's for the same stretch (needs ≥ 45 s of it; clamped 0.5–2.5×), from boarding on (the
+   wait at the stop says nothing about the bus). As timetabled until the pace is known.
+2. **Calibrated by past rides**: past rides' typical (median) time left from this exact point × today's pace against
+   them counts n / (n + 2) of the way from the base, for n past rides matched here (`Eta.pastWeight`): a third after one
+   ride, 5/7 after five (the tracks kept). So it starts as the timetable says and becomes what your bus really does.
+3. Off the road (no bus known): past rides' time × pace; else the distance at the whole-ride speed (§2, falling back to
+   the average over the last minute).
 
 None while waiting or stopped. Shown on the Trip screen and the trip notification ("6 min", "stop ~7:46"). This is
 display only; §2's alarm uses its own early-biased estimate. (Run 14 replaced `Departures.remainingS`, which placed you
@@ -267,6 +270,30 @@ the timetable has loaded (`Input.UpdateLegs`); Start never waits for it.
   `CourseRideTest`: the 866's time shown within 25% from two minutes in on a usual day, its first ring no earlier than
   without the road.
 
+### 2.8 AT's live data (BACKLOG F13)
+
+Owner, 2026-11-29: "integrate AT API as effectively as possible." With your own AT key (Settings → Live buses; on the
+phone only, sent only to AT), `TripService` asks AT every 30 s (`AtLive`), only for a leg whose bus Plan a trip knows:
+- **What AT has** (checked 2026-11-29 on `api.at.govt.nz/realtime/legacy`): GTFS Realtime trip updates and vehicle
+  positions. The JSON form keeps one stop per trip; the **protocol buffers** form has AT's prediction, with an
+  uncertainty, for every stop still to come (468 of 497 multi-stop trips that evening had predictions that change along
+  the trip). Both take `?tripid=a,b,…`, so the phone asks for a few trips (about 3 KB) instead of the whole feed (800 KB).
+  `GtfsRt` reads the wire format itself: no protobuf library. The legacy departures board (`/v2/public-restricted/
+  departures`) needs a subscription the free key doesn't have.
+- **AT trip ids**: every AT trip id has its first departure in seconds as one of its dash-separated parts, so the index
+  keeps them as templates (`tripids.tsv`, `Timetable.tripId`): `Departures.runs` lists a stop's runs with their ids.
+- **Waiting:** AT's departure times of the next runs from your stop: "NX2 due 8:09, then 8:12 · live" (a late bus
+  isn't "missed", `PlanText.liveWaitLine`). Display only: waiting, live data never rings (you may not take that bus).
+- **On the bus:** the vehicles of the runs that left your stop in the last 2 h are asked for; the one AT saw within
+  200 m of you in the last 90 s is your bus (`LiveMatch.yourTrip`). Its predicted arrival at your stop
+  (`LiveMatch.arrivalS`: AT's own time; where it lists none, the timetable plus the delay before it; never before a stop
+  listed ahead of it, since AT's times aren't always in order) goes to the engine as `Input.Live`.
+- **The engine** (`Engine.onLive`): fresh for 2 min. It's the base of the time shown (§2.4; the sheet says "· live").
+  It can only bring the alarm earlier (rule 6): its time left less the stop's lead, never sooner than the bus could get
+  there at V_MAX (`LiveTest`: 400 random trips with predictions wrong both ways; a ring is never later than without).
+- Only the trip ids of runs that could be yours are sent, with your key; never where you are. A dead or slow AT changes
+  nothing: the timetable, past rides and GPS carry on.
+
 ### Why the approximations err early
 
 - Straight-line `d` is never more than the remaining road distance; the learned distance is scaled down.
@@ -329,7 +356,7 @@ No clocks, no randomness, no I/O. Time arrives in inputs.
 - `Leg(name, dest, alarmEnabled, learned: Learned?, wake: Wake, mode, course: Course?)`: no times typed.
   `Wake.Time(leadS)` | `Wake.Distance(metres)` (§2.6). `Course(points, stops: [CourseStop(atM, scheduleS?)])` (§2.7).
   `Learned(stop, tracks, rides)`; `Track(points: [TrackPoint(lat, lng, toEndM, toEndS)])`.
-- `Input`: `Start(tMs, legs, awakeOnFirst, lastKnown: Fix?)`, `FixIn`, `Tick`, `Rang`, `Ack`, `SkipLeg`, `Stop`.
+- `Input`: `Start(tMs, legs, awakeOnFirst, lastKnown: Fix?)`, `FixIn`, `Tick`, `Rang`, `Ack`, `SkipLeg`, `Stop`, `Urgent`, `UpdateLegs`, `Live(leg, arrivalMs, observedMs)` (§2.8).
 - `Phase`: IDLE, WAITING, RIDING, RINGING, AWAKE, DONE. `AlarmReason`: WAKE, FAILSAFE, NO_GPS,
   OVERSHOOT, NEXT_LEG (shown on the alarm screen).
 - `Output(alarmAtMs, overshoot, arrived, boarded, learned: LearnedUpdate?, status, events)`.
@@ -368,7 +395,7 @@ and whenever it changes, real trips only, for sleep on the bus, BACKLOG F30). `w
 nothing for the gap before it, so the count errs short. Now shows "You slept 14 h on the bus this month" / "3 h 20 min
 this week · last ride 25 min" (`SleepText`), from the logs on the phone: each log is read once and its count kept
 with its length. Counts only, no positions; nothing leaves the phone. Input kinds also include
-`urgent` (§10) and `legs` (a stop's wake changed, or its bus's road worked out, mid-trip, §2.6, §2.7).
+`urgent` (§10), `legs` (a stop's wake changed, or its bus's road worked out, mid-trip, §2.6, §2.7) and `live` (AT's predicted arrival, `at`, as AT saw it at `ft`, for `leg`, §2.8).
 
 Replaying the inputs of a recorded trace must reproduce the recorded `out` lines exactly.
 

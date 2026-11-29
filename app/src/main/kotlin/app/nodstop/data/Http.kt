@@ -11,8 +11,10 @@ import java.net.URL
  * (AT's), never logged.
  */
 internal object Http {
-    /** What came back: the HTTP code (null: no answer at all) and the body of a 200. */
-    data class Reply(val code: Int?, val body: String?)
+    /** What came back: the HTTP code (null: no answer at all) and the body of a 200, as bytes and as text. */
+    class Reply(val code: Int?, val bytes: ByteArray?) {
+        val body: String? get() = bytes?.decodeToString()
+    }
 
     fun get(url: String): String? = request(url, null).body
 
@@ -36,7 +38,7 @@ internal object Http {
         try {
             if (body != null) c.outputStream.use { it.write(body.toByteArray()) }
             val code = c.responseCode
-            Reply(code, if (code != 200) null else c.inputStream.bufferedReader().use { it.readText() })
+            Reply(code, if (code != 200) null else c.inputStream.use { it.readBytes() })
         } finally {
             c.disconnect()
         }

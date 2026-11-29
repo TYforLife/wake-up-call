@@ -1,0 +1,62 @@
+package app.nodstop.data
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/**
+ * AT's realtime replies, read without a protobuf library (DESIGN §2.8). The fixtures are replies recorded from
+ * `api.at.govt.nz/realtime/legacy` on 2026-11-29 (public transit data): one trip's update and its vehicle, for the 195
+ * running about 6 min late. The expected values are what Google's own GTFS Realtime bindings read from the same bytes.
+ */
+class GtfsRtTest {
+    private fun res(n: String) = requireNotNull(javaClass.getResourceAsStream("/gtfsrt/$n")).use { it.readBytes() }
+
+    @Test
+    fun `a trip's update - its id, delay, vehicle and every stop's predicted time`() {
+        val feed = GtfsRt.parse(res("trip-195.pb"))!!
+        assertEquals(1_795_912_445L, feed.timestampS)
+        val t = feed.trips.single()
+        assertEquals("1095-19522-48000-2-87783828", t.tripId)
+        assertEquals("20261129", t.startDate)
+        assertEquals("195-203", t.routeId)
+        assertEquals("47282", t.vehicleId)
+        assertEquals(1_795_912_391L, t.timestampS)
+        assertEquals(396, t.delayS)
+        assertEquals(54, t.stops.size)
+        val first = t.stops.first()
+        assertEquals(6, first.sequence)
+        assertEquals("7212", first.code)
+        assertNull(first.arrivalS, "the stop it's leaving: a departure only")
+        assertEquals(1_795_912_391L, first.timeS)
+        assertEquals(374, first.delay)
+        val second = t.stops[1]
+        assertEquals(1_795_912_482L, second.arrivalS)
+        assertEquals(129, second.uncertaintyS)
+        val last = t.stops.last()
+        assertEquals(59, last.sequence)
+        assertEquals("5914", last.code)
+        assertEquals(-345, last.delay, "early: a negative delay")
+        assertTrue(t.stops.none { it.noData })
+    }
+
+    @Test
+    fun `a vehicle's position, its trip and when it was seen`() {
+        val v = GtfsRt.parse(res("vehicle-195.pb"))!!.vehicles.single()
+        assertEquals("1095-19522-48000-2-87783828", v.tripId)
+        assertEquals("47282", v.vehicleId)
+        assertEquals(-36.8580208, v.pos.lat, 1e-5)
+        assertEquals(174.74968, v.pos.lng, 1e-5)
+        assertEquals(1_795_912_441L, v.timestampS)
+        assertEquals(9f, v.speedMps)
+    }
+
+    @Test
+    fun `not a feed - a cut-off reply or an error page - is null, an empty feed is empty`() {
+        val bytes = res("trip-195.pb")
+        assertNull(GtfsRt.parse(bytes.copyOf(bytes.size - 7)))
+        assertNull(GtfsRt.parse("{ \"statusCode\": 401 }".toByteArray()))
+        assertEquals(0, GtfsRt.parse(ByteArray(0))!!.trips.size)
+    }
+}

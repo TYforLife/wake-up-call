@@ -1,0 +1,54 @@
+package app.nodstop.data
+
+import app.nodstop.engine.Geo
+import app.nodstop.engine.LatLng
+
+/**
+ * Reading AT's realtime replies for your trip (DESIGN §2.8; BACKLOG F13 steps 2 and 3): which bus you're on, when it
+ * reaches your stop, and when the ones you're waiting for leave. Pure: tested on the JVM.
+ */
+object LiveMatch {
+    /** A vehicle counts as yours within this of you, ... */
+    const val NEAR_M = 200.0
+    /** ... seen by AT this recently. */
+    const val SEEN_S = 90L
+
+    /**
+     * The trip you're on: of [vehicles] (the timetabled runs that could be yours), the one AT saw within [NEAR_M] of
+     * [here] in the last [SEEN_S] before [nowS], the nearest. Null when none rides with you.
+     */
+    fun yourTrip(vehicles: List<GtfsRt.Vehicle>, here: LatLng, nowS: Long): String? =
+        vehicles.filter { v -> v.tripId != null && v.timestampS?.let { nowS - it <= SEEN_S } == true }
+            .map { it to Geo.distanceM(it.pos, here) }
+            .filter { it.second <= NEAR_M }
+            .minByOrNull { it.second }?.first?.tripId
+
+    /**
+     * When [trip] reaches the stop with AT code [code] (epoch seconds): AT's prediction for it; where AT lists none, its
+     * timetabled time [scheduledS] plus the delay of the last stop AT predicted (GTFS Realtime's propagation), or the
+     * trip's delay. Never before AT's latest time for a stop listed ahead of it (AT's aren't always in order). Null when
+     * AT has no data for it.
+     */
+    fun arrivalS(trip: GtfsRt.Trip, code: String, scheduledS: Long?): Long? {
+        val i = trip.stops.indexOfFirst { it.code == code }
+        val before = (if (i >= 0) trip.stops.subList(0, i) else trip.stops).filterNot { it.noData }
+        val own = trip.stops.getOrNull(i)
+        val predicted = when {
+            own != null && own.noData -> return null
+            own?.timeS != null -> own.timeS
+            scheduledS != null -> (before.lastOrNull()?.delay ?: trip.delayS)?.let { scheduledS + it }
+            else -> null
+        } ?: return null
+        val floor = before.mapNotNull { it.timeS }.maxOrNull()
+        return if (floor != null && floor > predicted) floor else predicted
+    }
+
+    /** When a bus you're waiting for leaves the stop with AT code [code]: AT's time for it, as [arrivalS]. */
+    fun departureS(trip: GtfsRt.Trip, code: String, scheduledS: Long?): Long? {
+        val own = trip.stops.firstOrNull { it.code == code }
+        return own?.departureS?.takeIf { !own.noData } ?: arrivalS(trip, code, scheduledS)
+    }
+
+    /** AT heard from [trip]'s bus within [maxAgeS] of [nowS]. */
+    fun fresh(trip: GtfsRt.Trip, nowS: Long, maxAgeS: Long = 120): Boolean = trip.timestampS?.let { nowS - it <= maxAgeS } == true
+}

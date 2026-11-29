@@ -29,8 +29,8 @@ class RideNotes(private val gapMs: Long = 10_000) {
      * road when known, as the engine measures it), and whether boarding was detected. Returns the log line the first
      * time you're that close, else null.
      */
-    fun onPosition(leg: Int, zoneM: Double?, leftM: Double?, boarded: Boolean, alarmInS: Long?): String? {
-        if (zoneM == null || leftM == null || leftM > zoneM || !enteredLegs.add(leg)) return null
-        return "leg=$leg zone=${zoneM.toInt()}m boarded=$boarded alarm=${alarmInS?.let { "${it}s" } ?: "none"}"
+    fun onPosition(leg: Int, wakeM: Double?, leftM: Double?, boarded: Boolean, alarmInS: Long?): String? {
+        if (wakeM == null || leftM == null || leftM > wakeM || !enteredLegs.add(leg)) return null
+        return "leg=$leg zone=${wakeM.toInt()}m boarded=$boarded alarm=${alarmInS?.let { "${it}s" } ?: "none"}"
     }
 }

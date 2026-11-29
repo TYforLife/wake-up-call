@@ -132,18 +132,51 @@ object Departures {
         // The road starts at the shape point at the boarding stop, so a stop's point on it is offset by that one's.
         val stopAt = if (road != null) tt.shapes.getOrNull(pi)?.stopAt else null
         val at = (a..b).map { k -> if (stopAt != null) cum[(stopAt[k] - stopAt[a]).coerceIn(0, points.size - 1)] else cum[k - a] }
-        val today = tt.services.map { it.runsOn(date) }
-        val yesterday = tt.services.map { it.runsOn(date.minusDays(1)) }
-        val run = p.trips.flatMap { t ->
-            listOfNotNull(0.takeIf { today[t.service] }, (-86_400).takeIf { yesterday[t.service] }).map { sh -> t to sh }
-        }.minByOrNull { (t, sh) -> kotlin.math.abs(tt.at(t, a) + sh - atS) }
-            ?.takeIf { (t, sh) -> kotlin.math.abs(tt.at(t, a) + sh - atS) <= RUN_WINDOW_S }
-        val stops = (a..b).mapIndexed { i, k -> CourseStop(at[i], run?.let { (t, _) -> (tt.at(t, k) - tt.at(t, a)).toDouble() }) }
-        return Ride(Course(points, stops), run?.let { (t, sh) -> tt.at(t, a) + sh }, run?.let { (t, sh) -> tt.at(t, b) + sh })
+        val run = runsOf(ix, tt, p, a, b, date, atS - RUN_WINDOW_S, atS + RUN_WINDOW_S).minByOrNull { kotlin.math.abs(it.departS - atS) }
+        val stops = (a..b).mapIndexed { i, k -> CourseStop(at[i], run?.let { r -> (tt.at(r.trip, k) - tt.at(r.trip, a)).toDouble() }) }
+        return Ride(Course(points, stops), run?.departS, run?.arriveS, run?.tripId, run?.serviceDate, ix.stops[p.stops[a]].code, ix.stops[p.stops[b]].code)
     }
 
-    /** A bus ride's road and timetable ([Course]), and when its run leaves your stop and reaches the next (null: no run near). */
-    data class Ride(val course: Course, val departS: Int?, val arriveS: Int?)
+    /**
+     * A bus ride's road and timetable ([Course]); when its run leaves your stop and reaches the next (null: no run near),
+     * that run's AT trip id and service day, and AT's codes for where you get on and off (for live times, DESIGN §2.8).
+     */
+    data class Ride(
+        val course: Course, val departS: Int?, val arriveS: Int?,
+        val tripId: String? = null, val serviceDate: LocalDate? = null, val boardCode: String = "", val alightCode: String = "",
+    )
+
+    /**
+     * A timetabled run of a bus from your stop to the next one: its AT trip id (null in a build whose index doesn't keep
+     * them), its service day, and when it leaves and arrives, in seconds after midnight of the day asked (a run of the
+     * day before, still going after midnight, has its times less 86 400).
+     */
+    data class Run(
+        val trip: Timetable.Trip, val tripId: String?, val serviceDate: LocalDate, val departS: Int, val arriveS: Int,
+        /** AT's codes of the stops you get on and off at, as its realtime feed names them ("7151"). */
+        val boardCode: String, val alightCode: String,
+    )
+
+    /**
+     * The runs of [route] from [board] to [alight] leaving between [fromS] and [toS] (seconds after midnight of [date]),
+     * soonest first: for matching you to your bus and its live times (DESIGN §2.8). Empty if the timetable doesn't know
+     * that ride.
+     */
+    fun runs(ix: TransitIndex, tt: Timetable, route: String, board: LatLng, alight: LatLng, date: LocalDate, fromS: Int, toS: Int): List<Run> {
+        val (p, a, b) = leg(ix, tt, route, board, alight) ?: return emptyList()
+        return runsOf(ix, tt, p, a, b, date, fromS, toS)
+    }
+
+    private fun runsOf(ix: TransitIndex, tt: Timetable, p: Timetable.Pattern, a: Int, b: Int, date: LocalDate, fromS: Int, toS: Int): List<Run> {
+        val today = tt.services.map { it.runsOn(date) }
+        val yesterday = tt.services.map { it.runsOn(date.minusDays(1)) }
+        return p.trips.flatMap { t ->
+            listOfNotNull(
+                (0 to date).takeIf { today[t.service] },
+                (-86_400 to date.minusDays(1)).takeIf { yesterday[t.service] },
+            ).map { (sh, day) -> Run(t, tt.tripId(t), day, tt.at(t, a) + sh, tt.at(t, b) + sh, ix.stops[p.stops[a]].code, ix.stops[p.stops[b]].code) }
+        }.filter { it.departS in fromS..toS }.sortedBy { it.departS }
+    }
 
     /** How far from the time asked a run may leave and still time a ride. */
     private const val RUN_WINDOW_S = 2 * 3_600

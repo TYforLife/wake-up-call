@@ -26,6 +26,10 @@ import app.nodstop.widget.TripWidget
 import app.nodstop.ui.v2.PlanText
 import app.nodstop.brief.BriefingCoordinator
 import kotlinx.coroutines.launch
+import app.nodstop.data.LiveMatch
+import app.nodstop.data.AtLive
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import app.nodstop.brief.Digests
@@ -118,6 +122,12 @@ class TripService : Service() {
     private var index: TransitIndex? = null
     private var timetable: Timetable? = null
     private var routesJob: Job? = null
+    /** AT's live data for this trip (DESIGN §2.8), every [LIVE_MS] while it runs and you've a key. */
+    private var liveJob: Job? = null
+    /** The AT trip you're riding (matched by where its bus is), for leg (absolute index). */
+    private var yourTrip: Pair<Int, String>? = null
+    /** AT's departures of the bus you're waiting for: leg, when fetched, timetabled → AT's time (s after midnight). */
+    private var liveDeps: Triple<Int, Long, Map<Int, Int>>? = null
 
     /** Quiet trip follows the screen (PLAN Run 10, A4): quiet while it's off, your notifications while it's on. */
     private val screen = object : android.content.BroadcastReceiver() {
@@ -293,6 +303,14 @@ class TripService : Service() {
         notes = RideNotes()
         src.start { fix -> notes.onFix(fix.tMs); input(Input.FixIn(fix.tMs, fix)) }
         handler.postDelayed(tick, TICK_MS)
+        yourTrip = null; liveDeps = null
+        liveJob?.cancel()
+        liveJob = routesScope.launch {
+            while (isActive) {
+                isolated("live buses") { pollLive() }
+                delay(LIVE_MS)
+            }
+        }
         // Quiet trip: on now only if the screen is already off (a trip started from the tile, PLAN A4).
         DndController.update(this, tripRunning = true)
     }
@@ -379,7 +397,9 @@ class TripService : Service() {
         val leg = t.legOffset + s.legIndex
         val since = waitingSince?.takeIf { it.first == leg }?.second ?: nowMs.also { waitingSince = leg to it }
         val clock = java.time.LocalTime.now().toSecondOfDay()
-        val key = "$leg|${clock / 60}"
+        // AT's times for it, while fresh (DESIGN §2.8).
+        val live = liveDeps?.takeIf { it.first == leg && nowMs - it.second <= LIVE_FRESH_MS }?.third.orEmpty()
+        val key = "$leg|${clock / 60}|${live.hashCode()}"
         waitCache?.takeIf { it.first == key }?.let { return it.second }
         val line = run {
             val ix = index ?: return@run null
@@ -388,10 +408,61 @@ class TripService : Service() {
             val bus = draft.bus ?: return@run null
             val board = draft.boardCoords?.let { CoordParser.parse(it) } ?: return@run null
             val sinceS = clock - ((nowMs - since) / 1000).toInt()
-            PlanText.waitLine(bus, Departures.next(ix, tt, board, bus, java.time.LocalDate.now(), sinceS - 60, count = 12), sinceS, clock)
+            PlanText.liveWaitLine(bus, Departures.next(ix, tt, board, bus, java.time.LocalDate.now(), sinceS - 60, count = 12), live, sinceS, clock)
         }
         waitCache = key to line
         return line
+    }
+
+    /**
+     * AT's live data for the leg you're on (DESIGN §2.8; BACKLOG F13 steps 2 and 3), when Plan a trip knows its bus and
+     * you've a key. Waiting: AT's departure times of its next runs, for the wait line. On the bus: which run is yours
+     * (the one whose bus rides with you), then its predicted arrival at your stop, to the engine ([Input.Live]: it can
+     * only make the alarm earlier). Only those runs' AT trip ids are sent, never where you are.
+     */
+    private suspend fun pollLive() {
+        val key = app.settings.atKey.value ?: return
+        val t = trip ?: return
+        val s = state
+        val leg = t.legOffset + s.legIndex
+        val draft = t.routeId?.let { app.routes.get(it) }?.legs?.getOrNull(leg) ?: return
+        val bus = draft.bus ?: return
+        val board = draft.boardCoords?.let { CoordParser.parse(it) } ?: return
+        val alight = t.legs.getOrNull(leg)?.stop ?: return
+        val ix = index ?: return
+        val tt = timetable ?: return
+        val today = java.time.LocalDate.now()
+        val midnightS = today.atStartOfDay(java.time.ZoneId.systemDefault()).toEpochSecond()
+        val nowMs = System.currentTimeMillis()
+        val nowS = (nowMs / 1000 - midnightS).toInt()
+        when (s.phase) {
+            Phase.WAITING -> {
+                val runs = Departures.runs(ix, tt, bus, board, alight, today, nowS - 600, nowS + 3_600).filter { it.tripId != null }.take(AtLive.MAX_TRIPS)
+                val feed = AtLive.trips(key, runs.mapNotNull { it.tripId }) ?: return
+                val live = runs.mapNotNull { r ->
+                    val lt = feed.trips.firstOrNull { it.tripId == r.tripId }?.takeIf { LiveMatch.fresh(it, nowMs / 1000) } ?: return@mapNotNull null
+                    LiveMatch.departureS(lt, r.boardCode, midnightS + r.departS)?.let { r.departS to (it - midnightS).toInt() }
+                }.toMap()
+                liveDeps = Triple(leg, nowMs, live)
+            }
+            Phase.RIDING, Phase.RINGING, Phase.AWAKE -> {
+                val here = s.lastPos ?: return
+                // The runs that could be yours: left your stop in the last 2 hours and not there yet.
+                val runs = Departures.runs(ix, tt, bus, board, alight, today, nowS - 7_200, nowS + 300)
+                    .filter { it.tripId != null && it.arriveS >= nowS - 900 }.sortedByDescending { it.departS }.take(AtLive.MAX_TRIPS)
+                val ids = runs.mapNotNull { it.tripId }
+                val mine = AtLive.vehicles(key, ids)?.let { LiveMatch.yourTrip(it.vehicles, here, nowMs / 1000) }
+                    ?: yourTrip?.takeIf { it.first == leg }?.second ?: return
+                yourTrip = leg to mine
+                val run = runs.firstOrNull { it.tripId == mine } ?: return
+                val lt = AtLive.trips(key, listOf(mine))?.trips?.firstOrNull { it.tripId == mine }?.takeIf { LiveMatch.fresh(it, nowMs / 1000) } ?: return
+                val at = LiveMatch.arrivalS(lt, run.alightCode, midnightS + run.arriveS) ?: return
+                val seen = lt.timestampS ?: return
+                // The leg may have changed while AT answered: the engine takes it only for the leg it's for.
+                if (trip != null) input(Input.Live(System.currentTimeMillis(), leg - t.legOffset, at * 1000, seen * 1000))
+            }
+            else -> Unit
+        }
     }
 
     /** One light buzz and a notification: the bus is at your stop. Not the alarm: no sound. */
@@ -421,6 +492,7 @@ class TripService : Service() {
     }
 
     private fun shutdown() {
+        liveJob?.cancel(); liveJob = null
         briefing?.stop(); briefing = null
         MessageStore.instance.stop()
         Notifications.cancelMissed(this) // the messages it pointed to are gone
@@ -540,6 +612,10 @@ class TripService : Service() {
         private const val EXTRA_SIM_KM = "sim_km"
         private const val EXTRA_SIM_KMH = "sim_kmh"
         private const val TICK_MS = 5_000L
+        /** AT updates its feed at least every 30 s (DESIGN §2.8). */
+        private const val LIVE_MS = 30_000L
+        /** AT's departures count this long after they were fetched. */
+        private const val LIVE_FRESH_MS = 90_000L
         private const val PERSIST_MS = 15_000L
 
         @Volatile

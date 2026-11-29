@@ -200,6 +200,20 @@ class PlannerTest {
     }
 
     @Test
+    fun `the runs that could be yours, with their AT trip ids, for live times (DESIGN 2-8)`() {
+        val farm = at("Test Farm Stop D"); val queen = at("Test Queen St")
+        val runs = Departures.runs(ix, tt, "866", farm, queen, wednesday, hm(6, 0), hm(9, 0))
+        assertEquals(listOf(hm(7, 0), hm(7, 30)), runs.map { it.departS })
+        assertEquals(listOf("1395-866-25200-0-ab12cd34", "1395-866-27000-0-ab12cd34"), runs.map { it.tripId }, "rebuilt from one template")
+        assertEquals(listOf(hm(7, 20), hm(7, 50)), runs.map { it.arriveS })
+        assertEquals(wednesday, runs.first().serviceDate)
+        assertEquals(ix.stops.first { it.pos == farm }.code, runs.first().boardCode)
+        assertEquals(ix.stops.first { it.pos == queen }.code, runs.first().alightCode)
+        assertEquals("1395-866-25200-0-ab12cd34", Departures.course(ix, tt, "866", farm, queen, wednesday, hm(6, 50))!!.tripId)
+        assertEquals(emptyList<Departures.Run>(), Departures.runs(ix, tt, "866", queen, farm, wednesday, 0, 86_400), "not that way")
+    }
+
+    @Test
     fun `the timetable along the bus's road - the run nearest when you're on it, untimed when none is near`() {
         val farm = at("Test Farm Stop D"); val queen = at("Test Queen St")
         val c = Departures.course(ix, tt, "866", farm, queen, wednesday, hm(7, 12))!!.course

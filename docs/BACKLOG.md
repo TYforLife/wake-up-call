@@ -183,9 +183,11 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
   Steps, each its own PR:
   1. [x] Settings → Live buses: paste the key, and **Check** says whether AT accepts it. CI works without a key; a key
      never goes in the repo, CI or a log.
-  2. While you wait: the coming bus on the map, and "871 · 3 min away (live)" instead of the timetable.
-  3. On the bus: match you to the vehicle that moves with you for about a minute; AT's predicted arrival beside ours.
-  4. The alarm may use AT's arrival only to ring earlier, with a test proving it never rings later.
+  2. While you wait: [x] AT's departure times, "NX2 due 8:09, then 8:12 · live" (2026-11-29); [ ] the coming bus on the
+     map.
+  3. [x] On the bus: you're matched to the AT vehicle riding with you (within 200 m, seen in the last 90 s); its predicted
+     arrival is the time shown, "6 min · live" (2026-11-29, DESIGN §2.8).
+  4. [x] The alarm uses AT's arrival only to ring earlier; `LiveTest` proves it never rings later (400 random trips).
 - [ ] **F19. Doze at the stop.** Rings (the one ring path) when your bus is **about 2 min away**, so you can stand
   and hail it. Live with F13; without it, the timetable minus 2 min, labelled "timetable". With both, the earlier.
 - [ ] **F20. Late or cancelled bus alerts**, with the next option, from AT's alerts and trip updates (needs F13's

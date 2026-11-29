@@ -1,6 +1,6 @@
 # Sleepers privacy policy
 
-Last updated: 23 November 2026
+Last updated: 29 November 2026
 
 **Your trips never leave your phone.** Sleepers is an alarm that wakes you before your bus stop. Your GPS track during a
 trip, your stops, learned rides and settings are kept only on your phone. Sleepers has no account and no server. It
@@ -32,6 +32,10 @@ Sleepers makes only these requests. None of them carries your name, an account o
     them.
 - **Google Maps short links** (maps.app.goo.gl) that you paste or share into Sleepers are opened with Google, to turn
   them into a place.
+- **Live buses (only if you add your own Auckland Transport key in Settings).** During a trip, Sleepers asks Auckland
+  Transport's realtime service (api.at.govt.nz), with your key, about the few timetabled bus runs that could be yours:
+  their trip numbers only. AT answers where those buses are and when they'll reach each stop; Sleepers works out which
+  one you're on on the phone. Your position is never sent. AT sees your key, your IP address and those trip numbers.
 
 Bus stops and timetables come from Auckland Transport's public data, bundled inside the app. Looking them up sends
 nothing.
