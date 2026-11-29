@@ -110,6 +110,12 @@ sealed interface Input {
      * rings now.
      */
     data class UpdateLegs(override val tMs: Long, val legs: List<Leg>) : Input
+    /**
+     * Auckland Transport's predicted arrival of your bus at leg [leg]'s stop (DESIGN §2.8), as AT saw it at [observedMs]:
+     * the vehicle the app matched to you, from AT's realtime feed. It may only make an alarm earlier (rule 6), and is
+     * the base of the time shown while it's fresh.
+     */
+    data class Live(override val tMs: Long, val leg: Int, val arrivalMs: Long, val observedMs: Long) : Input
 }
 
 /**
@@ -167,6 +173,8 @@ data class Status(
     /** On the bus's road: how far along it you are (metres from where you got on), and the stops still to come, yours included. */
     val alongM: Double? = null,
     val stopsLeft: Int? = null,
+    /** The time shown is from AT's live prediction for your bus (DESIGN §2.8). */
+    val etaLive: Boolean = false,
 )
 
 data class Output(

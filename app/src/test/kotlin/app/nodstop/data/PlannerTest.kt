@@ -10,7 +10,7 @@ import java.time.LocalDate
 class PlannerTest {
     private fun res(name: String) = javaClass.classLoader!!.getResource("gtfs/$name")!!.readText()
     private val ix = TransitIndex.parse(res("stops.tsv"), res("routes.tsv"))
-    private val tt = Timetable.parse(res("patterns.tsv"), res("profiles.tsv"), res("trips.tsv"), res("services.tsv"), res("shapes.tsv"))
+    private val tt = Timetable.parse(res("patterns.tsv"), res("profiles.tsv"), res("trips.tsv"), res("services.tsv"), res("shapes.tsv"), res("tripids.tsv"))
     private fun at(name: String) = ix.stops.first { it.name == name }.pos
     private fun name(i: Int) = ix.stops[i].name
     private fun hm(h: Int, m: Int) = h * 3600 + m * 60

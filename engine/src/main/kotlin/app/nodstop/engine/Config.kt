@@ -76,6 +76,13 @@ data class Config(
     val courseNearM: Double = 60.0,
     /** How far past where the bus could have got (at its V_MAX since the last fix) a fix may still land on the road. */
     val courseSlackM: Double = 150.0,
+    /** AT's live prediction (DESIGN §2.8) counts while AT saw it this recently. */
+    val liveMaxAgeS: Double = 120.0,
+    /**
+     * Calibrating the time shown with past rides (DESIGN §2.4): with n of them matched here, their time counts
+     * n / (n + [calibPrior]) against the timetable's (or AT's), so one ride moves it a third of the way, five most of it.
+     */
+    val calibPrior: Double = 2.0,
     /** Route learning. */
     val matchRadiusM: Double = 60.0,
     /** Along-route distances are scaled down by this (GPS noise and corner-cutting never make them too long). */

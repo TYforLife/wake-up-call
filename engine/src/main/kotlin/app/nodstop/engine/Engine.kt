@@ -43,6 +43,11 @@ data class EngineState(
     /** (fix time, the timetable's time left from that point) on the road: today's pace against the timetable. */
     val schedSamples: List<Pair<Long, Double>> = emptyList(),
     val schedPace: Double? = null,
+    /** AT's live predicted arrival at this leg's stop (DESIGN §2.8), and when AT saw it. */
+    val liveArrivalMs: Long? = null,
+    val liveObservedMs: Long? = null,
+    /** The time shown at the last fix was AT's live prediction. */
+    val etaLive: Boolean = false,
     val lastVest: Double? = null,
     /** Whole-ride speed since boarding, exponentially weighted (recent minutes count most), and its time. */
     val tripV: Double? = null,
@@ -115,6 +120,7 @@ class Engine(val cfg: Config = Config()) {
             is Input.Tick -> s
             is Input.Urgent -> onUrgent(s, input.tMs)
             is Input.UpdateLegs -> hold(s, updateLegs(s, input), input.tMs)
+            is Input.Live -> hold(s, onLive(s, input), input.tMs)
             // While ringing, the alarm re-arms itself RERING ahead (DESIGN §2): if anything kills the ring before
             // "I'm awake", the system rings again. Each re-ring pushes it on; the ack replaces it.
             is Input.Rang -> when (s.phase) {
@@ -323,6 +329,36 @@ class Engine(val cfg: Config = Config()) {
         } else st
     }
 
+    // ---- AT's live prediction (DESIGN §2.8) ----
+
+    /**
+     * AT's predicted arrival for this leg's bus. Kept while fresh, for the time shown and the next fixes. On the bus it can
+     * only bring the alarm earlier (rule 6): to the prediction less the stop's lead, never sooner than the bus could get
+     * there at V_MAX from the last fix. Waiting, it never rings (you may not take that bus).
+     */
+    private fun onLive(s: EngineState, input: Input.Live): EngineState {
+        if (input.leg != s.legIndex || s.phase !in ACTIVE) return s
+        if (input.tMs - input.observedMs > cfg.liveMaxAgeS * 1000 || input.arrivalMs < input.observedMs - 60_000) return s
+        val st = s.copy(liveArrivalMs = input.arrivalMs, liveObservedMs = input.observedMs)
+        val leg = st.leg ?: return st
+        if (st.phase != Phase.RIDING || !st.boarded || !leg.alarmEnabled || st.alarmReason == AlarmReason.URGENT) return st
+        val wake = liveWakeAt(st, leg, st.lastFixMs ?: return st, st.lastD ?: return st) ?: return st
+        val current = st.alarmAtMs
+        return if (current == null || wake < current) st.copy(alarmAtMs = max(wake, input.tMs), alarmReason = AlarmReason.WAKE) else st
+    }
+
+    /** AT's time left from [ftMs] while fresh, never less than the bus needs at V_MAX for [dEffM]; else null. */
+    private fun liveLeftS(st: EngineState, leg: Leg, ftMs: Long, dEffM: Double): Double? {
+        val at = st.liveArrivalMs ?: return null
+        val seen = st.liveObservedMs ?: return null
+        if (ftMs - seen > cfg.liveMaxAgeS * 1000) return null
+        return max((at - ftMs) / 1000.0, dEffM / cfg.vMaxOf(leg.mode))
+    }
+
+    /** When AT's prediction would ring this stop: its time left less the stop's lead. */
+    private fun liveWakeAt(st: EngineState, leg: Leg, ftMs: Long, dEffM: Double): Long? =
+        liveLeftS(st, leg, ftMs, dEffM)?.let { ftMs + ((it - wakeLead(leg)) * 1000).roundToLong() }
+
     /** Ends this leg after a quick get-off and starts watching the stop just left. */
     private fun quickAdvance(st: EngineState, nowMs: Long, ft: Long, stop: LatLng): EngineState =
         advance(st, nowMs).let { n ->
@@ -502,7 +538,12 @@ class Engine(val cfg: Config = Config()) {
         val vEst = minOf(cfg.vMaxOf(leg.mode), maxOf(floor, short ?: 0.0, learnedV ?: maxOf(peak ?: 0.0, schedV ?: tripV ?: 0.0)))
         val etaS = dEff / vEst
         val recentV = avgSpeed(samples, ft, cfg.etaSpeedWinS, cfg.minSpanS)
-        val displayEta = Eta.display(match?.typicalToEndS, pace, schedLeft, schedPace, dEff, tripV ?: recentV, s.phase == Phase.WAITING && !s.boarded)
+        // AT's live prediction counts only on the bus (waiting, you may not take that one), while it's fresh.
+        val liveLeft = if (s.boarded) liveLeftS(s, leg, ft, dEff) else null
+        val base = Eta.base(liveLeft, schedLeft, schedPace)
+        // Past rides calibrate it as they come (DESIGN §2.4): those matched here, at most the tracks kept.
+        val pastRides = if (match != null) leg.learned?.tracks?.size ?: 0 else 0
+        val displayEta = Eta.display(base, match?.typicalToEndS, pace, pastRides, dEff, tripV ?: recentV, s.phase == Phase.WAITING && !s.boarded, cfg)
 
         var boarded = s.boarded
         var phase = s.phase
@@ -527,7 +568,7 @@ class Engine(val cfg: Config = Config()) {
             displayEtaS = displayEta, dwellSinceMs = dwellSince, dwellStartPos = dwellPos,
             paceSamples = paceSamples, pace = pace,
             courseAtM = located?.atM ?: s.courseAtM, courseFixMs = if (located != null) ft else s.courseFixMs,
-            schedSamples = schedSamples, schedPace = schedPace,
+            schedSamples = schedSamples, schedPace = schedPace, etaLive = liveLeft != null,
         )
         // The alarm's ETA only means something for the leg you might sleep on.
         if (leg.alarmEnabled) st = st.copy(lastEtaS = etaS, lastEtaBaseMs = ft)
@@ -603,6 +644,9 @@ class Engine(val cfg: Config = Config()) {
         val failsafe = failsafeAt(ft, straight, cfg.vMaxOf(leg.mode), maxOf(cfg.leadS, lead))
         var alarm = min(wakeAt, failsafe)
         var reason = if (wakeAt <= failsafe) AlarmReason.WAKE else AlarmReason.FAILSAFE
+        // AT's live prediction for your bus (DESIGN §2.8): only ever earlier (rule 6), and only on it.
+        val liveWake = if (boarded) liveWakeAt(s, leg, ft, dEff) else null
+        if (liveWake != null && liveWake < alarm) { alarm = liveWake; reason = AlarmReason.WAKE }
         // No speed information yet (start of a leg, or back from a dropout): a fix may pull the alarm earlier, never later.
         // While an urgent ring is pending, the stop's own alarm is the one it set aside (keepUrgent), not the urgent one.
         // The trip's first fix replaces the failsafe armed from the last known position (DESIGN §2): with an old
@@ -697,6 +741,7 @@ class Engine(val cfg: Config = Config()) {
             pace = s.pace,
             wake = s.leg?.wake,
             alongM = s.courseAtM,
+            etaLive = s.etaLive,
             stopsLeft = s.courseAtM?.let { at -> s.leg?.course?.stopsLeft(at) },
             pickedPast = s.pickedPast,
         )

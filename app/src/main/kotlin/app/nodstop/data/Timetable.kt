@@ -15,7 +15,12 @@ class Timetable(
     val services: List<Service>,
     /** Each pattern's road shape (`shapes.tsv`), or null where the feed has none: then the map goes stop to stop. */
     val shapes: List<Shape?> = emptyList(),
+    /** AT trip id templates (`tripids.tsv`): a trip's id with its first departure, in seconds, as `*`. */
+    private val tripIds: List<String> = emptyList(),
 ) {
+    /** [trip]'s AT trip id, for AT's realtime API (DESIGN §2.8); null in a build whose index doesn't keep them. */
+    fun tripId(trip: Trip): String? = tripIds.getOrNull(trip.idTemplate)?.replace("*", trip.departS.toString())
+
     /** A pattern's road: its points, and for each of its stops the index of the point at it. */
     class Shape(val points: List<LatLng>, val stopAt: IntArray)
 
@@ -31,7 +36,7 @@ class Timetable(
         val trips = ArrayList<Trip>()
     }
 
-    class Trip(val departS: Int, val profile: Int, val service: Int)
+    class Trip(val departS: Int, val profile: Int, val service: Int, val idTemplate: Int = -1)
 
     /** Runs on [days] (Mon..Sun) between [start] and [end] (yyyymmdd), plus [added], minus [removed]. */
     class Service(val days: String, val start: Int, val end: Int, val added: Set<Int>, val removed: Set<Int>) {
@@ -85,7 +90,9 @@ class Timetable(
             else Shape(decode(f[0]), f[1].split(',').mapNotNull { it.toIntOrNull() }.toIntArray())
         }
 
-        fun parse(patternsTsv: String, profilesTsv: String, tripsTsv: String, servicesTsv: String, shapesTsv: String? = null): Timetable {
+        fun parse(
+            patternsTsv: String, profilesTsv: String, tripsTsv: String, servicesTsv: String, shapesTsv: String? = null, tripIdsTsv: String? = null,
+        ): Timetable {
             fun lines(s: String) = s.lineSequence().filter { it.isNotBlank() }
             val patterns = lines(patternsTsv).map { l ->
                 val f = l.split('\t')
@@ -99,10 +106,10 @@ class Timetable(
             }.toList()
             for (l in lines(tripsTsv)) {
                 val f = l.split('\t')
-                patterns.getOrNull(f[0].toInt())?.trips?.add(Trip(f[3].toInt(), f[1].toInt(), f[2].toInt()))
+                patterns.getOrNull(f[0].toInt())?.trips?.add(Trip(f[3].toInt(), f[1].toInt(), f[2].toInt(), f.getOrNull(4)?.toIntOrNull() ?: -1))
             }
             patterns.forEach { p -> p.trips.sortBy { it.departS } }
-            return Timetable(patterns, profiles, services, shapesTsv?.let(::parseShapes).orEmpty())
+            return Timetable(patterns, profiles, services, shapesTsv?.let(::parseShapes).orEmpty(), tripIdsTsv?.let { lines(it).toList() }.orEmpty())
         }
     }
 }

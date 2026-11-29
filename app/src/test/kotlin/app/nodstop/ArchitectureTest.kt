@@ -22,6 +22,17 @@ class ArchitectureTest {
     /** The comment text of a line: the whole line if it is a comment, else whatever follows `//`. */
     private fun commentText(l: String): String? = if (isComment(l)) l else l.indexOf("// ").takeIf { it >= 0 }?.let { l.substring(it) }
 
+    /**
+     * Owner, 2026-11-28 and again 2026-11-29: "No more circles." A stop wakes you by a time or a distance along the bus's
+     * road (DESIGN §2.6); nothing draws, sizes or rings on a circle around a stop.
+     */
+    @Test
+    fun `no wake circles come back (owner, 2026-11-29)`() {
+        val circle = Regex("""wakeRadius|CircleDrag|EdgeDrag|ZoneScale|CircleChoice|CircleSheet|zonesJson|autoZone|tripZones|circlesFor|zoneM\b""")
+        val hits = mains.flatMap(::kt).flatMap { f -> code(f).filter { (_, l) -> circle.containsMatchIn(l) }.map { (i, _) -> "${rel(f)}:${i + 1}" } }
+        assertTrue(hits.isEmpty(), "wake circle code at $hits. A stop wakes you by a time or a distance along the road (DESIGN §2.6).")
+    }
+
     @Test
     fun `only AlarmScheduler sets the system alarm (rule 1)`() {
         val users = kt(app).filter { f -> code(f).any { (_, l) -> "setAlarmClock(" in l } }.map(::rel)
