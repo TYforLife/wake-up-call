@@ -6,7 +6,7 @@ import kotlinx.serialization.json.Json
 
 /**
  * One JSON Lines record, shared by the app's trip logger and the replay test.
- * Kinds: start (legs, including what was learned about each stop), fix, tick, rang, ack, skip, stop, urgent, legs (inputs);
+ * Kinds: start (legs, including what was learned about each stop), fix, tick, rang, ack, skip, stop, urgent, legs, live (inputs);
  * out (engine output summary);
  * rate, note, wys and ringd (app annotations, ignored by replay; wys = While You Slept counts at a ring,
  * ringd = how a ring reached you; neither has positions or text).
@@ -34,6 +34,8 @@ data class TraceEvent(
     val ph: String? = null,
     /** For "rate": too_early | good | too_late. For "note": free text. */
     val msg: String? = null,
+    /** For "live": AT's predicted arrival at the leg's stop (epoch ms); [ft] is when AT saw it, [leg] the leg. */
+    val at: Long? = null,
 )
 
 object Trace {
@@ -63,6 +65,7 @@ object Trace {
         is Input.Stop -> TraceEvent(input.tMs, "stop")
         is Input.Urgent -> TraceEvent(input.tMs, "urgent")
         is Input.UpdateLegs -> TraceEvent(input.tMs, "legs", legs = input.legs)
+        is Input.Live -> TraceEvent(input.tMs, "live", leg = input.leg, at = input.arrivalMs, ft = input.observedMs)
     }
 
     fun toInput(e: TraceEvent): Input? = when (e.k) {
@@ -78,6 +81,7 @@ object Trace {
         "stop" -> Input.Stop(e.t)
         "urgent" -> Input.Urgent(e.t)
         "legs" -> Input.UpdateLegs(e.t, e.legs ?: emptyList())
+        "live" -> if (e.leg != null && e.at != null && e.ft != null) Input.Live(e.t, e.leg, e.at, e.ft) else null
         else -> null
     }
 
@@ -106,8 +110,8 @@ object Trace {
         fun mv(p: LatLng) = LatLng(p.lat + dLat, p.lng + dLng)
         fun mvLeg(l: Leg) = l.copy(
             dest = mv(l.dest),
-            // The bus's way (BACKLOG F9) is your street too.
-            line = l.line.map(::mv),
+            // The bus's road (DESIGN §2.7) is your street too.
+            course = l.course?.let { c -> c.copy(points = c.points.map(::mv)) },
             learned = l.learned?.let { le ->
                 le.copy(
                     stop = mv(le.stop),

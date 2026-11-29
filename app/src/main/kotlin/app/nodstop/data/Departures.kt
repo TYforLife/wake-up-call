@@ -1,5 +1,8 @@
 package app.nodstop.data
 
+import app.nodstop.engine.Course
+import app.nodstop.engine.CourseStop
+import app.nodstop.engine.Geo
 import app.nodstop.engine.LatLng
 import java.time.LocalDate
 
@@ -73,15 +76,6 @@ object Departures {
     }
 
     /**
-     * The bus's way from [board] to [alight] for the trip map: its road shape when the feed has one, else stop to stop;
-     * null if the timetable doesn't know that ride.
-     */
-    fun path(ix: TransitIndex, tt: Timetable, route: String, board: LatLng, alight: LatLng): List<LatLng>? =
-        leg(ix, tt, route, board, alight)?.let { (p, a, b) ->
-            tt.road(tt.patterns.indexOf(p), a, b) ?: (a..b).map { ix.stops[p.stops[it]].pos }
-        }
-
-    /**
      * The first timetabled ride of [route] from [board] at or after [fromS], and when it reaches [alight] (seconds after
      * midnight of [date]), for the journey list; null if there's none.
      */
@@ -120,72 +114,70 @@ object Departures {
         return tt.road(pi, a, b) ?: (a..b).map { ix.stops[p.stops[it]].pos }
     }
 
-    /** On the bus's line: within this of the straight line between two of its stops. */
-    private const val ON_LINE_M = 400.0
+    /**
+     * The bus's road from [board] to [alight] (DESIGN §2.7): the feed's shape (or its stops in a line where it has
+     * none), each stop it calls at with its distance along the road, timed by the run of [route] that leaves [board]
+     * nearest [atS] (seconds after midnight of [date]); untimed when no run leaves within 2 hours of it. Also when that
+     * run leaves and arrives, for timing the next leg. Null if the timetable doesn't know that ride. For the engine's
+     * distance and time left; live data may only make an alarm earlier (rule 6).
+     */
+    fun course(ix: TransitIndex, tt: Timetable, route: String, board: LatLng, alight: LatLng, date: LocalDate, atS: Int): Ride? {
+        val (p, a, b) = leg(ix, tt, route, board, alight) ?: return null
+        val pi = tt.patterns.indexOf(p)
+        val stopPos = (a..b).map { ix.stops[p.stops[it]].pos }
+        val road = tt.road(pi, a, b)
+        val points = road ?: stopPos
+        // Each stop's distance along the road: at its shape point, or along the stops' line without a shape.
+        val cum = DoubleArray(points.size).also { c -> for (i in 1 until points.size) c[i] = c[i - 1] + Geo.distanceM(points[i - 1], points[i]) }
+        // The road starts at the shape point at the boarding stop, so a stop's point on it is offset by that one's.
+        val stopAt = if (road != null) tt.shapes.getOrNull(pi)?.stopAt else null
+        val at = (a..b).map { k -> if (stopAt != null) cum[(stopAt[k] - stopAt[a]).coerceIn(0, points.size - 1)] else cum[k - a] }
+        val run = runsOf(ix, tt, p, a, b, date, atS - RUN_WINDOW_S, atS + RUN_WINDOW_S).minByOrNull { kotlin.math.abs(it.departS - atS) }
+        val stops = (a..b).mapIndexed { i, k -> CourseStop(at[i], run?.let { r -> (tt.at(r.trip, k) - tt.at(r.trip, a)).toDouble() }) }
+        return Ride(Course(points, stops), run?.departS, run?.arriveS, run?.tripId, run?.serviceDate, ix.stops[p.stops[a]].code, ix.stops[p.stops[b]].code)
+    }
 
     /**
-     * The timetable's time left on the bus to [alight] (owner, 2026-11-24: "the ETAs are very off"), in seconds.
-     * [here] is placed on the line of the bus's stops between [board] and [alight]. The run of [route] that should be
-     * there about now ([nowS]) gives the time left from that point. Your real position already holds the delay so far;
-     * the timetable gives the rest. Null when you're not on that line or no run is near now (within 30 minutes).
-     * Display only: the alarm keeps its own, earlier, estimate (rule 4).
+     * A bus ride's road and timetable ([Course]); when its run leaves your stop and reaches the next (null: no run near),
+     * that run's AT trip id and service day, and AT's codes for where you get on and off (for live times, DESIGN §2.8).
      */
-    fun remainingS(ix: TransitIndex, tt: Timetable, route: String, board: LatLng, alight: LatLng, here: LatLng, date: LocalDate, nowS: Int): Double? {
-        val (p, a, b) = leg(ix, tt, route, board, alight) ?: return null
-        val (bestK, bestF) = onLine(ix, p, a, b, here) ?: return null
+    data class Ride(
+        val course: Course, val departS: Int?, val arriveS: Int?,
+        val tripId: String? = null, val serviceDate: LocalDate? = null, val boardCode: String = "", val alightCode: String = "",
+    )
+
+    /**
+     * A timetabled run of a bus from your stop to the next one: its AT trip id (null in a build whose index doesn't keep
+     * them), its service day, and when it leaves and arrives, in seconds after midnight of the day asked (a run of the
+     * day before, still going after midnight, has its times less 86 400).
+     */
+    data class Run(
+        val trip: Timetable.Trip, val tripId: String?, val serviceDate: LocalDate, val departS: Int, val arriveS: Int,
+        /** AT's codes of the stops you get on and off at, as its realtime feed names them ("7151"). */
+        val boardCode: String, val alightCode: String,
+    )
+
+    /**
+     * The runs of [route] from [board] to [alight] leaving between [fromS] and [toS] (seconds after midnight of [date]),
+     * soonest first: for matching you to your bus and its live times (DESIGN §2.8). Empty if the timetable doesn't know
+     * that ride.
+     */
+    fun runs(ix: TransitIndex, tt: Timetable, route: String, board: LatLng, alight: LatLng, date: LocalDate, fromS: Int, toS: Int): List<Run> {
+        val (p, a, b) = leg(ix, tt, route, board, alight) ?: return emptyList()
+        return runsOf(ix, tt, p, a, b, date, fromS, toS)
+    }
+
+    private fun runsOf(ix: TransitIndex, tt: Timetable, p: Timetable.Pattern, a: Int, b: Int, date: LocalDate, fromS: Int, toS: Int): List<Run> {
         val today = tt.services.map { it.runsOn(date) }
         val yesterday = tt.services.map { it.runsOn(date.minusDays(1)) }
-        var best: Pair<Double, Double>? = null // |offset from now|, time left
-        for (t in p.trips) for (sh in listOfNotNull(0.takeIf { today[t.service] }, (-86_400).takeIf { yesterday[t.service] })) {
-            val t0 = tt.at(t, a + bestK) + sh
-            val t1 = tt.at(t, a + bestK + 1) + sh
-            val at = t0 + (t1 - t0) * bestF
-            val left = tt.at(t, b) + sh - at
-            val off = kotlin.math.abs(at - nowS)
-            if (off <= 30 * 60 && (best == null || off < best.first)) best = off to left
-        }
-        return best?.second?.coerceAtLeast(0.0)
+        return p.trips.flatMap { t ->
+            listOfNotNull(
+                (0 to date).takeIf { today[t.service] },
+                (-86_400 to date.minusDays(1)).takeIf { yesterday[t.service] },
+            ).map { (sh, day) -> Run(t, tt.tripId(t), day, tt.at(t, a) + sh, tt.at(t, b) + sh, ix.stops[p.stops[a]].code, ix.stops[p.stops[b]].code) }
+        }.filter { it.departS in fromS..toS }.sortedBy { it.departS }
     }
 
-    /**
-     * Where [here] is on the line of the bus's stops from position [a] to [b] of [p]: the segment it's on (0 = between
-     * the first two) and how far along it (0..1). Null when it's further than [ON_LINE_M] from that line.
-     */
-    private fun onLine(ix: TransitIndex, p: Timetable.Pattern, a: Int, b: Int, here: LatLng): Pair<Int, Double>? {
-        val pts = (a..b).map { ix.stops[p.stops[it]].pos }
-        var bestK = -1
-        var bestF = 0.0
-        var bestD = Double.MAX_VALUE
-        for (k in 0 until pts.size - 1) {
-            val (f, d) = project(here, pts[k], pts[k + 1])
-            if (d < bestD) { bestD = d; bestK = k; bestF = f }
-        }
-        return if (bestK < 0 || bestD > ON_LINE_M) null else bestK to bestF
-    }
-
-    /**
-     * How many stops the bus still calls at up to and including [alight] (BACKLOG F9: "On the 866, 4 stops to
-     * Symonds St"), from where [here] is on its line. Null when the timetable doesn't know that ride or you're not on
-     * its line. Display only: the alarm never waits on it.
-     */
-    fun stopsLeft(ix: TransitIndex, tt: Timetable, route: String, board: LatLng, alight: LatLng, here: LatLng): Int? {
-        val (p, a, b) = leg(ix, tt, route, board, alight) ?: return null
-        val (k, f) = onLine(ix, p, a, b, here) ?: return null
-        // At a stop (the end of a segment), that stop is behind you.
-        val passed = k + if (f >= 0.95) 1 else 0
-        return ((b - a) - passed).coerceAtLeast(1)
-    }
-
-    /** How far along a→b (0..1) [p] is, and its distance in metres from the segment. */
-    private fun project(p: LatLng, a: LatLng, b: LatLng): Pair<Double, Double> {
-        val kx = 111_320.0 * kotlin.math.cos(Math.toRadians(p.lat))
-        val ky = 111_320.0
-        val ax = (a.lng - p.lng) * kx; val ay = (a.lat - p.lat) * ky
-        val bx = (b.lng - p.lng) * kx; val by = (b.lat - p.lat) * ky
-        val dx = bx - ax; val dy = by - ay
-        val len2 = dx * dx + dy * dy
-        val f = if (len2 < 1e-6) 0.0 else ((-ax * dx - ay * dy) / len2).coerceIn(0.0, 1.0)
-        val px = ax + dx * f; val py = ay + dy * f
-        return f to kotlin.math.sqrt(px * px + py * py)
-    }
+    /** How far from the time asked a run may leave and still time a ride. */
+    private const val RUN_WINDOW_S = 2 * 3_600
 }

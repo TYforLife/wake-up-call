@@ -22,7 +22,11 @@ class RealTimetableTest {
         assumeTrue(File(dir, "patterns.tsv").exists(), "no AT index in this build")
         val t0 = System.nanoTime()
         val ix = TransitIndex.parse(f("stops.tsv"), f("routes.tsv"))
-        val tt = Timetable.parse(f("patterns.tsv"), f("profiles.tsv"), f("trips.tsv"), f("services.tsv"), f("shapes.tsv"))
+        val tt = Timetable.parse(f("patterns.tsv"), f("profiles.tsv"), f("trips.tsv"), f("services.tsv"), f("shapes.tsv"), f("tripids.tsv"))
+        // AT's trip ids, for live times (DESIGN §2.8): every trip has one, and its first departure is in it.
+        val trips = tt.patterns.flatMap { it.trips }
+        assertTrue(trips.all { t -> tt.tripId(t)?.split('-')?.contains(t.departS.toString()) == true }, "every trip knows its AT id")
+        println("trip ids: ${trips.size} trips from ${File(dir, "tripids.tsv").readLines().size} templates, ${File(dir, "tripids.tsv").length() / 1024} KB")
         // The buses' roads (owner, 2026-11-24: "just a straight line between stations").
         val shaped = tt.shapes.count { it != null }
         println("shapes: $shaped of ${tt.patterns.size} patterns, ${tt.shapes.sumOf { it?.points?.size ?: 0 }} points, ${File(dir, "shapes.tsv").length() / 1024} KB")

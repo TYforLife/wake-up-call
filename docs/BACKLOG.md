@@ -126,7 +126,9 @@ Steps only he can do, the plain answer to "is there no approval?", and the secre
 `docs/LEARN.md` L0–L5, and Tae has now said go.
 - **Done when:** LEARN.md's milestones, in order, each its own PR. Next: L0's report from one recorded ride.
 
-### F6 (+F5). [ ] "Wake me 1 stop before", and the circle by default
+### F6 (+F5). [ ] "Wake me 1 stop before", and the circle by default (superseded by F40, 2026-11-28)
+Tae replaced this with F40: "x minutes before the stop, or x m before. Just those two. (no more circle)". What's left of
+it: a "1 stop before" choice would be a distance along the bus's road (F40's road knows each stop's), only if he asks.
 "that'd be nice. If we can know. this beats 5." And for 5: "wake when inside the radius, not time."
 - Today the alarm is timed (about 45 s before the stop), and your own circle rings on entry if you've set one.
   Tae wants place, not time, to be what he thinks in.
@@ -181,9 +183,11 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
   Steps, each its own PR:
   1. [x] Settings → Live buses: paste the key, and **Check** says whether AT accepts it. CI works without a key; a key
      never goes in the repo, CI or a log.
-  2. While you wait: the coming bus on the map, and "871 · 3 min away (live)" instead of the timetable.
-  3. On the bus: match you to the vehicle that moves with you for about a minute; AT's predicted arrival beside ours.
-  4. The alarm may use AT's arrival only to ring earlier, with a test proving it never rings later.
+  2. While you wait: [x] AT's departure times, "NX2 due 8:09, then 8:12 · live" (2026-11-29); [ ] the coming bus on the
+     map.
+  3. [x] On the bus: you're matched to the AT vehicle riding with you (within 200 m, seen in the last 90 s); its predicted
+     arrival is the time shown, "6 min · live" (2026-11-29, DESIGN §2.8).
+  4. [x] The alarm uses AT's arrival only to ring earlier; `LiveTest` proves it never rings later (400 random trips).
 - [ ] **F19. Doze at the stop.** Rings (the one ring path) when your bus is **about 2 min away**, so you can stand
   and hail it. Live with F13; without it, the timetable minus 2 min, labelled "timetable". With both, the earlier.
 - [ ] **F20. Late or cancelled bus alerts**, with the next option, from AT's alerts and trip updates (needs F13's
@@ -230,6 +234,15 @@ Ideas in the spirit of the Pūkeko alarm: what makes Nodstop feel made in Auckla
   jacket?"), the way each region gets its welcome joke. Never on a ring that went wrong.
 
 ## Done
+- [x] **F40. Measure the ride on the bus's road; wake by time or distance (2026-11-28, Run 14).** "Show accurate bus
+  route & walk routes… accurate bus time, and walk time… remaining time until arrival… alarm me x minutes before stop,
+  or x m before my next stop. Just those two. (no more circle)."
+  - Each stop: Wake me → Time (45 s, 1–5 min, or a slider) or Distance along the road (200 m–1.5 km, or a slider), on
+    Set a stop and by tapping the stop on the trip map. The circle is gone.
+  - On a bus Plan a trip knows, the trip rides on its road from the timetable: the distance left, the time left at
+    today's pace against the timetable, stops left, and where a distance wake rings on the map.
+  - Plan a trip's walks stay with the route: dotted on the trip map, "Walk 5 min" in the journey, "Home about 8:07".
+  - DESIGN §2.4, §2.6, §2.7; `CourseTest`, `CourseRideTest`, `DistanceWakeTest`, the invariant on the road.
 - [x] **F25. "Where to?" on Now (2026-11-24).** Under your routes, "Where to? · A one-off trip, from one search"
   opens Plan a trip with the destination field ready (the same planner as Routes → Plan a trip).
 - [x] **F1. Ride report (2026-11-24).** Now's "Last trip" says how long before each stop it rang: "Rang 42 s

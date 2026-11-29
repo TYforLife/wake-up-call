@@ -40,6 +40,9 @@ object PlanText {
     /** "4 min", or "about 4 min" when the footpaths weren't known (BACKLOG 27). */
     private fun walk(w: Planner.Leg.Walk) = (if (w.estimated) "about " else "") + walk(w.seconds)
 
+    /** A route's saved walk, in the same words: "Walk 4 min", "Walk about 4 min". */
+    fun walk(w: app.nodstop.data.WalkDraft) = "Walk " + (if (w.estimated) "about " else "") + walk(w.seconds)
+
     fun ride(j: Planner.Journey, name: (Int) -> String): RideUi {
         val first = j.buses.first()
         return RideUi(
@@ -161,6 +164,17 @@ object PlanText {
         val missed = departuresS.lastOrNull { it >= waitingSinceS + 60 && it <= nowS - 180 }
         if (missed != null && upcoming.isNotEmpty()) return "Missed the ${clock(missed)}? Next $route ${clock(upcoming.first())}"
         return nextBus(route, upcoming)
+    }
+
+    /**
+     * [waitLine] with AT's live times (DESIGN §2.8): [departuresS] are the timetable's, [liveS] AT's time for those it
+     * has (by timetabled time). Each departs at AT's time where known; " · live" when the next one's is AT's.
+     */
+    fun liveWaitLine(route: String, departuresS: List<Int>, liveS: Map<Int, Int>, waitingSinceS: Int, nowS: Int): String? {
+        val effective = departuresS.map { liveS[it] ?: it }.sorted()
+        val line = waitLine(route, effective, waitingSinceS, nowS) ?: return null
+        val next = departuresS.filter { (liveS[it] ?: it) >= nowS - 60 }.minByOrNull { liveS[it] ?: it }
+        return if (next != null && liveS.containsKey(next)) "$line · live" else line
     }
 
     /** The trip sheet while you wait (BACKLOG): "871 due 7:43, then 7:51"; null when none are due. */

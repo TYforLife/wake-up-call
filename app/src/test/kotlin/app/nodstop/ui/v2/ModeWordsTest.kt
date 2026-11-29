@@ -30,7 +30,7 @@ class ModeWordsTest {
         assertEquals("I'm off this train", TripSheetText.of(trip(Phase.RIDING), clock).action)
         assertEquals("I'm off this train", CompactSheetText.of(trip(Phase.RIDING), clock).action)
         assertEquals("Britomart · waiting for the train", TripNoteText.of(trip(Phase.WAITING), clock).title)
-        assertTrue(TripNoteText.actions(trip(Phase.RIDING), null).any { it.label == "I'm off this train" })
+        assertTrue(TripNoteText.actions(trip(Phase.RIDING)).any { it.label == "I'm off this train" })
         assertEquals("Waiting for the train", TripService.phaseLabel(trip(Phase.WAITING)))
     }
 

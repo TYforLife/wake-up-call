@@ -29,8 +29,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,7 +49,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import app.nodstop.map.ZoneScale
+import app.nodstop.engine.Wake
 
 // ---- Routes (mockup `routes`) ----
 
@@ -176,11 +174,10 @@ private fun StopStep(s: StopRowUi, last: Boolean, onClick: () -> Unit) {
 // ---- Set a stop (mockup `stop`) ----
 
 data class StopPickerUi(
-    /** "Hill Ave · wake me within" (plus the size, when it's not one of the choices). */
+    /** "Hill Ave · wake me 2 min before". */
     val eyebrow: String,
-    /** Index into [CircleChoice.LABELS], or -1 for a size set with the slider. */
-    val choice: Int,
-    val radiusM: Double,
+    /** When it wakes you (DESIGN §2.6). */
+    val wake: Wake = Wake.DEFAULT,
     val alarm: Boolean = true,
     val paste: String = "",
     val pasteError: String? = null,
@@ -188,6 +185,7 @@ data class StopPickerUi(
     val busy: String? = null,
     /** Stops matching what you typed (PLAN Run 12, C2). */
     val results: List<StopResultUi> = emptyList(),
+    /** Screenshots: open on the slider. */
     val slider: Boolean = false,
     val canRemove: Boolean = false,
     val canForget: Boolean = false,
@@ -201,9 +199,7 @@ class StopPickerActions(
     val back: () -> Unit = {},
     val pickResult: (Int) -> Unit = {},
     val paste: (String) -> Unit = {},
-    val choose: (Int) -> Unit = {},
-    val showSlider: () -> Unit = {},
-    val slide: (Double) -> Unit = {},
+    val wake: (Wake) -> Unit = {},
     val locate: () -> Unit = {},
     val save: () -> Unit = {},
     val rename: () -> Unit = {},
@@ -247,18 +243,7 @@ fun StopPicker(ui: StopPickerUi, a: StopPickerActions, map: @Composable (Modifie
             Box(Modifier.clickable(onClickLabel = "Rename stop", onClick = a.rename)) { Eyebrow(ui.eyebrow) }
             if (ui.alarm) {
                 Spacer(Modifier.height(2.dp))
-                Segmented(CircleChoice.LABELS, ui.choice, a.choose)
-                if (ui.slider) {
-                    Slider(
-                        ZoneScale.toPos(ui.radiusM), { a.slide(ZoneScale.toMeters(it)) },
-                        colors = SliderDefaults.colors(thumbColor = c.fg, activeTrackColor = c.fg, inactiveTrackColor = c.line),
-                    )
-                } else {
-                    Text(
-                        "Other size", style = NType.secondary, color = c.muted,
-                        modifier = Modifier.clickable(onClick = a.showSlider).padding(vertical = 8.dp),
-                    )
-                }
+                WakePicker(ui.wake, a.wake, startWithSlider = ui.slider)
             } else {
                 Hint("No alarm for this stop: it only marks where this bus ends.", Modifier.padding(vertical = 12.dp))
             }

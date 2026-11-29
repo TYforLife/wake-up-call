@@ -70,6 +70,12 @@ object Planner {
         internal val key: List<Pair<String, Int>> get() = buses.map { it.route to it.departS }
     }
 
+    /** The walk just before [bus] in [j] (to where you get on it), if there is one. */
+    fun walkBefore(j: Journey, bus: Leg.Bus): Leg.Walk? = j.legs.indexOf(bus).takeIf { it > 0 }?.let { j.legs[it - 1] as? Leg.Walk }
+
+    /** The walk after the last bus of [j] (to where you're going), if there is one. */
+    fun walkAfter(j: Journey): Leg.Walk? = j.legs.lastOrNull() as? Leg.Walk
+
     /** The estimate where footpaths aren't known: the straight line [d] times [DETOUR]. */
     private fun straight(d: Double) = Path(d * DETOUR, emptyList(), estimated = true)
     private fun secs(walkedM: Double) = Math.ceil(walkedM / WALK_MPS).toInt()

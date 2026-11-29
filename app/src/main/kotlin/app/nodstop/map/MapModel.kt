@@ -1,12 +1,13 @@
 package app.nodstop.map
 
 import app.nodstop.data.Route
-import app.nodstop.engine.Config
+import app.nodstop.data.WalkDraft
 import app.nodstop.engine.CoordParser
-import app.nodstop.engine.Geo
+import app.nodstop.engine.Course
 import app.nodstop.engine.LatLng
 import app.nodstop.engine.Learned
 import app.nodstop.engine.Phase
+import app.nodstop.engine.Wake
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -32,9 +33,6 @@ object MapModel {
         val alarm: Boolean,
         val routeId: String = "",
         val legIndex: Int = 0,
-        /** Where it will ring: your radius if set, else the automatic one. */
-        val zoneM: Double = 0.0,
-        val zoneIsYours: Boolean = false,
     )
 
     data class Layers(
@@ -42,9 +40,38 @@ object MapModel {
         val tracks: List<List<LatLng>>,
         /** During a trip: each leg's way, the one you're on in route blue, the rest grey (owner, 2026-11-24). */
         val legPaths: List<LegPath> = emptyList(),
+        /** During a trip: where each stop still to come that wakes you at a distance rings, on its bus's road. */
+        val wakeMarks: List<WakeMark> = emptyList(),
+        /** During a trip: the walks Plan a trip found, along the footpaths. */
+        val walks: List<WalkDraft> = emptyList(),
     )
 
     data class LegPath(val points: List<LatLng>, val current: Boolean)
+
+    /** Where a stop's distance wake rings: [metres] before it along its bus's road. */
+    data class WakeMark(val pos: LatLng, val metres: Double, val current: Boolean)
+
+    /**
+     * Where each stop from [current] on rings, for those woken at a distance whose bus's road is known (DESIGN §2.6):
+     * the point that far before the stop along the road. A time isn't a place, and without the road the distance is
+     * the straight line (a circle, which the owner dropped), so neither is marked.
+     */
+    fun wakeMarks(courses: List<Course?>, wakes: List<Wake>, current: Int): List<WakeMark> =
+        courses.indices.filter { it >= current }.mapNotNull { i ->
+            val c = courses[i] ?: return@mapNotNull null
+            val w = wakes.getOrNull(i) as? Wake.Distance ?: return@mapNotNull null
+            c.pointAt(c.lengthM - w.metres)?.let { WakeMark(it, w.metres, i == current) }
+        }
+
+    /** The walks of a route made by Plan a trip that have a way to draw: to each bus, and from the last one. */
+    fun walks(r: Route?): List<WalkDraft> =
+        (r?.legs.orEmpty().mapNotNull { it.walk } + listOfNotNull(r?.walkAfter)).filter { it.points.size >= 2 }
+
+    fun walksJson(l: Layers): String = collection(l.walks.map { feature(line(it.points), mapOf("estimated" to JsonPrimitive(it.estimated))) })
+
+    fun wakeMarksJson(l: Layers): String = collection(l.wakeMarks.map {
+        feature(point(it.pos), mapOf("label" to JsonPrimitive(Scale.distance(it.metres)), "current" to JsonPrimitive(it.current)))
+    })
 
     /**
      * Each leg's way for the trip map: the bus's stops from the timetable when Plan a trip knows the bus, else the
@@ -86,8 +113,7 @@ object MapModel {
             val p = CoordParser.parse(leg.coords) ?: return@forEachIndexed
             val current = r.name == currentRouteName && i == currentLeg
             val l = learned(p)
-            val zone = leg.wakeRadiusM ?: autoZoneM(p, l)
-            pins += Pin(p, leg.name.ifBlank { "${r.name} ${i + 1}" }, current, leg.alarmEnabled, r.id, i, zone, leg.wakeRadiusM != null)
+            pins += Pin(p, leg.name.ifBlank { "${r.name} ${i + 1}" }, current, leg.alarmEnabled, r.id, i)
             if (!seen.add(Route.stopKey(p))) return@forEachIndexed // a stop shared by two routes: once is enough
             l ?: return@forEachIndexed
             l.tracks.forEach { t -> if (t.points.size >= 2) tracks += t.points.map { it.pos } }
@@ -96,46 +122,20 @@ object MapModel {
     }
 
     /**
-     * The automatic wake zone: how far out (straight line) the bus usually is when this stop's lead is
-     * left, from past rides (median); before any ride, lead × 25 km/h (the engine's floor).
+     * The stops a trip lets you tap to change when they wake you (owner, 2026-11-24: any stop, but not by accident):
+     * the stop it's watching now, then the stops still to come on the same route. Off a trip: none.
      */
-    fun autoZoneM(pin: LatLng, learned: Learned?, cfg: Config = Config()): Double {
-        val lead = learned?.leadS?.coerceIn(cfg.minLeadS, cfg.maxLeadS) ?: cfg.leadS
-        val ds = learned?.tracks.orEmpty().mapNotNull { t ->
-            t.points.firstOrNull { it.toEndS <= lead }?.let { Geo.distanceM(it.pos, pin) }
-        }.sorted()
-        return if (ds.isEmpty()) lead * cfg.vFloor else ds[ds.size / 2]
-    }
-
-    /** A circle of [radiusM] around [c] as a closed polygon ring (for drawing a zone in metres). */
-    fun circle(c: LatLng, radiusM: Double, n: Int = 64): List<LatLng> {
-        val dLat = radiusM / (Math.PI * Geo.EARTH_RADIUS_M / 180)
-        val dLng = dLat / kotlin.math.cos(Math.toRadians(c.lat))
-        return (0..n).map { k ->
-            val a = 2 * Math.PI * (k % n) / n
-            LatLng(c.lat + dLat * kotlin.math.sin(a), c.lng + dLng * kotlin.math.cos(a))
-        }
-    }
-
-    /** [selectedLeg]: the circle being edited (tapped on its stop), drawn bold so it's clear which one moves. */
-    fun zonesJson(l: Layers, selectedLeg: Int? = null): String = collection(l.pins.filter { it.alarm }.map { p ->
-        feature(buildJsonObject {
-            put("type", "Polygon")
-            put("coordinates", JsonArray(listOf(JsonArray(circle(p.pos, p.zoneM).map { buildJsonArray { add(JsonPrimitive(it.lng)); add(JsonPrimitive(it.lat)) } }))))
-        }, mapOf(
-            "yours" to JsonPrimitive(p.zoneIsYours), "current" to JsonPrimitive(p.current),
-            "selected" to JsonPrimitive(p.legIndex == selectedLeg),
-        ))
-    })
-
-    /**
-     * The circles a trip shows (owner's feedback): the stop it's watching now, then the stops still to come on the
-     * same route, fainter (the `current` property). Stops already behind you aren't circled. Off a trip: none.
-     */
-    fun tripZones(l: Layers): List<Pin> {
+    fun tripStops(l: Layers): List<Pin> {
         val now = l.pins.firstOrNull { it.current } ?: return emptyList()
         return l.pins.filter { it.routeId == now.routeId && it.legIndex >= now.legIndex }
     }
+
+    /**
+     * Which stop a tap selects (owner, 2026-11-24: "make the user click on the station to enable edit"): the stop
+     * nearest the tap within [tolPx]. [distsPx]: each stop's distance from the tap on screen.
+     */
+    fun pickStop(distsPx: List<Double>, tolPx: Double): Int? =
+        distsPx.indices.filter { distsPx[it] <= tolPx }.minByOrNull { distsPx[it] }
 
     /** Points the camera should frame first: you and the current stop, else every pin. */
     fun frame(me: LatLng?, layers: Layers): List<LatLng> {

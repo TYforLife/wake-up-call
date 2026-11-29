@@ -24,9 +24,8 @@ class WidgetTextTest {
         ringReason = null, onLearnedRoute = false, learnedRides = 0, startDistanceM = null,
     )
 
-    private fun trip(st: Status, leg: Int = 0, radius: Double? = null) = TripService.TripUi(
+    private fun trip(st: Status, leg: Int = 0) = TripService.TripUi(
         "To work", listOf("Smales Farm", "Symonds St"), listOf(LatLng(0.0, 0.0), LatLng(0.0, 0.0)), leg, st, false, 0,
-        listOf(radius, null),
     )
 
     private val clock: (Long) -> String = { "7:45" }
@@ -87,7 +86,7 @@ class WidgetTextTest {
     fun `riding - its button is the notification's, for every phase`() {
         for (p in Phase.entries) for (leg in 0..1) {
             val t = trip(status(phase = p), leg)
-            val off = TripNoteText.actions(t, null).firstOrNull { it.kind == TripActionUi.Kind.OFF }
+            val off = TripNoteText.actions(t).firstOrNull { it.kind == TripActionUi.Kind.OFF }
             assertEquals(off?.label, WidgetText.riding(t, clock, 0).action?.label, "$p, leg $leg")
         }
     }

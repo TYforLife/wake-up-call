@@ -33,7 +33,6 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
-import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
@@ -43,8 +42,8 @@ import org.maplibre.android.geometry.LatLng as MLatLng
 
 /**
  * The riding map (PLAN Run 8, M3; Run 11, B2): OpenFreeMap's `liberty` in Google Maps' colours (light or dark), bus
- * stops, and only this trip's stops: your stop as Google's red pin with its circle shaded blue, the learned route in
- * route blue, you as the blue dot with a heading beam. It frames you and your stop, then follows you; a gesture
+ * stops, and only this trip's stops: your stop as Google's red pin, each leg's way (the bus's road), where a distance
+ * wake rings, you as the blue dot with a heading beam. It frames you and your stop, then follows you; a gesture
  * pauses following until [recentreTick] changes (the recentre button). Rotation and the compass stay.
  */
 @Composable
@@ -55,12 +54,8 @@ fun RideMap(
     recentreTick: Int,
     modifier: Modifier = Modifier,
     onUserGesture: () -> Unit = {},
-    /** Tapped inside your stop's circle: show its sizes (PLAN Run 11, B4). */
-    onCircleTap: (MapModel.Pin) -> Unit = {},
-    /** The stop whose circle is being edited (tapped on its stop), or null: only that circle's edge can be dragged. */
-    selectedLeg: Int? = null,
-    /** Dragged its edge to a new size, in metres: save it. */
-    onCircleResize: (MapModel.Pin, Double) -> Unit = { _, _ -> },
+    /** Tapped one of the trip's stops (its pin or dot): change when it wakes you (PLAN Run 11, B4). */
+    onStopTap: (MapModel.Pin) -> Unit = {},
 ) {
     // Read through Compose so a display change (font or screen size) reaches the map too.
     val density = LocalDensity.current.density
@@ -69,15 +64,10 @@ fun RideMap(
     var style by remember { mutableStateOf<Style?>(null) }
     var following by remember { mutableStateOf(true) }
     var cameraTick by remember { mutableIntStateOf(0) }
-    // While you drag the circle's edge: its size, until the saved one comes back through [layers].
-    var preview by remember { mutableStateOf<Pair<Int, Double>?>(null) } // which leg, and its size while dragging
     val pin = layers.pins.firstOrNull { it.current && it.alarm }
-    // Every circle of the trip can be changed (owner, 2026-11-24): the stop it's watching and the ones after it.
-    val editable by rememberUpdatedState(MapModel.tripZones(layers).filter { it.alarm })
-    // Only the selected one moves (owner, 2026-11-24: "don't make the circles too easy to edit").
-    val selected by rememberUpdatedState(editable.filter { it.legIndex == selectedLeg })
-    val tap by rememberUpdatedState(onCircleTap)
-    val resize by rememberUpdatedState(onCircleResize)
+    // Every stop of the trip still to come can be changed (owner, 2026-11-24), but only by tapping the stop itself.
+    val editable by rememberUpdatedState(MapModel.tripStops(layers).filter { it.alarm })
+    val tap by rememberUpdatedState(onStopTap)
 
     LaunchedEffect(colors.dark) {
         mapView.getMapAsync { m ->
@@ -94,13 +84,11 @@ fun RideMap(
             }
             m.addOnCameraMoveListener { cameraTick++ }
             m.addOnCameraIdleListener { cameraTick++ }
-            // Tap inside your stop's circle (with a thumb's slack): its sizes (PLAN B4).
-            // Tap a stop (its pin or dot, within a finger's width) to edit its circle: the circle turns bold and its
-            // sizes open; then its edge can be dragged.
+            // Tap a stop (its pin or dot, within a finger's width): when it wakes you opens.
             m.addOnMapClickListener { ll ->
                 val at = m.projection.toScreenLocation(ll)
                 val d = editable.map { p -> m.projection.toScreenLocation(MLatLng(p.pos.lat, p.pos.lng)).let { s -> hypot((s.x - at.x).toDouble(), (s.y - at.y).toDouble()) } }
-                val i = CircleDrag.pickStop(d, STOP_TAP_DP * px) ?: return@addOnMapClickListener false
+                val i = MapModel.pickStop(d, STOP_TAP_DP * px) ?: return@addOnMapClickListener false
                 tap(editable[i])
                 true
             }
@@ -116,17 +104,7 @@ fun RideMap(
     }
 
     Box(modifier) {
-        // Touch the circle's edge and drag to resize it; anywhere else moves the map (owner: "no dot").
-        val edge = remember {
-            EdgeDrag(
-                density, { map },
-                { selected.map { p -> p.pos to (preview?.takeIf { it.first == p.legIndex }?.second ?: p.zoneM) } },
-                { i, r -> selected.getOrNull(i)?.let { preview = it.legIndex to r } },
-                { i, r -> selected.getOrNull(i)?.let { resize(it, r) } },
-                { i -> selected.getOrNull(i)?.let { tap(it) } },
-            )
-        }
-        AndroidView(factory = { mapView.also { it.setOnTouchListener(edge) } }, modifier = Modifier.fillMaxSize())
+        AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
         // How far is that (owner's feedback): a scale bar, like Google's, kept up to date as the map moves.
         val metresPerDp = remember(cameraTick, map) {
             map?.let { m -> m.projection.getMetersPerPixelAtLatitude(m.cameraPosition.target?.latitude ?: 0.0) * density }
@@ -134,17 +112,13 @@ fun RideMap(
         metresPerDp?.let { ScaleBar(it, colors, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 16.dp, top = 24.dp)) }
     }
 
-    LaunchedEffect(layers) { preview = null }
     LaunchedEffect(style, layers) {
         val s = style ?: return@LaunchedEffect
         s.getSourceAs<GeoJsonSource>("ride-tracks")?.setGeoJson(MapModel.tracksJson(layers))
         s.getSourceAs<GeoJsonSource>("ride-legs")?.setGeoJson(MapModel.legPathsJson(layers))
+        s.getSourceAs<GeoJsonSource>("ride-wakes")?.setGeoJson(MapModel.wakeMarksJson(layers))
+        s.getSourceAs<GeoJsonSource>("ride-walks")?.setGeoJson(MapModel.walksJson(layers))
         s.getSourceAs<GeoJsonSource>("ride-pins")?.setGeoJson(MapModel.pinsJson(layers))
-    }
-    LaunchedEffect(style, layers, preview, selectedLeg) {
-        val s = style ?: return@LaunchedEffect
-        val zones = MapModel.tripZones(layers).map { p -> preview?.takeIf { it.first == p.legIndex }?.let { p.copy(zoneM = it.second) } ?: p }
-        s.getSourceAs<GeoJsonSource>("ride-zone")?.setGeoJson(MapModel.zonesJson(layers.copy(pins = zones), selectedLeg))
     }
     // Off one bus and on to the next stop (owner's feedback): frame you and the new stop again.
     LaunchedEffect(pin?.legIndex) { following = true }
@@ -201,7 +175,7 @@ internal fun rememberMapView(): MapView {
     return mapView
 }
 
-/** How near a stop (on screen) a tap selects it for editing its circle. */
+/** How near a stop (on screen) a tap selects it for changing when it wakes you. */
 private const val STOP_TAP_DP = 32.0
 
 /** OpenFreeMap's `liberty`: streets, parks, water, places and transit, recoloured to Google's map (PLAN B2). */
@@ -209,28 +183,11 @@ internal const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 
 private fun addRideLayers(s: Style, c: MapPalette.Colors) {
     val empty = """{"type":"FeatureCollection","features":[]}"""
-    for (id in listOf("ride-zone", "ride-legs", "ride-tracks", "ride-pins", "ride-me")) s.addSource(GeoJsonSource(id, empty))
+    for (id in listOf("ride-walks", "ride-legs", "ride-tracks", "ride-wakes", "ride-pins", "ride-me")) s.addSource(GeoJsonSource(id, empty))
+    // The walks, dotted, under the buses' roads (as on Plan a trip's map).
+    MapStyle.addWalks(s, "nod-walks", "ride-walks", c)
     val blue = c.me.toInt()
-    // Your stop's circle: a light blue disc, as Google shades an area. The trip's later stops: the same, fainter.
     val current = Expression.eq(Expression.get("current"), true)
-    s.addLayer(
-        FillLayer("nod-zone-f", "ride-zone").withProperties(
-            PropertyFactory.fillColor(blue), PropertyFactory.fillOpacity(Expression.switchCase(current, Expression.literal(0.10f), Expression.literal(0.04f))),
-        ),
-    )
-    s.addLayer(
-        LineLayer("nod-zone-l", "ride-zone").withProperties(
-            PropertyFactory.lineColor(blue), PropertyFactory.lineWidth(2f),
-            PropertyFactory.lineOpacity(Expression.switchCase(current, Expression.literal(0.6f), Expression.literal(0.25f))),
-        ).withFilter(Expression.eq(Expression.get("selected"), false)),
-    )
-    // The circle being edited: a bold, dashed edge (it's the one that moves when you drag it).
-    s.addLayer(
-        LineLayer("nod-zone-edit", "ride-zone").withProperties(
-            PropertyFactory.lineColor(blue), PropertyFactory.lineWidth(5f), PropertyFactory.lineOpacity(1f),
-            PropertyFactory.lineDasharray(arrayOf(2f, 1f)),
-        ).withFilter(Expression.eq(Expression.get("selected"), true)),
-    )
     // The trip's legs (owner, 2026-11-24): the others grey under, the one you're on in route blue on a darker edge.
     s.addLayer(
         LineLayer("nod-legs-other", "ride-legs").withProperties(
@@ -255,6 +212,22 @@ private fun addRideLayers(s: Style, c: MapPalette.Colors) {
             ),
         )
     }
+    // Where a distance wake rings, on the road: a blue-ringed disc with its distance, fainter for later stops.
+    s.addLayer(
+        CircleLayer("nod-wake", "ride-wakes").withProperties(
+            PropertyFactory.circleRadius(6f), PropertyFactory.circleColor(android.graphics.Color.WHITE),
+            PropertyFactory.circleStrokeWidth(3f), PropertyFactory.circleStrokeColor(blue),
+            PropertyFactory.circleOpacity(Expression.switchCase(current, Expression.literal(1f), Expression.literal(0.5f))),
+            PropertyFactory.circleStrokeOpacity(Expression.switchCase(current, Expression.literal(1f), Expression.literal(0.5f))),
+        ),
+    )
+    s.addLayer(
+        SymbolLayer("nod-wake-label", "ride-wakes").withProperties(
+            PropertyFactory.textField(Expression.get("label")), PropertyFactory.textSize(12f),
+            PropertyFactory.textColor(blue), PropertyFactory.textHaloColor(android.graphics.Color.WHITE), PropertyFactory.textHaloWidth(1.5f),
+            PropertyFactory.textAnchor(Property.TEXT_ANCHOR_LEFT), PropertyFactory.textOffset(arrayOf(0.9f, 0f)),
+        ).withFilter(current),
+    )
     // Other stops of this trip: small white discs. Your stop: the red pin.
     s.addLayer(
         CircleLayer("nod-pins-other", "ride-pins").withProperties(

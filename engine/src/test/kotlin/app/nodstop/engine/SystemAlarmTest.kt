@@ -43,7 +43,7 @@ class SystemAlarmTest {
         val firstArrivalMs = TestRoute.ms(T0, sim.timeWhen(first - 1))
 
         fun legs(radius: Double? = null) = listOf(
-            Leg("Smales Farm", route.point(1), wakeRadiusM = radius),
+            Leg("Smales Farm", route.point(1), wake = Trips.within(radius)),
             Leg("Symonds St", route.point(3)),
         )
     }
@@ -65,7 +65,7 @@ class SystemAlarmTest {
         )
         for ((name, plan) in plans) for (radius in listOf(null, 400.0)) for (seed in 1..40) {
             val r = ride(m, seed, plan, radius)
-            val what = "$name, circle $radius, seed $seed: rings ${r.rings.map { (m.firstArrivalMs - it) / 1000.0 }} ${r.ringReasons}"
+            val what = "$name, distance $radius, seed $seed: rings ${r.rings.map { (m.firstArrivalMs - it) / 1000.0 }} ${r.ringReasons}"
             val firstRing = r.rings.firstOrNull()
             assertTrue(firstRing != null && m.firstArrivalMs - firstRing >= 25_000, "first stop: $what")
             assertEquals(2, r.rings.size, what)
@@ -76,12 +76,12 @@ class SystemAlarmTest {
 
     @Test
     fun `a due alarm stays where it is until it rings`() {
-        // On the bus 600 m out, you draw a 900 m circle around yourself: due now. The fixes before Android fires it
+        // On the bus 600 m out, you set the stop to 900 m: due now. The fixes before Android fires it
         // (5 s later) must not move it: each would push it another 5 s out.
         val m = Morning()
         val at = TestRoute.ms(T0, m.sim.timeWhen(m.first - 600))
-        val circle = Input.UpdateLegs(at, m.legs(radius = 900.0))
-        val inputs = (FixPlan(untilS = m.sim.arrivalS + 180).inputs(m.sim, T0, m.legs(), Random(7)) + circle).sortedBy { it.tMs }
+        val nearer = Input.UpdateLegs(at, m.legs(radius = 900.0))
+        val inputs = (FixPlan(untilS = m.sim.arrivalS + 180).inputs(m.sim, T0, m.legs(), Random(7)) + nearer).sortedBy { it.tMs }
         val r = Harness(cfg).run(inputs, ackAfterMs = 10_000)
         val fixesWhileDue = r.steps.filter { it.input is Input.FixIn && it.input.tMs > at && it.input.tMs < at + SystemAlarm.MIN_FUTURE_MS }
         assertTrue(fixesWhileDue.isNotEmpty(), "fixes arrive before Android fires it")

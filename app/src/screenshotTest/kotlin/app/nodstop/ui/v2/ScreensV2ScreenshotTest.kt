@@ -14,6 +14,7 @@ import app.nodstop.brief.PanelLines
 import app.nodstop.brief.SampleChats
 import app.nodstop.notify.PanelText
 import com.github.takahirom.roborazzi.captureRoboImage
+import app.nodstop.engine.Wake
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -106,10 +107,10 @@ class ScreensV2ScreenshotTest {
         }
     }
 
-    /** PLAN Run 11, B4: your stop's circle tapped on the map: its sizes. */
-    @Test fun riding_circle() = shot("riding-circle") {
+    /** PLAN Run 11, B4; Run 14: a stop tapped on the map: when it wakes you. */
+    @Test fun riding_wake() = shot("riding-wake") {
         withTabs(true) {
-            NowRiding(riding, {}, {}, {}, flatMap, overlay = { CircleSheet(CircleSheetUi("Harbour St", 250.0, 250.0), {}, {}) })
+            NowRiding(riding, {}, {}, {}, flatMap, overlay = { WakeSheet(WakeSheetUi("Harbour St", Wake.Distance(400.0)), {}, {}) })
         }
     }
 
@@ -175,7 +176,7 @@ class ScreensV2ScreenshotTest {
     }
 
     @Test fun stop() = shot("stop") {
-        StopPicker(StopPickerUi("Hill Ave · wake me within", choice = 2, radiusM = 250.0), StopPickerActions(), flatMap)
+        StopPicker(StopPickerUi("Hill Ave · wake me 2 min before", wake = Wake.Time(120.0)), StopPickerActions(), flatMap)
     }
 
     // ---- Run 9, M6: Setup, Settings ----

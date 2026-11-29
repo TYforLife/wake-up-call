@@ -54,11 +54,14 @@ the phone speaker as a default ring.
 
 On every good GPS fix (time `ft`) for the leg you might sleep on, the engine schedules the earlier of:
 
-- **wakeAt**: `ft + d / v_est − LEAD`, with `LEAD` = 45 s (owner's target: 30–60 s before the stop).
-  - `d`: distance left **along the learned route** (× 0.95) when the fix matches a past ride, else the
-    straight line, to **your pin**.
+- **wakeAt**: `ft + d / v_est − lead`, with the stop's lead: its **time** wake (default 45 s, the owner's 30–60 s), or
+  30 s for a stop woken at a **distance** (§2.6).
+  - `d`: distance left **along the road** (× 0.95): the least of a matching past ride's and the bus's road (§2.7), else
+    the straight line, to **your pin**; never under the straight line.
   - `v_est = max(V_FLOOR, avg15, v_route)`:
     - `avg15`: current speed, path length ÷ time over the last 15 s.
+    - On the bus's road with today's pace against its timetable known (§2.7), the timetable's speed from here
+      (`d ÷ (time left × pace × 0.85)`) takes the whole-ride speed's place below; the recent peak stays.
     - `v_route` on a learned route: `d ÷ the fastest time any past ride took from here`. That's how fast a
       bus really covers the rest: it knows the last stretch is slow city streets, and that a bus held at
       a light near the stop can pull away fast. On a first ride, the larger of the fastest 15-s average of
@@ -92,12 +95,12 @@ no sooner than 5 s after it is set (`AlarmManagerService` `MIN_FUTURITY`), and e
 "ring now" rings 5 s later, and an alarm set again on every fix while it is due never rings: that was the missed
 first stop (a short hop with good GPS: due, then pushed 5 s out every 2 s until you'd long got off). So:
 - **A due ring stays where it is** until it rings, or you act (I'm awake, I'm off this bus, Stop). Due rings are the
-  stop's own timing, your circle, "you passed your stop" and urgent messages. Only alarms that ring because fixes
+  stop's own timing, its distance (§2.6), "you passed your stop" and urgent messages. Only alarms that ring because fixes
   stopped (GPS lost, No GPS, the next leg's safety alarm) can still be pushed later by a fix: that fix is the news they
   were waiting for (`Engine.hold`).
 - **An alarm due within 5 s stays** when the new one is due within them too: set again, it would ring 5 s from now,
-  later than either (rule 4: err early). A circle rings from the first fix inside it, so up to a fix and 5 s after the
-  bus enters it.
+  later than either (rule 4: err early). A distance rings from the first fix that close, so up to a fix and 5 s after the
+  bus gets there.
 - **The shell sets exactly what the engine asks**, except that it never replaces a pending alarm with a sooner time
   Android would fire later (`SystemAlarm.update`): inside its last 5 s, a sooner time set again would ring later.
 - The engine tests ring the alarm this way too (`Harness`), so every scenario and property test checks it. With the
@@ -113,9 +116,9 @@ first stop (a short hop with good GPS: due, then pushed 5 s out every 2 s until 
 | AWAKE | You held "I'm awake" for this stop | the **next** alarm-on leg's failsafe; plus "rode past" watch |
 | (leg done) | You got off: within 300 m of the stop, under 8 km/h, for 45 s in a row | next leg starts WAITING |
 
-- **Quick get-off** (after "I'm awake"): in this stop's circle (150 m without one, 500 m at most) at
+- **Quick get-off** (after "I'm awake"): within 150 m of the stop at
   walking pace for 10 s, the leg ends at once instead of after 45 s. Then the old stop is watched for 2 min:
-  if you were really still on the bus (a red light in the circle) and it rides on past, it rings
+  if you were really still on the bus (a red light near the stop) and it rides on past, it rings
   "You passed your stop"; acking that keeps you on the current leg.
 - **Getting off ends the leg**, not an ack and not a timer. That 45 s is you standing at the transfer
   or walking away; a bus dwell is shorter. The spot where that slow spell began is where you got off.
@@ -131,8 +134,8 @@ first stop (a short hop with good GPS: due, then pushed 5 s out every 2 s until 
 - **Alarm-off legs** (you're awake) are tracked the same way; they arm the next alarm-on leg's failsafe.
   If the bus carries on past an alarm-off leg's stop with you on it, you're on the next leg (still RIDING).
 - **Start anywhere.** Tapping Start lets the engine pick the leg from the first fix (`LegPicker`): a
-  learned route you're on; else at a stop (within 300 m) → the leg after it; else on a leg's own bus line
-  (`Leg.line`: Plan a trip's bus, its way from where you get on, filled at Start when the timetable is loaded;
+  learned route you're on; else at a stop (within 300 m) → the leg after it; else on a leg's own bus road
+  (`Leg.course`, §2.7: Plan a trip's bus, its road from where you get on, once the timetable is loaded;
   within 150 m) → that leg, unless the rest of that line still passes an earlier leg's stop (BACKLOG F9); else beside the line between
   two consecutive stops → the leg ending at the second; else the first leg (an extra leg only rings
   early). So starting late, already on the second bus, or forgetting leg 1 all work. Boarding needs only
@@ -173,7 +176,7 @@ point nearest your pin, each with the distance and time left on that ride). A tr
 or a leg that ends 300 m short (a long red light after "I'm awake"), teaches nothing. Where you got
 off, acked or stopped the trip is never learned or suggested: you often end the trip as soon as you're
 awake, so it says nothing about where the stop is (PLAN U4; the old "suggested stop" is gone). The app
-stores the newest 5 tracks per pin (`learned.json`, on the phone only), with your timing ratings.
+stores the newest 5 tracks per pin (`learned.json`, on the phone only).
 
 On later rides each fix is matched onto the tracks (nearest segment within 60 m). The distance left is
 the smallest over the matching tracks, × 0.95, so GPS noise or a cut corner never makes it too long.
@@ -183,67 +186,113 @@ the straight line. Changing a stop's coordinates starts learning afresh; "Forget
 ### 2.4 ETA (display)
 
 Buses don't go at one speed (motorway, then residential streets), so a speed × distance ETA is far off.
-On a learned route the ETA is **past rides' typical (median) time left from this exact point × today's
-pace**, where pace = the time you took over the last ~4 min ÷ the time past rides took over the same
-stretch (needs ≥ 45 s of it; clamped 0.5–2.5×). On a first ride it's the distance at the whole-ride
-speed (§2, falling back to the average over the last minute); none while waiting or stopped (`Eta`). Shown on the Trip screen (with its source)
-and the trip notification. This is display only here; §2's alarm uses its own early-biased estimate.
+Owner, 2026-11-29: "the estimated arrival time… use the timetable first, then calibrate using past rides as time goes
+on." In order (`Eta.base`, `Eta.display`):
+1. On the bus's road (§2.7), the **base**: AT's live predicted arrival for your bus while it's fresh (§2.8); else **the
+   timetable's time from here to your stop × today's pace against the timetable**, where pace = the time you took over
+   the last ~4 min ÷ the timetable's for the same stretch (needs ≥ 45 s of it; clamped 0.5–2.5×), from boarding on (the
+   wait at the stop says nothing about the bus). As timetabled until the pace is known.
+2. **Calibrated by past rides**: past rides' typical (median) time left from this exact point × today's pace against
+   them counts n / (n + 2) of the way from the base, for n past rides matched here (`Eta.pastWeight`): a third after one
+   ride, 5/7 after five (the tracks kept). So it starts as the timetable says and becomes what your bus really does.
+3. Off the road (no bus known): past rides' time × pace; else the distance at the whole-ride speed (§2, falling back to
+   the average over the last minute).
 
-### 2.5 Smarter waking (learned time, per-stop lead)
+None while waiting or stopped. Shown on the Trip screen and the trip notification ("6 min", "stop ~7:46"). This is
+display only; §2's alarm uses its own early-biased estimate. (Run 14 replaced `Departures.remainingS`, which placed you
+on the straight lines between stops in the app, with this one estimate in the engine.)
+
+### 2.5 Smarter waking (learned time)
 
 - On a learned route, `v_route` uses the **learned time left**: the fastest past ride from this point, or
   past rides' typical time × today's pace × 0.85 if that's sooner (`Eta.learnedTimeLeft`). Taking the
-  sooner can only ring earlier, so the invariant is untouched.
-- **Per-stop lead**, tuned by your ring-timing ratings: "too early" → 10 s less lead (rings later),
-  "too late" → 15 s more (rings earlier), kept within 30–90 s, default 45 s (`Learned.leadS`,
-  `Eta.adjustLead`). The failsafe never uses less than the default 45 s.
-- At the shortest lead (30 s) the guarantee is relative to that lead: never less than 30 − 20 = 10 s
-  before the stop (the property test runs 500 trips at lead 30 to prove it). That's the cost of telling
-  it "too early" repeatedly; a "too late" moves it back by 15 s.
+  sooner can only ring earlier, so the invariant is untouched. The speed floor is halved there.
+- The timetable does **not** halve the floor (§2.7): it can be wrong for today, and `InvariantPropertyTest` on the road
+  with a wrong timetable breaks with it halved. So a first ride whose city end is under 25 km/h (the 866) still rings
+  about a minute early until it's learned.
+- (Before Run 14 the ring-timing ratings tuned each stop's lead within 30–90 s, `Learned.leadS`. The time is now yours to
+  set (§2.6); a rating only goes in the trip log.)
 
-### 2.6 Wake zones
+### 2.6 When a stop wakes you: a time or a distance
 
-Each alarm-on stop has a wake zone, drawn on the map as a circle: where it will ring.
-- **Automatic** (dashed): how far out, in a straight line, the bus usually is when the stop's lead is
-  left on past rides (median); before any ride, lead × 25 km/h (about 310 m at 45 s). Display only: the
-  alarm itself follows §2's timing.
-- **Yours** (solid), set right on the map (PLAN Run 11, B4):
-  - Tap inside your stop's circle for its sizes: Auto, 150, 250, 400 m, or the slider (50 m–2 km on a
-    square-root scale, so most of it is under 1 km; `ZoneScale`).
-  - Or touch its edge and drag in or out (no handle: a touch within a finger's width of the edge grabs it,
-    `EdgeDrag`): the circle follows your finger, and the size is rounded like the
-    slider's (`CircleDrag`).
-  - It's stored on that stop of that route (`LegDraft.wakeRadiusM`), from the riding map or Set a stop: per stop
-    and per route ("the ring is per station and per trip", owner 2026-11-24). Another route's circle at the same stop
-    is that route's.
-- **A saved circle applies to a running trip at once.** `Route.circlesFor` takes the trip's own route's circles, and
-  `Input.UpdateLegs` changes only circles, only for legs whose stop is unchanged. A circle you're already inside
-  rings now. A simulated trip's stops can be set too, for that trip only.
-- **Your circle decides where it rings** (owner, 2026-11-24: "the alarm woke me outside the ring"):
-  - It rings when the bus enters it. "On the bus" means boarding detected **or bus speed right now** (≥ 15 km/h over
-    the last 15 s), so a trip started on a crawling bus, where boarding was never detected, still rings on entry
-    (PLAN R3).
-  - The stop's own timing then uses the **30 s minimum lead** (`Config.minLeadS`, `Engine.wakeLead`) instead of 45 s.
-    It only rings first for a circle so small that the bus is less than 30 s from the stop at its edge: about
-    250 m at 30 km/h, 375 m at 45 km/h. The circle sheet says so.
-  - Before, a circle only ever added an earlier ring, so the stop's 45 s timing (about 500–600 m out at 40–50 km/h)
-    rang before every circle of the sizes offered (150–400 m).
-  - It rings from a **fix inside the circle**, never from an estimate of when the bus will get there.
-    - Owner, 2026-11-24, with a screenshot: it rang about 4 km out, far outside a 2 km circle. A past ride with bad
-      timing had made the estimate's speed impossible.
-    - Only the dead-man's switch aims at the edge, at V_MAX: `ft + max(DEADMAN_MIN, (straight − r) / V_MAX)`. While
-      fixes come it's pushed on; a GPS gap from 60 s before the edge still rings before it.
-  - **v_est is never above V_MAX** (all stops). §2's precondition already assumes the bus never exceeds V_MAX, so the
-    invariant holds (`InvariantPropertyTest`). Tested with a past ride whose times are a tenth of the real ones:
-    - with a circle, it rings at the edge and not before (100 random trips);
-    - without one, within 2 minutes of the stop, not 8.
-  - Waiting at a stop inside the zone doesn't ring until you're on the bus.
-- **Property-tested.** The 30 s minimum's invariant holds (`InvariantPropertyTest` at a 30 s lead).
-  - With a circle, the first ring is never later than the same trip with no circle at a 30 s lead (300 random
-    trips).
-  - With steady GPS it comes at the edge: from 4 s before to 3 s after entering, for circles reached at least 60 s
-    out.
-  - Shrinking or editing a circle mid-trip never rings later than that minimum (200 and 500 random trips).
+Owner, 2026-11-28: "allow 2 things: alarm me x minutes before the stop, or x m before my next stop. Just those two (no
+more circle)." Each stop has one `Wake` (`Leg.wake`, `LegDraft.wake`), per stop and per route ("the ring is per
+station and per trip", owner 2026-11-24):
+- **Time** (`Wake.Time`): ring this long before the bus reaches the stop, by §2's early estimate. 45 s by default
+  (unset stops), 1, 2, 3 or 5 min to pick, or the slider (30 s–10 min). Never under 30 s (`Config.minLeadS`).
+- **Distance** (`Wake.Distance`): ring when the bus is this far from the stop **along its road**: 200, 400, 800 m or
+  1.5 km, or the slider (100 m–3 km).
+  - It rings from a **fix** that close (the road distance left, × 0.95), never from an estimate of when the bus will
+    get there (owner, 2026-11-24: "don't wake me up early"; an estimate once rang ~4 km out).
+  - Off the road, or with no road known, the distance is the straight line, which is shorter: it rings sooner.
+  - "On the bus" means boarding detected **or bus speed right now** (≥ 15 km/h over the last 15 s), so a trip started
+    on a crawling bus still rings (PLAN R3). Waiting at a stop that's already that close doesn't ring before the bus.
+  - The stop's timing still applies at the **30 s minimum lead**: it rings first only for a distance so short the bus
+    is under 30 s from the stop there (about 250 m at 30 km/h).
+  - The dead-man's switch aims at the point: `ft + max(DEADMAN_MIN, (straight − x) / V_MAX)`, pushed on while fixes
+    come; a GPS gap from 60 s out still rings before the bus gets there.
+- **v_est is never above V_MAX** (all stops), so a past ride with impossible timing can't make an estimate ring early.
+- **Set where you set the stop, or on the trip map.** Set a stop's sheet and a stop tapped on the riding map both open
+  one chooser (`WakePicker`, words from `WakeChoice`): Time | Distance, its choices, Other for the slider. A change
+  applies to a running trip at once (`Route.wakesFor`, `Input.UpdateLegs`: only the wake and the road, only for legs
+  whose stop is unchanged; a distance you're already inside rings now).
+- **On the map** a distance wake is a blue-ringed disc on the bus's road where it rings, with its distance
+  (`MapModel.wakeMarks`); a time isn't a place, and without the road a distance is a circle, so neither is drawn.
+- A route saved before Run 14 had a circle (`wakeRadiusM`): it's dropped on load, and the stop wakes you at the default.
+- **Property-tested** (`DistanceWakeTest`, `DistanceWakeEdgeTest`, `UpdateLegsTest`): §2's invariant at the 30 s lead
+  (`InvariantPropertyTest`); with a distance, the first ring never later than the same trip at a 30 s lead (300 random
+  trips) and, with steady GPS, from 4 s before to 3 s after the bus gets that close; a past ride with timings a tenth of
+  the real ones rings there and not before (100 trips); wake edits mid-trip never later than the 30 s minimum (200 and
+  500 trips); on a winding road a distance is measured along it (`CourseRideTest`).
+
+### 2.7 The bus's road (`Course`)
+
+Run 14 (owner: "accurate bus route… accurate estimation of remaining time"). When Plan a trip knows a stop's bus
+(`LegDraft.bus`, `boardCoords`), the trip gets that bus's **road**: `Departures.course` builds a `Course` from the bundled
+timetable, the feed's shape from where you get on to your stop (`shapes.tsv`; the line of its stops where the feed has
+none), every stop it calls at with its distance along the road (its *chainage*) and its time by the run that leaves
+nearest when you'll be there (`profiles.tsv`; untimed when none is within 2 h). The first bus is timed from now, each
+later one after the one before arrives plus the walk to it (§5 Plan a trip). `TripService` adds it at Start, or as soon as
+the timetable has loaded (`Input.UpdateLegs`); Start never waits for it.
+
+- **Placing a fix** (`Course.locate`): the nearest point of the road within 60 m. Forward only: from 40 m behind the last
+  place to as far as the bus could have gone at V_MAX since then (+150 m), and never back, so GPS jitter or a road that
+  passes itself can't send you backwards. Of two equally near points, the further along (rings earlier). Further than
+  60 m: off the road, and the straight line is used.
+- It gives the **road distance left** (§2's `d`), the **timetable's time left** and today's pace against it (§2.4), the
+  **stops left** ("On the 866 · 4 stops to", `Status.stopsLeft`, a stop under 15 m ahead counts as reached) and how far
+  along you are (`Status.alongM`). It places a trip started mid-ride on that bus (`LegPicker` 2b, BACKLOG F9).
+- **AT's live feed** (checked 2026-11-28): one stop time update per trip, the last stop it reported with its delay, so a
+  future stop's live time is the timetable plus that delay. On the bus your own GPS on the road is the better delay;
+  live data is for waiting (BACKLOG F13, F19), and may only make an alarm earlier (rule 6).
+- **Proved** (`InvariantPropertyTest`, 1,000 trips): §2's invariant on the road with a timetable from a third to three
+  times the real time, different on every stretch. `CourseTest`: locating on a straight road, a hairpin, noise, off it.
+  `CourseRideTest`: the 866's time shown within 25% from two minutes in on a usual day, its first ring no earlier than
+  without the road.
+
+### 2.8 AT's live data (BACKLOG F13)
+
+Owner, 2026-11-29: "integrate AT API as effectively as possible." With your own AT key (Settings → Live buses; on the
+phone only, sent only to AT), `TripService` asks AT every 30 s (`AtLive`), only for a leg whose bus Plan a trip knows:
+- **What AT has** (checked 2026-11-29 on `api.at.govt.nz/realtime/legacy`): GTFS Realtime trip updates and vehicle
+  positions. The JSON form keeps one stop per trip; the **protocol buffers** form has AT's prediction, with an
+  uncertainty, for every stop still to come (468 of 497 multi-stop trips that evening had predictions that change along
+  the trip). Both take `?tripid=a,b,…`, so the phone asks for a few trips (about 3 KB) instead of the whole feed (800 KB).
+  `GtfsRt` reads the wire format itself: no protobuf library. The legacy departures board (`/v2/public-restricted/
+  departures`) needs a subscription the free key doesn't have.
+- **AT trip ids**: every AT trip id has its first departure in seconds as one of its dash-separated parts, so the index
+  keeps them as templates (`tripids.tsv`, `Timetable.tripId`): `Departures.runs` lists a stop's runs with their ids.
+- **Waiting:** AT's departure times of the next runs from your stop: "NX2 due 8:09, then 8:12 · live" (a late bus
+  isn't "missed", `PlanText.liveWaitLine`). Display only: waiting, live data never rings (you may not take that bus).
+- **On the bus:** the vehicles of the runs that left your stop in the last 2 h are asked for; the one AT saw within
+  200 m of you in the last 90 s is your bus (`LiveMatch.yourTrip`). Its predicted arrival at your stop
+  (`LiveMatch.arrivalS`: AT's own time; where it lists none, the timetable plus the delay before it; never before a stop
+  listed ahead of it, since AT's times aren't always in order) goes to the engine as `Input.Live`.
+- **The engine** (`Engine.onLive`): fresh for 2 min. It's the base of the time shown (§2.4; the sheet says "· live").
+  It can only bring the alarm earlier (rule 6): its time left less the stop's lead, never sooner than the bus could get
+  there at V_MAX (`LiveTest`: 400 random trips with predictions wrong both ways; a ring is never later than without).
+- Only the trip ids of runs that could be yours are sent, with your key; never where you are. A dead or slow AT changes
+  nothing: the timetable, past rides and GPS carry on.
 
 ### Why the approximations err early
 
@@ -272,7 +321,8 @@ trips break the bound without the failsafe, or without `V_FLOOR`.
 
 | Name | Default | Notes |
 |---|---|---|
-| `LEAD` | 45 s | Ring this long before the estimated arrival (target 30–60 s). |
+| `LEAD` | 45 s | The failsafe's lead, and an unset stop's time wake (target 30–60 s). A stop's own time wake replaces it for its timing (§2.6). |
+| `minLeadS` | 30 s | The shortest timing lead: a time wake is never under it; a distance wake's backstop. |
 | `V_FLOOR` | 25 km/h | Stops ETA blowing up when stopped; ≈ "ring by 310 m". Halved on a learned route. |
 | `V_MAX` | 90 km/h | Worst-case bus speed, used by the failsafe. Ferries too (Auckland's fastest ≈ 65 km/h). |
 | `V_MAX_TRAIN` | 120 km/h | Worst-case train speed (Auckland's trains run up to 110 km/h), on a train leg (F29). |
@@ -286,11 +336,13 @@ trips break the bound without the failsafe, or without `V_FLOOR`.
 | `OVERSHOOT_NEAR` / `GROW` | 300 m / 300 m | At bus speed (≥ 15 km/h). |
 | Nudge | 60 m, or stopped within 200 m | Once per leg. |
 | `ACK_COUNTS_WITHIN` | 180 s | Earlier acks keep tracking the stop. |
-| Quick get-off | circle or 150 m (≤ 500 m), < 8 km/h, 10 s | After "I'm awake"; then the old stop is watched 120 s. |
+| Quick get-off | 150 m, < 8 km/h, 10 s | After "I'm awake"; then the old stop is watched 120 s. |
 | `REARM` | 120 s | After an ack, stale fixes can't ring sooner. |
 | `RERING` | 60 s | While ringing, the alarm stays scheduled this far ahead (§2). |
 | Learning | 60 m match, × 0.95, 25 m trail, 5 tracks, ride counts if it passed within 60 m of the pin | §2.3 |
 | `TRIP_TAU` | 60 s | Whole-ride speed weighting (first rides, §2). |
+| `courseNearM` / `courseSlackM` | 60 m / 150 m | On the bus's road within 60 m; a fix may land up to V_MAX × the time since the last one + 150 m ahead (§2.7). |
+| Wake choices | 45 s, 1, 2, 3, 5 min (slider 30 s–10 min); 200, 400, 800 m, 1.5 km (slider 100 m–3 km) | `WakeChoice` (§2.6). |
 
 ---
 
@@ -301,14 +353,15 @@ No clocks, no randomness, no I/O. Time arrives in inputs.
 
 ### Types (see `Model.kt`)
 
-- `Leg(name, dest, alarmEnabled, learned: Learned?)`: no times. `Learned(stop, tracks, rides)`;
-  `Track(points: [TrackPoint(lat, lng, toEndM, toEndS)])`.
-- `Input`: `Start(tMs, legs, awakeOnFirst, lastKnown: Fix?)`, `FixIn`, `Tick`, `Rang`, `Ack`, `SkipLeg`, `Stop`.
+- `Leg(name, dest, alarmEnabled, learned: Learned?, wake: Wake, mode, course: Course?)`: no times typed.
+  `Wake.Time(leadS)` | `Wake.Distance(metres)` (§2.6). `Course(points, stops: [CourseStop(atM, scheduleS?)])` (§2.7).
+  `Learned(stop, tracks, rides)`; `Track(points: [TrackPoint(lat, lng, toEndM, toEndS)])`.
+- `Input`: `Start(tMs, legs, awakeOnFirst, lastKnown: Fix?)`, `FixIn`, `Tick`, `Rang`, `Ack`, `SkipLeg`, `Stop`, `Urgent`, `UpdateLegs`, `Live(leg, arrivalMs, observedMs)` (§2.8).
 - `Phase`: IDLE, WAITING, RIDING, RINGING, AWAKE, DONE. `AlarmReason`: WAKE, FAILSAFE, NO_GPS,
   OVERSHOOT, NEXT_LEG (shown on the alarm screen).
 - `Output(alarmAtMs, overshoot, arrived, boarded, learned: LearnedUpdate?, status, events)`.
-  `status` has the phase, the distance (along the route or straight), a realistic ETA for display
-  (past rides' typical time, or current speed), the alarm time and reason, and learned-ride count.
+  `status` has the phase, the distance (along the road or straight), a realistic ETA for display (§2.4), the alarm
+  time and reason, the stop's wake, the stops left and how far along the bus's road, and learned-ride count.
 
 `RingPlan` (the ring ladder, §5) and `CoordParser` (pasted coordinates) also live in the engine.
 
@@ -332,7 +385,7 @@ Kinds: `start` (with `legs` including what's learned, optional `awake` and last-
 `fix`, `tick`, `rang`, `ack`, `skip`, `stop`, `out` (`alarmAt, ar` (reason), `overshoot, arrived, boarded,
 d, eta, v, leg, ph`), plus app annotations ignored by replay: `rate`, `note`, `wys` (While You Slept
 counts at each ring, §10), `ringd` (how a ring reached you, §5), `gps` (GPS gaps over 10 s and the
-longest, at each ring and at the trip's end) and `zone` (the first time you're inside a leg's circle: was
+longest, at each ring and at the trip's end) and `zone` (the first time you're within a leg's wake distance: was
 boarding detected, and when the alarm was set) and `scr` (`msg` `on` or `off`: the screen at the trip's start
 and whenever it changes, real trips only, for sleep on the bus, BACKLOG F30). `wys`, `ringd`, `gps`, `zone` and
 `scr` are kept in location-hidden exports like `rate`, since they have no positions or text.
@@ -342,7 +395,7 @@ and whenever it changes, real trips only, for sleep on the bus, BACKLOG F30). `w
 nothing for the gap before it, so the count errs short. Now shows "You slept 14 h on the bus this month" / "3 h 20 min
 this week · last ride 25 min" (`SleepText`), from the logs on the phone: each log is read once and its count kept
 with its length. Counts only, no positions; nothing leaves the phone. Input kinds also include
-`urgent` (§10) and `legs` (a wake circle changed mid-trip, §2.6).
+`urgent` (§10), `legs` (a stop's wake changed, or its bus's road worked out, mid-trip, §2.6, §2.7) and `live` (AT's predicted arrival, `at`, as AT saw it at `ft`, for `leg`, §2.8).
 
 Replaying the inputs of a recorded trace must reproduce the recorded `out` lines exactly.
 
@@ -483,7 +536,7 @@ The words come from pure, tested functions in `ui/v2/Texts.kt`, so the notificat
 - **Trip progress** (silent, tinted with the accent; `TripNoteText`, mockup `lock`): "Harbour St in 6 min",
   "Alarm about 7:45", an accent progress bar, and two buttons (`TripNoteText.actions`, PLAN Run 10 A3):
   - **I'm off this bus**, or **Skip this bus** while waiting for the next one. It ends the leg, or the trip on the
-    last bus. It needs no unlock once this stop has rung or you're inside its circle (300 m without one); before
+    last bus. It needs no unlock once this stop has rung or you're near it (300 m, or its wake distance if further); before
     that it asks you to unlock, so a pocket can't skip your alarm.
   - **Stop trip**, which always needs the phone unlocked. Waiting: "Harbour St · waiting for the bus" / "Alarm set until you're on it";
   GPS lost: "Harbour St · GPS lost" / "Alarm at 7:44 at the latest". A quiet trip adds "Quiet trip: 6 held". On
@@ -587,7 +640,7 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     this time, ±2 h, on this kind of day; else the last started; else the first).
   - One Start.
   - A red row ("1 thing to set up") when a required check is off.
-  - Rows for an interrupted trip, with its alarm time and Stop, and for timing ratings not yet given (one tap per
+  - Rows for an interrupted trip, with its alarm time and Stop, and for timing ratings not yet given (kept in the trip log as evidence; they don't change the alarm; one tap per
     leg).
   - Starting the first trip offers to quiet other notifications.
   - **Last trip** (PLAN Run 10, A0, `TripVerdict`): one line per stop that had an alarm, read from the trip log,
@@ -602,21 +655,20 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     - The base is OpenFreeMap `liberty` in Google's colours: grey-beige land, white streets, yellow-orange main
       roads, green parks, blue water, place, POI and transit labels, and bus stops as small blue discs, then
       their names. At night it uses Google's navy night map.
-    - It shows only this trip's stops: your stop as Google's red pin with its circle shaded blue, the others as
-      small white discs, the learned route in route blue, and you as the blue dot with a heading beam.
-    - The stops still to come have their circles too, fainter (`MapModel.tripZones`). Stops behind you have none.
+    - It shows only this trip's stops: your stop as Google's red pin, the others as small white discs, and you as the
+      blue dot with a heading beam. No circles (Run 14).
+    - Where a stop woken at a distance rings: a blue-ringed disc on its bus's road with the distance ("400 m"), fainter
+      for stops still to come (`MapModel.wakeMarks`, §2.6).
+    - The walks Plan a trip found, dotted grey along the footpaths, as on its ride map (`MapModel.walks`,
+      `MapStyle.addWalks`; lighter where estimated).
     - A scale bar, top left (owner, 2026-11-24: "fixed length, change units"). It's always 72 dp long, and its label says
       how far that is: "140 m", "1.4 km" (`Scale`).
-    - Every circle of the trip can be changed, not only the one it's watching, but not by accident (owner,
-      2026-11-24: "don't make the circles too easy to edit"):
-      - first tap the stop itself: within a finger's width of its pin or dot (`CircleDrag.pickStop`);
-      - its circle turns bold and dashed, and its sizes open;
-      - only then can that circle's edge be dragged.
-
-      Touching anywhere else moves the map. The size is saved to that stop of that route and applies to the trip at
-      once. Done in the sizes ends editing.
+    - When any stop of the trip still to come wakes you can be changed, but not by accident (owner, 2026-11-24): tap
+      the stop itself, within a finger's width of its pin or dot (`MapModel.pickStop`, `tripStops`), and its Wake me
+      sheet opens (`WakeSheet`). Touching anywhere else moves the map. It's saved to that stop of that route and
+      applies to the trip at once. Done ends it.
     - Every leg's way (owner, 2026-11-24): the one you're on in route blue, the others grey (`MapModel.legPaths`):
-      - the bus's **road**, when Plan a trip knows the bus (`Departures.path`). That's the feed's `shapes.txt`:
+      - the bus's **road** the trip rides on (`Leg.course`, §2.7), when Plan a trip knows the bus. That's the feed's `shapes.txt`:
         `tools/gtfs_index.py` keeps each pattern's most common shape, simplified to 8 m, as an encoded polyline with
         the point at each stop (`shapes.tsv`, `Timetable.road`). Without a shape it goes stop to stop;
       - for a route that doesn't know its bus (set by hand, or made before routes kept it), the road of the bus that
@@ -627,7 +679,6 @@ screen of a first run opens with the icon and the name instead of Back, and one 
       Learned rides aren't drawn separately on a trip.
     - It has recentre, rotation and the compass, and opens framing you and your stop (`MapModel.frame`; the owner
       likes this). After you change buses it frames you and the next stop again, even if you'd moved the map.
-    - Tap your stop's circle for its sizes, or touch its edge and drag (§2.6).
   - The sheet has three heights (owner, 2026-11-24). Drag it up or down; touching the map folds it:
     - folded: one line, for the map;
     - the sheet below;
@@ -635,26 +686,24 @@ screen of a first run opens with the icon and the name instead of Back, and one 
       - done;
       - the one you're heading for, with "~7:46" and its bus;
       - the ones after it, with the timetable's arrival and departure when Plan a trip knows their bus
-        (`Departures.ride`, after a 2-minute change).
-  - **The time left on the bus** (owner, 2026-11-24: "the ETAs are very off… I know my bus times") is worked out
-    from the timetable when Plan a trip knows the bus and where you got on (`Departures.remainingS`, in
-    `TripService.busEta`):
-    - you're placed on the line of its stops (within 400 m);
-    - the run due at that point about now (within 30 min) gives the time left from there to your stop.
-
-    Your real position holds the delay so far, and the timetable gives the rest. On a learned route, past rides come
-    first (the engine's ETA: past rides × today's pace); the timetable is for buses not learned yet. It's shown in
-    "6 min", "stop ~7:46", the journey list and the notification. The alarm keeps the engine's own, deliberately
-    earlier estimate.
+        (`Departures.ride`, after the walk to it, at least a 2-minute change), and the walk ("Walk 5 min · 83 from
+        Stop C · leaves 7:50");
+      - with a walk after the last stop, where you're going ("~8:07 Home · Walk 8 min"), which the sheet's
+        "Home about 8:07" uses, on the last bus too (BACKLOG F15).
+  - **The time left on the bus** (owner, 2026-11-24: "the ETAs are very off… I know my bus times") is the engine's
+    (§2.4): past rides × today's pace first, else the timetable from where you are on the bus's road × today's pace
+    against it (§2.7), else speed. Your real position holds the delay so far; the timetable and your pace give the
+    rest. It's shown in "6 min", "stop ~7:46", the journey list and the notification. The alarm keeps the engine's
+    own, deliberately earlier estimate.
   - **"Alarm about 7:45"** (owner, 2026-11-24: "not consistent with the time until arrival") is when the alarm aims to
-    ring: the time left shown, minus the stop's lead, or, with your own circle, when the bus reaches it
-    (`TripSheetText.aimMs`).
+    ring: the time left shown, minus the stop's time wake, or, woken at a distance, when the bus gets there at its
+    pace from here, never later than 30 s before the stop (`TripSheetText.aimMs`).
     - It's not the scheduled system alarm. While GPS is fine that's the dead-man's switch (§2), a few minutes ahead
       and pushed on with every fix.
     - With no time left known it says "Alarm set". With GPS lost it says the real "at the latest" time.
   - One sheet over the map: "Get off at", the stop, "6 min · 2.3 km", "Alarm about 7:45 · stop ~7:46", and I'm off
-    this bus. The alarm is meant to come first. With your own circle it says so: "Alarm about 7:42 at your 400 m
-    circle · stop ~7:46".
+    this bus. The alarm is meant to come first. Woken at a distance it says so: "Alarm about 7:42 at 400 m · stop
+    ~7:46". On a bus Plan a trip knows: "On the 866 · 4 stops to" (`Status.stopsLeft`, from its road).
     - Waiting: "4.1 km · waiting for the bus". For a route made by Plan a trip, each stop also knows its bus and
       where you get on (`LegDraft.bus`, display only, never the alarm), so waiting says "871 due 7:43, then 7:51"
       from the timetable (`Departures`), refreshed each minute.
@@ -731,8 +780,7 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - One primary button for the next thing it needs ("Set Hill Ave"), or Start when it's ready.
   - Rename and Delete route (confirmed) are in the ⋯ menu. **No times.**
 - **Set a stop** (`stop`):
-  - The map (the same Google look) moves under a fixed red pin, and the wake circle follows it. Touch and drag
-    the circle's edge to size it, or tap the circle for the slider. Tap the stop's name to rename it.
+  - The map (the same Google look) moves under a fixed red pin. Tap the stop's name to rename it.
   - The field at the top (PLAN Run 12) searches stops, or takes a link:
     - **Search:** a stop number ("3353") or name ("Smales Farm"), nearest first, from the bundled Auckland
       Transport index (`TransitIndex.search`). Pick one and the map goes there; the stop takes its name.
@@ -741,11 +789,11 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     - It warns outside New Zealand, or for a link that isn't a Google Maps place.
   - Tap a bus stop on the map (the blue dots): it becomes this stop, with its name.
   - Use my location; the compass once turned.
-  - The sheet: "Hill Ave · wake me within", then Auto / 150 / 250 / 400 m, with Other size for the 50 m–2 km
-    slider (`ZoneScale`), then Save stop.
+  - The sheet: "Hill Ave · wake me 2 min before", then the Wake me chooser (§2.6: Time | Distance, its choices, Other
+    for the slider), then Save stop.
   - The ⋯ menu: Rename stop, Turn alarm off, Forget learned rides, Remove this bus.
   - It opens on the stop, else the bus before it, else where you are.
-  - Saving when only the circle changed keeps the stop exactly where it was. A running trip takes the new circle
+  - Saving when only its wake changed keeps the stop exactly where it was. A running trip takes the new wake
     straight away (`TripService.onRoutesChanged`).
 - **Shared from Google Maps** (PLAN Run 12, C1): Nodstop is in the Share sheet as "Add to Nodstop".
   - A shared place: "Add to To work" (as its next stop) or "New route"; Set a stop then opens on it.

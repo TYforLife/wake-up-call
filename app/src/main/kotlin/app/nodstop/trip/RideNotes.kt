@@ -2,7 +2,7 @@ package app.nodstop.trip
 
 /**
  * What the trip log needs to explain a missed ring (PLAN R0), counts only (no positions): GPS gaps over
- * [gapMs], and the moment you entered your circle (was boarding detected?). Pure, tested on the JVM.
+ * [gapMs], and the moment you got within a stop's wake distance (was boarding detected?). Pure, tested on the JVM.
  */
 class RideNotes(private val gapMs: Long = 10_000) {
     private var lastFixMs: Long? = null
@@ -25,11 +25,12 @@ class RideNotes(private val gapMs: Long = 10_000) {
     fun gpsLine(): String = "gaps>${gapMs / 1000}s=$gaps longest=${longestGapMs / 1000}s"
 
     /**
-     * Call on each step with the leg, its circle, the straight-line distance to its stop, and whether boarding
-     * was detected. Returns the log line the first time you're inside this leg's circle, else null.
+     * Call on each step with the leg, its wake distance (null for a time wake), the distance left to its stop (along the
+     * road when known, as the engine measures it), and whether boarding was detected. Returns the log line the first
+     * time you're that close, else null.
      */
-    fun onPosition(leg: Int, zoneM: Double?, straightM: Double?, boarded: Boolean, alarmInS: Long?): String? {
-        if (zoneM == null || straightM == null || straightM > zoneM || !enteredLegs.add(leg)) return null
-        return "leg=$leg zone=${zoneM.toInt()}m boarded=$boarded alarm=${alarmInS?.let { "${it}s" } ?: "none"}"
+    fun onPosition(leg: Int, wakeM: Double?, leftM: Double?, boarded: Boolean, alarmInS: Long?): String? {
+        if (wakeM == null || leftM == null || leftM > wakeM || !enteredLegs.add(leg)) return null
+        return "leg=$leg zone=${wakeM.toInt()}m boarded=$boarded alarm=${alarmInS?.let { "${it}s" } ?: "none"}"
     }
 }

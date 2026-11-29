@@ -32,7 +32,7 @@ object ShareText {
         is MapsLink.Result.One -> {
             val name = result.place.name ?: "this stop"
             ShareUi(
-                "Add $name", "Where you get off. You can set its circle next.",
+                "Add $name", "Where you get off. You can set when it wakes you next.",
                 routes.map { r ->
                     val full = r.legs.size >= MAX_STOPS
                     ShareOption("Add to ${r.name}", if (full) "It has $MAX_STOPS stops already" else "As stop ${r.legs.size + 1}", ShareOption.Action.AddTo(r.id), !full)

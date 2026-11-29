@@ -80,11 +80,11 @@ class SleepTest {
     }
 
     @Test
-    fun `a location-hidden export moves a leg's bus line too (F9)`() {
+    fun `a location-hidden export moves a leg's bus road too (F9)`() {
         val real = LatLng(-36.8, 174.7)
-        val leg = Leg("Harbour St", real, line = listOf(real, LatLng(-36.81, 174.71)))
+        val leg = Leg("Harbour St", real, course = Trips.course(listOf(real, LatLng(-36.81, 174.71))))
         val out = Trace.anonymize(listOf(Trace.encode(TraceEvent(0, "start", legs = listOf(leg)))), 0.01, 0.02)
-        val moved = out.map(Trace::decode).first { it.k == "start" }.legs!!.single().line
+        val moved = out.map(Trace::decode).first { it.k == "start" }.legs!!.single().course!!.points
         assertEquals(listOf(LatLng(-36.79, 174.72), LatLng(-36.8, 174.73)).map { it.lat }, moved.map { Math.round(it.lat * 100) / 100.0 })
         assertTrue(moved.none { it == real }, "no real position left")
     }

@@ -5,6 +5,7 @@ import app.nodstop.data.Route
 import app.nodstop.engine.CoordParser
 import app.nodstop.engine.LatLng
 import app.nodstop.engine.Learned
+import app.nodstop.engine.Wake
 import kotlin.math.roundToInt
 
 /** A route as a row on Routes (mockup `routes`). */
@@ -56,17 +57,13 @@ object RouteText {
         return RouteRowUi(r.id, r.name, sub, p != null)
     }
 
-    fun stops(r: Route, learned: (LatLng) -> Learned?): List<StopRowUi> = r.legs.indices.map { i ->
+    fun stops(r: Route): List<StopRowUi> = r.legs.indices.map { i ->
         val leg = r.legs[i]
         val p = CoordParser.parse(leg.coords)
         when {
             p == null -> StopRowUi(i, stopTitle(r, i), "Set the stop", StopRowUi.Kind.NOT_SET)
             !leg.alarmEnabled -> StopRowUi(i, stopTitle(r, i), "No alarm", StopRowUi.Kind.NO_ALARM)
-            else -> {
-                val lead = learned(p)?.leadS?.roundToInt() ?: 45
-                val zone = leg.wakeRadiusM?.let { app.nodstop.map.ZoneScale.label(it) }
-                StopRowUi(i, stopTitle(r, i), "Alarm $lead s before" + (zone?.let { " · within $it" } ?: ""), StopRowUi.Kind.SET)
-            }
+            else -> StopRowUi(i, stopTitle(r, i), "Wakes you ${WakeChoice.before(leg.wake)}", StopRowUi.Kind.SET)
         }
     }
 
@@ -78,18 +75,82 @@ object RouteText {
     }
 }
 
-/** The stop picker's circle sizes (mockup `stop`): Auto, then presets; anything else is "More". */
-object CircleChoice {
-    val PRESETS = listOf(150.0, 250.0, 400.0)
-    val LABELS = listOf("Auto", "150 m", "250 m", "400 m")
+/**
+ * When a stop wakes you (DESIGN §2.6; owner, 2026-11-28: "x minutes before the stop, or x m before it. Just those
+ * two"): the two kinds, a few choices of each, and the slider for anything else. Pure.
+ */
+object WakeChoice {
+    val KINDS = listOf("Time", "Distance")
+    /** Seconds before the stop; the first is the default ([Wake.DEFAULT]). */
+    val TIMES = listOf(45.0, 60.0, 120.0, 180.0, 300.0)
+    /** Metres before the stop, along the bus's road. */
+    val DISTANCES = listOf(200.0, 400.0, 800.0, 1_500.0)
+    /** The slider's ends: 30 s (the shortest lead the alarm uses) to 10 min; 100 m to 3 km. */
+    const val MIN_S = 30.0
+    const val MAX_S = 600.0
+    const val MIN_M = 100.0
+    const val MAX_M = 3_000.0
 
-    /** Index into [LABELS] for a radius (null = Auto), or -1 for a custom size. */
-    fun index(radiusM: Double?): Int = when (radiusM) {
-        null -> 0
-        else -> PRESETS.indexOf(radiusM).let { if (it >= 0) it + 1 else -1 }
+    fun kind(w: Wake): Int = if (w is Wake.Distance) 1 else 0
+
+    /** The choices of a kind, as the sheet writes them: "45 s", "1 min" / "400 m", "1.5 km". */
+    fun labels(kind: Int): List<String> = if (kind == 1) DISTANCES.map(::metres) else TIMES.map(::time)
+
+    /** Which choice [w] is, or -1 when it's set with the slider. */
+    fun index(w: Wake): Int = when (w) {
+        is Wake.Time -> TIMES.indexOf(w.leadS)
+        is Wake.Distance -> DISTANCES.indexOf(w.metres)
     }
 
-    fun radius(index: Int): Double? = if (index == 0) null else PRESETS[index - 1]
+    fun pick(kind: Int, index: Int): Wake = if (kind == 1) Wake.Distance(DISTANCES[index]) else Wake.Time(TIMES[index])
+
+    /** Switching kind starts from that kind's usual choice: the default time, or 400 m. */
+    fun switchTo(kind: Int, w: Wake): Wake = when {
+        kind == kind(w) -> w
+        kind == 1 -> Wake.Distance(DISTANCES[1])
+        else -> Wake.DEFAULT
+    }
+
+    /** Slider position 0..1 for [w], on a square-root scale so most of the track is the short end people use. */
+    fun toPos(w: Wake): Float = when (w) {
+        is Wake.Time -> kotlin.math.sqrt((w.leadS.coerceIn(MIN_S, MAX_S) - MIN_S) / (MAX_S - MIN_S)).toFloat()
+        is Wake.Distance -> kotlin.math.sqrt((w.metres.coerceIn(MIN_M, MAX_M) - MIN_M) / (MAX_M - MIN_M)).toFloat()
+    }
+
+    /** The wake at slider position [pos] of [kind]: times rounded to 15 s (30 s past 3 min), distances to 50 m (100 m past 1 km). */
+    fun fromPos(kind: Int, pos: Float): Wake {
+        val p = pos.coerceIn(0f, 1f).toDouble().let { it * it }
+        return if (kind == 1) {
+            val m = MIN_M + (MAX_M - MIN_M) * p
+            Wake.Distance(if (m < 1_000) (m / 50).roundToInt() * 50.0 else (m / 100).roundToInt() * 100.0)
+        } else {
+            val s = MIN_S + (MAX_S - MIN_S) * p
+            Wake.Time(if (s < 180) (s / 15).roundToInt() * 15.0 else (s / 30).roundToInt() * 30.0)
+        }
+    }
+
+    /** "45 s", "1 min", "2.5 min". */
+    fun time(s: Double): String = when {
+        s < 60 -> "${s.roundToInt()} s"
+        s % 60 == 0.0 -> "${(s / 60).roundToInt()} min"
+        else -> java.lang.String.format(java.util.Locale.US, "%.1f", s / 60).trimEnd('0').trimEnd('.') + " min"
+    }
+
+    fun metres(m: Double): String = app.nodstop.map.Scale.distance(m)
+
+    /** "2 min before" / "400 m before". */
+    fun before(w: Wake): String = when (w) {
+        is Wake.Time -> "${time(w.leadS)} before"
+        is Wake.Distance -> "${metres(w.metres)} before"
+    }
+}
+
+/** What each kind of wake means, in one line under the chooser. Pure. */
+object WakeText {
+    fun hint(w: Wake): String = when (w) {
+        is Wake.Time -> "About this long before the bus reaches your stop. It may come a little early, never late."
+        is Wake.Distance -> "When the bus is this far from your stop along its road. Never later than 30 s before it."
+    }
 }
 
 /** The stop picker's words and defaults (mockup `stop`). Pure. */
@@ -97,8 +158,8 @@ object StopText {
     /** Where the picker opens when nothing better is known: central Auckland (a public place, not a stop). */
     val FALLBACK = LatLng(-36.8485, 174.7633)
 
-    fun eyebrow(stop: String, customM: Double?): String =
-        "$stop · wake me within" + (customM?.let { " ${app.nodstop.map.ZoneScale.label(it)}" } ?: "")
+    /** "Hill Ave · wake me 2 min before". */
+    fun eyebrow(stop: String, wake: Wake): String = "$stop · wake me ${WakeChoice.before(wake)}"
 
     /**
      * What's wrong with what's in the stop field, or null (PLAN Run 12): coordinates and Google Maps links (place,
@@ -122,7 +183,7 @@ object StopText {
 
     /**
      * What Save writes: the old text when the pin hasn't really moved (under 2 m: the map's own rounding), so
-     * changing only the circle keeps the stop exactly where it was, for what's learned and a running trip.
+     * changing only when it wakes you keeps the stop exactly where it was, for what's learned and a running trip.
      */
     fun saved(old: String, centre: LatLng): String {
         val o = CoordParser.parse(old)

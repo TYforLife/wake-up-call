@@ -3,12 +3,13 @@ package app.nodstop.ui.v2
 import app.nodstop.data.LegDraft
 import app.nodstop.data.Route
 import app.nodstop.engine.Learned
+import app.nodstop.engine.Wake
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class RouteTextTest {
-    private val work = Route("w", "To work", listOf(LegDraft("Central Station", "-36.80, 174.70"), LegDraft("Harbour St", "-36.81, 174.71", wakeRadiusM = 250.0)))
+    private val work = Route("w", "To work", listOf(LegDraft("Central Station", "-36.80, 174.70"), LegDraft("Harbour St", "-36.81, 174.71", wake = Wake.Distance(250.0))))
     private val home = Route("h", "From work", listOf(LegDraft("Central Station", "-36.80, 174.70"), LegDraft("Park Rd", "-36.82, 174.72", alarmEnabled = false), LegDraft("Hill Ave", "")))
 
     @Test
@@ -22,15 +23,16 @@ class RouteTextTest {
 
     @Test
     fun `stops on the line - alarm, no alarm, not set, and the next thing it needs`() {
-        val stops = RouteText.stops(home) { if (it.lat == -36.80) Learned(it, emptyList(), 3, leadS = 40.0) else null }
-        assertEquals(StopRowUi(0, "Central Station", "Alarm 40 s before", StopRowUi.Kind.SET), stops[0])
+        val stops = RouteText.stops(home.copy(legs = listOf(home.legs[0].copy(wake = Wake.Time(120.0))) + home.legs.drop(1)))
+        assertEquals(StopRowUi(0, "Central Station", "Wakes you 2 min before", StopRowUi.Kind.SET), stops[0])
         assertEquals(StopRowUi(1, "Park Rd", "No alarm", StopRowUi.Kind.NO_ALARM), stops[1])
         assertEquals(StopRowUi(2, "Hill Ave", "Set the stop", StopRowUi.Kind.NOT_SET), stops[2])
-        assertEquals("Alarm 45 s before · within 250 m", RouteText.stops(work) { null }[1].detail)
+        assertEquals("Wakes you 250 m before", RouteText.stops(work)[1].detail)
+        assertEquals("Wakes you 45 s before", RouteText.stops(work)[0].detail, "unset: the default")
         assertEquals("Set Hill Ave", RouteText.next(home))
         assertNull(RouteText.next(work))
         // Start from a later bus: only once the route is ready, and never the first bus.
-        assertEquals(listOf("Harbour St"), RouteDetailUi("To work", RouteText.stops(work) { null }, RouteText.next(work), true).startFrom.map { it.title })
+        assertEquals(listOf("Harbour St"), RouteDetailUi("To work", RouteText.stops(work), RouteText.next(work), true).startFrom.map { it.title })
         assertEquals(emptyList<StopRowUi>(), RouteDetailUi("From work", stops, RouteText.next(home), false).startFrom)
     }
 
@@ -49,20 +51,38 @@ class RouteTextTest {
     }
 
     @Test
-    fun `circle choices - Auto, presets, and custom sizes`() {
-        assertEquals(0, CircleChoice.index(null))
-        assertEquals(2, CircleChoice.index(250.0))
-        assertEquals(-1, CircleChoice.index(700.0))
-        assertNull(CircleChoice.radius(0))
-        assertEquals(400.0, CircleChoice.radius(3))
+    fun `wake choices - time or distance, a few of each, anything else on the slider`() {
+        assertEquals(listOf("45 s", "1 min", "2 min", "3 min", "5 min"), WakeChoice.labels(0))
+        assertEquals(listOf("200 m", "400 m", "800 m", "1.5 km"), WakeChoice.labels(1))
+        assertEquals(0, WakeChoice.index(Wake.DEFAULT), "the default is the first time")
+        assertEquals(2, WakeChoice.index(Wake.Time(120.0)))
+        assertEquals(-1, WakeChoice.index(Wake.Distance(700.0)))
+        assertEquals(Wake.Distance(800.0), WakeChoice.pick(1, 2))
+        // Switching kind starts from its usual choice; staying keeps yours.
+        assertEquals(Wake.Distance(400.0), WakeChoice.switchTo(1, Wake.Time(120.0)))
+        assertEquals(Wake.DEFAULT, WakeChoice.switchTo(0, Wake.Distance(700.0)))
+        assertEquals(Wake.Time(120.0), WakeChoice.switchTo(0, Wake.Time(120.0)))
+        assertEquals("2.5 min before", WakeChoice.before(Wake.Time(150.0)))
+        assertEquals("1.5 km before", WakeChoice.before(Wake.Distance(1_500.0)))
+    }
+
+    @Test
+    fun `the slider - its ends, rounding, and back to where it was`() {
+        assertEquals(Wake.Time(30.0), WakeChoice.fromPos(0, 0f))
+        assertEquals(Wake.Time(600.0), WakeChoice.fromPos(0, 1f))
+        assertEquals(Wake.Distance(100.0), WakeChoice.fromPos(1, 0f))
+        assertEquals(Wake.Distance(3_000.0), WakeChoice.fromPos(1, 1f))
+        for (w in listOf(Wake.Time(90.0), Wake.Time(240.0), Wake.Distance(650.0), Wake.Distance(1_800.0))) {
+            assertEquals(w, WakeChoice.fromPos(WakeChoice.kind(w), WakeChoice.toPos(w)), "round trip of $w")
+        }
     }
 }
 
 class StopTextTest {
     @Test
     fun `picker words, paste errors, and where it opens`() {
-        assertEquals("Hill Ave · wake me within", StopText.eyebrow("Hill Ave", null))
-        assertEquals("Hill Ave · wake me within 700 m", StopText.eyebrow("Hill Ave", 700.0))
+        assertEquals("Hill Ave · wake me 45 s before", StopText.eyebrow("Hill Ave", Wake.DEFAULT))
+        assertEquals("Hill Ave · wake me 700 m before", StopText.eyebrow("Hill Ave", Wake.Distance(700.0)))
         assertNull(StopText.pasteError(""))
         assertNull(StopText.pasteError("-36.78, 174.75"))
         assertEquals("That's outside New Zealand.", StopText.pasteError("51.5, -0.12"))
@@ -71,7 +91,7 @@ class StopTextTest {
         assertNull(StopText.pasteError("https://maps.app.goo.gl/abc"))
         assertEquals("That link isn't a Google Maps place. Share the stop from Maps instead.", StopText.pasteError("https://example.com/x"))
         assertEquals("-36.800000, 174.700000", StopText.coords(app.nodstop.engine.LatLng(-36.8, 174.7)))
-        // Only the circle changed: the stop stays exactly as typed; moved, or new: the map's centre.
+        // Only when it wakes you changed: the stop stays exactly as typed; moved, or new: the map's centre.
         assertEquals("-36.80, 174.70", StopText.saved("-36.80, 174.70", app.nodstop.engine.LatLng(-36.8000001, 174.7000001)))
         assertEquals("-36.801000, 174.700000", StopText.saved("-36.80, 174.70", app.nodstop.engine.LatLng(-36.801, 174.7)))
         assertEquals("-36.801000, 174.700000", StopText.saved("", app.nodstop.engine.LatLng(-36.801, 174.7)))

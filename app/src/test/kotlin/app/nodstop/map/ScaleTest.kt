@@ -16,26 +16,12 @@ class ScaleTest {
     }
 
     @Test
-    fun `editing a circle - tap its stop first, then only that circle's edge can be dragged`() {
-        // A tap selects the stop nearest it on screen, within a finger's width; a tap elsewhere selects none.
-        assertEquals(1, CircleDrag.pickStop(listOf(80.0, 12.0, 30.0), 32.0))
-        assertEquals(null, CircleDrag.pickStop(listOf(80.0, 45.0), 32.0), "inside a circle but not on its stop: nothing")
-        // The selected circle is drawn bold.
-        val a = MapModel.Pin(LatLng(-36.80, 174.75), "A", true, true, "r", 0, 400.0)
-        val b = MapModel.Pin(LatLng(-36.82, 174.76), "B", false, true, "r", 1, 300.0)
-        val json = MapModel.zonesJson(MapModel.Layers(listOf(a, b), emptyList()), selectedLeg = 1)
-        assertEquals(1, Regex("\"selected\":true").findAll(json).count())
-        // Of the edges under a finger, the nearest (px: touch distance from centre, radius).
-        assertEquals(1, CircleDrag.pickEdge(listOf(200.0 to 180.0, 95.0 to 100.0), 28.0))
-    }
-
-    @Test
-    fun `a trip's circles - the stop it's watching, then the stops to come fainter, none behind you`() {
-        fun pin(i: Int, current: Boolean, route: String = "r") = MapModel.Pin(LatLng(-36.8 - i * 0.01, 174.7), "S$i", current, true, route, i, 200.0)
+    fun `a trip's stops to change - the stop it's watching, then the stops to come, none behind you`() {
+        fun pin(i: Int, current: Boolean, route: String = "r") = MapModel.Pin(LatLng(-36.8 - i * 0.01, 174.7), "S$i", current, true, route, i)
         val pins = listOf(pin(0, false), pin(1, true), pin(2, false), pin(0, false, "other"))
-        val zones = MapModel.tripZones(MapModel.Layers(pins, emptyList()))
-        assertEquals(listOf(1 to true, 2 to false), zones.map { it.legIndex to it.current })
-        assertEquals(emptyList<MapModel.Pin>(), MapModel.tripZones(MapModel.Layers(listOf(pin(0, false)), emptyList())))
+        val stops = MapModel.tripStops(MapModel.Layers(pins, emptyList()))
+        assertEquals(listOf(1 to true, 2 to false), stops.map { it.legIndex to it.current })
+        assertEquals(emptyList<MapModel.Pin>(), MapModel.tripStops(MapModel.Layers(listOf(pin(0, false)), emptyList())))
     }
 
     @Test

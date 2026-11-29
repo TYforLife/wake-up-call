@@ -164,13 +164,6 @@ class LearnedStore(dir: File) {
 
     fun forget(dest: LatLng) = set(cache - Route.stopKey(dest))
 
-    /** A ring-timing rating for this stop: too early → ring later, too late → ring earlier (30–90 s). */
-    fun rate(dest: LatLng, rating: String) {
-        val key = Route.stopKey(dest)
-        val existing = cache[key] ?: Learned(dest, emptyList(), 0)
-        set(cache + (key to existing.copy(leadS = Eta.adjustLead(existing.leadS, rating))))
-    }
-
     fun forgetAll() = set(emptyMap())
 
     private fun set(m: Map<String, Learned>) {
@@ -198,14 +191,11 @@ data class PendingRating(
     val traceFile: String,
     val legs: List<Pair<Int, String>>,
     val endedMs: Long,
-    /** Each rated leg's stop (same order as [legs]), so a rating can tune that stop's lead. */
-    val dests: List<LatLng> = emptyList(),
 ) {
     /** Without [leg] (answered elsewhere); null when nothing is left to ask. */
     fun without(leg: Int): PendingRating? {
-        val keep = legs.indices.filter { legs[it].first != leg }
-        if (keep.isEmpty()) return null
-        return copy(legs = keep.map { legs[it] }, dests = keep.mapNotNull { dests.getOrNull(it) }.takeIf { it.size == keep.size } ?: emptyList())
+        val keep = legs.filter { it.first != leg }
+        return if (keep.isEmpty()) null else copy(legs = keep)
     }
 }
 

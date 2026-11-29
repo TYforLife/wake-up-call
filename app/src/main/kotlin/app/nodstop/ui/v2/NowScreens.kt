@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
+import app.nodstop.engine.Wake
 
 /** One route on Now: what to call it, its stops in a line, and a problem that stops it starting. */
 data class RouteOption(val id: String, val title: String, val subtitle: String, val problem: String? = null)
@@ -160,7 +161,7 @@ fun NowRiding(
     compact: CompactSheetUi? = null,
     expanded: Boolean = true,
     onExpandedChange: (Boolean) -> Unit = {},
-    /** Shown instead of the trip sheet, e.g. a stop's circle sizes (PLAN B4). */
+    /** Shown instead of the trip sheet, e.g. when a stop wakes you (PLAN B4). */
     overlay: (@Composable () -> Unit)? = null,
     /** The sheet's "Start at <stop>" when the trip began past a stop (BACKLOG 5). */
     onSkipped: () -> Unit = {},
@@ -241,34 +242,17 @@ internal fun Modifier.offsetUp(dp: Int): Modifier = this.layout { measurable, co
     layout(p.width, (p.height - up).coerceAtLeast(0)) { p.place(0, -up) }
 }
 
-/** A stop's circle, from the riding map (PLAN Run 11, B4): [radiusM] is yours (null: automatic), [shownM] the size drawn. */
-data class CircleSheetUi(val stop: String, val radiusM: Double?, val shownM: Double)
+/** When a stop of the trip wakes you, from the riding map (PLAN Run 11, B4): tap the stop. */
+data class WakeSheetUi(val stop: String, val wake: Wake)
 
-/** Tap your stop's circle on the map: its sizes, saved as you pick (Auto, 150, 250, 400 m, or the slider). */
+/** Tap a stop on the map: when it wakes you, saved as you pick (Time or Distance). */
 @Composable
-fun CircleSheet(ui: CircleSheetUi, onChange: (Double?) -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
-    val c = LocalN.current
-    var slider by remember { mutableStateOf(CircleChoice.index(ui.radiusM) < 0) }
-    var draft by remember(ui.shownM) { mutableFloatStateOf(app.nodstop.map.ZoneScale.toPos(ui.shownM)) }
-    val custom = if (slider) app.nodstop.map.ZoneScale.toMeters(draft) else ui.radiusM?.takeIf { CircleChoice.index(it) < 0 }
+fun WakeSheet(ui: WakeSheetUi, onChange: (Wake) -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
     Sheet(modifier) {
-        Eyebrow(StopText.eyebrow(ui.stop, custom))
+        Eyebrow(StopText.eyebrow(ui.stop, ui.wake))
         Spacer(Modifier.height(2.dp))
-        Segmented(CircleChoice.LABELS, if (slider) -1 else CircleChoice.index(ui.radiusM)) { slider = false; onChange(CircleChoice.radius(it)) }
-        if (slider) {
-            androidx.compose.material3.Slider(
-                draft, { draft = it }, onValueChangeFinished = { onChange(app.nodstop.map.ZoneScale.toMeters(draft)) },
-                colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = c.fg, activeTrackColor = c.fg, inactiveTrackColor = c.line),
-            )
-        } else {
-            Text("Other size", style = NType.secondary, color = c.muted, modifier = Modifier.clickable { slider = true }.padding(vertical = 8.dp))
-        }
-        Hint(
-            "It rings when the bus enters your circle, and never later than 30 s before the stop. Or drag the bold " +
-                "circle's edge on the map.",
-            Modifier.padding(bottom = 8.dp),
-        )
+        WakePicker(ui.wake, onChange)
+        Hint(WakeText.hint(ui.wake), Modifier.padding(bottom = 8.dp))
         PrimaryButton("Done", onDone)
     }
 }
-

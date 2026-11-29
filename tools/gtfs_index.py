@@ -13,7 +13,11 @@ and the timetable, for the journey planner (PLAN Run 13, T1):
 
   patterns.tsv  one exact stop sequence per line: short name, headsign, stop indexes (line number = pattern id)
   profiles.tsv  one per-stop time profile per line: seconds after the first stop's departure, comma-separated
-  trips.tsv     pattern id, profile id, service id, first departure (seconds after midnight; may pass 86400)
+  trips.tsv     pattern id, profile id, service id, first departure (seconds after midnight; may pass 86400), and the
+                line of its AT trip id in tripids.tsv
+  tripids.tsv   AT trip id templates, one per line: the trip_id with its first departure (in seconds, a dash-separated
+                part of every AT trip id) as "*", so trips that differ only by time share a line; an id without it is
+                kept whole. For AT's realtime API, which answers for one trip at a time (DESIGN §2.8)
   services.tsv  one service per line: days Mon..Sun as 7 digits, start and end dates (yyyymmdd), dates added,
                 dates removed (comma-separated); the line number is the service id
   modes.tsv     the routes that aren't buses (BACKLOG F29): short name, then train or ferry; a name used by both a train
@@ -263,7 +267,13 @@ def main():
     service_ids = sorted(set(trip_service.values()) & set(services))
     service_index = {sid: i for i, sid in enumerate(service_ids)}
 
-    pattern_index, profile_index, timed = {}, {}, []
+    def template(trip_id, first):
+        parts = trip_id.split("-")
+        if str(first) in parts:
+            parts[parts.index(str(first))] = "*"
+        return "-".join(parts)
+
+    pattern_index, profile_index, template_index, timed = {}, {}, {}, []
     pattern_shapes = collections.defaultdict(collections.Counter)
     for t, cs in calls.items():
         if len(cs) < 2 or trip_service[t] not in service_index:
@@ -275,7 +285,7 @@ def main():
         pk = (trip_route[t][0], trip_route[t][1], seq)
         pid = pattern_index.setdefault(pk, len(pattern_index))
         fid = profile_index.setdefault(prof, len(profile_index))
-        timed.append((pid, first, fid, service_index[trip_service[t]]))
+        timed.append((pid, first, fid, service_index[trip_service[t]], template_index.setdefault(template(t, first), len(template_index))))
         if t in trip_shape:
             pattern_shapes[pid][trip_shape[t]] += 1
     timed.sort()
@@ -306,8 +316,11 @@ def main():
         for prof, _ in sorted(profile_index.items(), key=lambda kv: kv[1]):
             f.write(",".join(map(str, prof)) + "\n")
     with open(os.path.join(args.out, "trips.tsv"), "w", encoding="utf-8", newline="\n") as f:
-        for pid, first, fid, sid in timed:
-            f.write(f"{pid}\t{fid}\t{sid}\t{first}\n")
+        for pid, first, fid, sid, tid in timed:
+            f.write(f"{pid}\t{fid}\t{sid}\t{first}\t{tid}\n")
+    with open(os.path.join(args.out, "tripids.tsv"), "w", encoding="utf-8", newline="\n") as f:
+        for tmpl, _ in sorted(template_index.items(), key=lambda kv: kv[1]):
+            f.write(tmpl + "\n")
     with open(os.path.join(args.out, "services.tsv"), "w", encoding="utf-8", newline="\n") as f:
         for sid in service_ids:
             days, start, end, added, removed = services[sid]
@@ -331,7 +344,8 @@ def main():
             f.write(f"{short}\t{modes[short]}\n")
     with open(os.path.join(args.out, "meta.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write(f"{ATTRIBUTION}\nstops={len(stops)}\npatterns={len(patterns)}\n")
-        f.write(f"timetable_patterns={len(pattern_index)}\nprofiles={len(profile_index)}\ntrips={len(timed)}\nservices={len(service_ids)}\n")
+        f.write(f"timetable_patterns={len(pattern_index)}\nprofiles={len(profile_index)}\ntrips={len(timed)}\nservices={len(service_ids)}\n"
+                f"trip_id_templates={len(template_index)}\n")
         f.write(f"shapes={shaped}\nmodes={len(modes)}\n")
     size = sum(os.path.getsize(os.path.join(args.out, n)) for n in os.listdir(args.out))
     print(f"gtfs index: {len(stops)} stops, {len(patterns)} route patterns, {len(timed)} trips, "

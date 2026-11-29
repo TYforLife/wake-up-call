@@ -37,6 +37,17 @@ data class EngineState(
     val paceSamples: List<Pair<Long, Double>> = emptyList(),
     /** Today's pace vs past rides (1.2 = 20% slower), or null. */
     val pace: Double? = null,
+    /** On the leg's bus road (DESIGN §2.7): metres along it at the last fix on it, and when that was. */
+    val courseAtM: Double? = null,
+    val courseFixMs: Long? = null,
+    /** (fix time, the timetable's time left from that point) on the road: today's pace against the timetable. */
+    val schedSamples: List<Pair<Long, Double>> = emptyList(),
+    val schedPace: Double? = null,
+    /** AT's live predicted arrival at this leg's stop (DESIGN §2.8), and when AT saw it. */
+    val liveArrivalMs: Long? = null,
+    val liveObservedMs: Long? = null,
+    /** The time shown at the last fix was AT's live prediction. */
+    val etaLive: Boolean = false,
     val lastVest: Double? = null,
     /** Whole-ride speed since boarding, exponentially weighted (recent minutes count most), and its time. */
     val tripV: Double? = null,
@@ -57,7 +68,7 @@ data class EngineState(
     val skipWatch: List<Pair<Int, Double>> = emptyList(),
     /** How many stops the pick at Start skipped to reach this leg (shown, so a skip is never silent). */
     val pickedPast: Int = 0,
-    /** Since when you've been in the stop's circle at walking pace, after "I'm awake" (quick get-off). */
+    /** Since when you've been near the stop at walking pace, after "I'm awake" (quick get-off). */
     val quickSinceMs: Long? = null,
     /** The stop you just left by a quick get-off, watched in case you were still on the bus. */
     val watchStop: LatLng? = null,
@@ -78,9 +89,10 @@ data class EngineState(
  * The deterministic engine: step(state, input) -> (state, output). No clocks, no randomness, no I/O.
  *
  * Every accepted fix while waiting or riding schedules min(wakeAt, failsafeAt), clamped to >= now:
- *   d          = distance left along the learned route (× 0.95), else straight line, to the stop
- *   v_est      = max(V_FLOOR, avg15, learned: d / fastest past time from here; else fastest 15-s avg of the last 30 s)
- *   wakeAt     = fixTime + d / v_est - LEAD                       (LEAD = 45 s)
+ *   d          = distance left along the road (past rides or the bus's road, × 0.95), else straight line, to the stop
+ *   v_est      = max(V_FLOOR, avg15, learned: d / fastest past time from here;
+ *                else fastest 15-s avg of the last 30 s, and the timetable's speed from here at today's pace (or the whole-ride speed))
+ *   wakeAt     = fixTime + d / v_est - lead                       (the stop's wake; 45 s unless set)
  *   failsafeAt = fixTime + max(DEADMAN_MIN, straight / V_MAX - LEAD)
  */
 class Engine(val cfg: Config = Config()) {
@@ -108,6 +120,7 @@ class Engine(val cfg: Config = Config()) {
             is Input.Tick -> s
             is Input.Urgent -> onUrgent(s, input.tMs)
             is Input.UpdateLegs -> hold(s, updateLegs(s, input), input.tMs)
+            is Input.Live -> hold(s, onLive(s, input), input.tMs)
             // While ringing, the alarm re-arms itself RERING ahead (DESIGN §2): if anything kills the ring before
             // "I'm awake", the system rings again. Each re-ring pushes it on; the ack replaces it.
             is Input.Rang -> when (s.phase) {
@@ -207,16 +220,15 @@ class Engine(val cfg: Config = Config()) {
     private fun vMaxTo(st: EngineState, target: Int): Double =
         (minOf(st.legIndex, target)..target).mapNotNull { st.legs.getOrNull(it) }.maxOfOrNull { cfg.vMaxOf(it.mode) } ?: cfg.vMax
 
-    /** This stop's lead: tuned by your too-early / too-late ratings, within 30-90 s; else LEAD. */
-    fun leadFor(leg: Leg): Double = leg.learned?.leadS?.coerceIn(cfg.minLeadS, cfg.maxLeadS) ?: cfg.leadS
-
     /**
-     * The lead the stop's own timing rings with (DESIGN §2.6, owner 2026-11-24: "the alarm woke me outside the ring").
-     * With your own circle the circle is your margin: it rings when the bus enters it, and the stop's timing only
-     * steps in at the shortest lead the invariant holds for ([Config.minLeadS], 30 s), for a circle so small the bus
-     * would be closer than that at its edge. Without one: [leadFor].
+     * The lead the stop's own timing rings with (DESIGN §2.6): a [Wake.Time]'s, never under [Config.minLeadS]. With a
+     * [Wake.Distance] the distance is your margin: it rings when a fix shows the bus that close, and the timing only steps
+     * in at the shortest lead the invariant holds for (30 s), for a distance so short the bus would be closer than that.
      */
-    fun wakeLead(leg: Leg): Double = if (leg.wakeRadiusM != null) cfg.minLeadS else leadFor(leg)
+    fun wakeLead(leg: Leg): Double = when (val w = leg.wake) {
+        is Wake.Time -> maxOf(cfg.minLeadS, w.leadS)
+        is Wake.Distance -> cfg.minLeadS
+    }
 
     // ---- ack ----
 
@@ -255,7 +267,7 @@ class Engine(val cfg: Config = Config()) {
         var at = failsafeAt(ft, straight, vMaxTo(st, target))
         if (target == st.legIndex) {
             val eta = st.lastEtaS
-            if (eta != null && st.lastEtaBaseMs != null) at = min(at, st.lastEtaBaseMs + ((eta - cfg.leadS) * 1000).roundToLong())
+            if (eta != null && st.lastEtaBaseMs != null) at = min(at, st.lastEtaBaseMs + ((eta - wakeLead(st.legs[target])) * 1000).roundToLong())
         }
         return withAlarm(st, max(at, floor) to reason)
     }
@@ -282,7 +294,7 @@ class Engine(val cfg: Config = Config()) {
      * Keeps the pending alarm where it is when moving it would make it ring later. Android fires an app's alarm no
      * sooner than 5 s after it is set, and each set replaces the last ([SystemAlarm]): moved on every fix while it is
      * due, it never rings. So:
-     * - a ring that is due (you're close, inside your circle, past your stop, an urgent message) stays until it rings,
+     * - a ring that is due (you're close, within its distance, past your stop, an urgent message) stays until it rings,
      *   or you act (I'm awake, I'm off this bus, Stop);
      * - an alarm due within those 5 s stays when the new one is due within them too: set again, it would ring 5 s
      *   from now, later than either (rule 4: err early).
@@ -304,18 +316,48 @@ class Engine(val cfg: Config = Config()) {
     private fun updateLegs(s: EngineState, input: Input.UpdateLegs): EngineState {
         if (s.phase !in ACTIVE) return s
         val merged = s.legs.mapIndexed { i, old ->
-            input.legs.getOrNull(i)?.takeIf { it.dest == old.dest }?.let { old.copy(wakeRadiusM = it.wakeRadiusM) } ?: old
+            input.legs.getOrNull(i)?.takeIf { it.dest == old.dest }?.let { old.copy(wake = it.wake, course = it.course ?: old.course) } ?: old
         }
         val st = s.copy(legs = merged)
         val leg = st.leg ?: return st
-        val pos = st.lastPos
-        val zone = leg.wakeRadiusM
-        val inside = zone != null && pos != null && Geo.distanceM(pos, leg.stop) <= zone
+        val zone = (leg.wake as? Wake.Distance)?.metres
+        val left = st.lastD
+        val inside = zone != null && left != null && left <= zone
         val onBus = st.boarded || (st.lastSpeed ?: 0.0) >= cfg.boardKmh / 3.6
         return if (st.phase in setOf(Phase.WAITING, Phase.RIDING) && leg.alarmEnabled && onBus && inside) {
             st.copy(alarmAtMs = input.tMs, alarmReason = AlarmReason.WAKE)
         } else st
     }
+
+    // ---- AT's live prediction (DESIGN §2.8) ----
+
+    /**
+     * AT's predicted arrival for this leg's bus. Kept while fresh, for the time shown and the next fixes. On the bus it can
+     * only bring the alarm earlier (rule 6): to the prediction less the stop's lead, never sooner than the bus could get
+     * there at V_MAX from the last fix. Waiting, it never rings (you may not take that bus).
+     */
+    private fun onLive(s: EngineState, input: Input.Live): EngineState {
+        if (input.leg != s.legIndex || s.phase !in ACTIVE) return s
+        if (input.tMs - input.observedMs > cfg.liveMaxAgeS * 1000 || input.arrivalMs < input.observedMs - 60_000) return s
+        val st = s.copy(liveArrivalMs = input.arrivalMs, liveObservedMs = input.observedMs)
+        val leg = st.leg ?: return st
+        if (st.phase != Phase.RIDING || !st.boarded || !leg.alarmEnabled || st.alarmReason == AlarmReason.URGENT) return st
+        val wake = liveWakeAt(st, leg, st.lastFixMs ?: return st, st.lastD ?: return st) ?: return st
+        val current = st.alarmAtMs
+        return if (current == null || wake < current) st.copy(alarmAtMs = max(wake, input.tMs), alarmReason = AlarmReason.WAKE) else st
+    }
+
+    /** AT's time left from [ftMs] while fresh, never less than the bus needs at V_MAX for [dEffM]; else null. */
+    private fun liveLeftS(st: EngineState, leg: Leg, ftMs: Long, dEffM: Double): Double? {
+        val at = st.liveArrivalMs ?: return null
+        val seen = st.liveObservedMs ?: return null
+        if (ftMs - seen > cfg.liveMaxAgeS * 1000) return null
+        return max((at - ftMs) / 1000.0, dEffM / cfg.vMaxOf(leg.mode))
+    }
+
+    /** When AT's prediction would ring this stop: its time left less the stop's lead. */
+    private fun liveWakeAt(st: EngineState, leg: Leg, ftMs: Long, dEffM: Double): Long? =
+        liveLeftS(st, leg, ftMs, dEffM)?.let { ftMs + ((it - wakeLead(leg)) * 1000).roundToLong() }
 
     /** Ends this leg after a quick get-off and starts watching the stop just left. */
     private fun quickAdvance(st: EngineState, nowMs: Long, ft: Long, stop: LatLng): EngineState =
@@ -415,8 +457,8 @@ class Engine(val cfg: Config = Config()) {
                 // The earliest skipped stop you're now coming up to: that leg after all, ringing now (it's close, and
                 // this leg's speed is unknown so far: rule 4). With no speed yet, the next fixes can't push it later.
                 // Further out on a fast bus: at least the lead (plus a margin) away at its current speed.
-                val reach = max(cfg.skipWatchM, (s0.lastSpeed ?: 0.0) * (cfg.leadS + 15.0))
                 val back = s0.skipWatch.firstOrNull { (j, d0) ->
+                    val reach = max(cfg.skipWatchM, (s0.lastSpeed ?: 0.0) * (wakeLead(s0.legs[j]) + 15.0))
                     val d = Geo.distanceM(p, s0.legs[j].stop)
                     d <= reach && d <= d0 - cfg.skipApproachM
                 }
@@ -448,7 +490,21 @@ class Engine(val cfg: Config = Config()) {
         val board = displacementSpeed(samples, ft, cfg.boardWindowS, minSpanS = cfg.boardMinSpanS)
 
         val match = Learning.match(leg.learned, pos, cfg.matchRadiusM)
-        val dEff = match?.let { max(straight, it.toEndM * cfg.routeFactor) } ?: straight
+        // On the bus's road (DESIGN §2.7): forward only from the last fix on it, no further than the bus could have gone.
+        val course = leg.course
+        val sinceCourseS = s.courseFixMs?.let { (ft - it) / 1000.0 } ?: 0.0
+        val located = course?.locate(pos, s.courseAtM, cfg.vMaxOf(leg.mode) * sinceCourseS + cfg.courseSlackM, cfg.courseNearM)
+        val courseLeft = located?.let { course.leftM(it.atM) }
+        // Along the road: the least of past rides' and the bus's road (errs early), never under the straight line.
+        val road = listOfNotNull(match?.toEndM, courseLeft).minOrNull()
+        val dEff = road?.let { max(straight, it * cfg.routeFactor) } ?: straight
+        // Today's pace against the timetable: how long the last few minutes on the bus took vs its time for the same
+        // stretch. Only once on the bus: the wait at the stop says nothing about the bus's pace.
+        val schedLeft = located?.let { course.scheduleLeftS(it.atM) }
+        val schedSamples = schedLeft?.takeIf { s.boarded }?.let { left ->
+            (s.schedSamples + (ft to left)).filter { it.first >= ft - (cfg.paceWinS * 1000).toLong() }
+        } ?: emptyList()
+        val schedPace = Eta.pace(schedSamples, cfg) ?: s.schedPace.takeIf { located != null }
         // Today's pace on a learned route: how long the last few minutes took vs past rides over the same stretch.
         val paceSamples = match?.typicalToEndS?.let { typ ->
             (s.paceSamples + (ft to typ)).filter { it.first >= ft - (cfg.paceWinS * 1000).toLong() }
@@ -458,7 +514,13 @@ class Engine(val cfg: Config = Config()) {
         // today's pace (minus a safety margin) if that's sooner. Either way, only ever earlier than before.
         val learnedTime = Eta.learnedTimeLeft(match?.fastestToEndS, match?.typicalToEndS, pace, cfg)
         val learnedV = learnedTime?.takeIf { it >= 1.0 }?.let { dEff / it }
-        // On a learned route, past rides are a better guide than the fixed floor (city streets under 25 km/h).
+        // On the bus's road with today's pace known, the timetable's speed from here (minus the same margin as past
+        // rides) replaces the whole-ride speed: it knows the motorway ends and city streets begin (the 866). The recent
+        // peak stays, which is what §2's invariant rests on.
+        val schedV = schedLeft?.let { left -> schedPace?.let { p -> left * p * cfg.paceSafety } }?.takeIf { it >= 1.0 }?.let { dEff / it }
+        // On a learned route, past rides are a better guide than the fixed floor (city streets under 25 km/h). A timetable
+        // isn't: it can be wrong for today, and the floor is what §2's invariant rests on near the stop
+        // (`InvariantPropertyTest` on the road with a wrong timetable breaks with it halved).
         val floor = if (learnedV != null) cfg.vFloor * cfg.learnedFloorFrac else cfg.vFloor
         // Whole-ride speed (PLAN U4): a bus that slows for a few lights near the end still counts as the
         // speed it's been doing. Only after boarding (walking to the stop says nothing about the bus).
@@ -473,10 +535,15 @@ class Engine(val cfg: Config = Config()) {
         // Never faster than a bus can go (owner, 2026-11-24: woken ~4 km out). A past ride with bad timing made the
         // speed impossible and the time left nothing. Capping at V_MAX keeps §2's invariant: its precondition is
         // that the bus never exceeds V_MAX, which the failsafe already assumes.
-        val vEst = minOf(cfg.vMaxOf(leg.mode), maxOf(floor, short ?: 0.0, learnedV ?: maxOf(peak ?: 0.0, tripV ?: 0.0)))
+        val vEst = minOf(cfg.vMaxOf(leg.mode), maxOf(floor, short ?: 0.0, learnedV ?: maxOf(peak ?: 0.0, schedV ?: tripV ?: 0.0)))
         val etaS = dEff / vEst
         val recentV = avgSpeed(samples, ft, cfg.etaSpeedWinS, cfg.minSpanS)
-        val displayEta = Eta.display(match?.typicalToEndS, pace, dEff, tripV ?: recentV, s.phase == Phase.WAITING && !s.boarded)
+        // AT's live prediction counts only on the bus (waiting, you may not take that one), while it's fresh.
+        val liveLeft = if (s.boarded) liveLeftS(s, leg, ft, dEff) else null
+        val base = Eta.base(liveLeft, schedLeft, schedPace)
+        // Past rides calibrate it as they come (DESIGN §2.4): those matched here, at most the tracks kept.
+        val pastRides = if (match != null) leg.learned?.tracks?.size ?: 0 else 0
+        val displayEta = Eta.display(base, match?.typicalToEndS, pace, pastRides, dEff, tripV ?: recentV, s.phase == Phase.WAITING && !s.boarded, cfg)
 
         var boarded = s.boarded
         var phase = s.phase
@@ -500,6 +567,8 @@ class Engine(val cfg: Config = Config()) {
             lastVest = vEst, lastSpeed = short, tripV = tripV, tripVMs = tripVMs, lastFixMs = ft, lastPos = pos, onLearned = match != null,
             displayEtaS = displayEta, dwellSinceMs = dwellSince, dwellStartPos = dwellPos,
             paceSamples = paceSamples, pace = pace,
+            courseAtM = located?.atM ?: s.courseAtM, courseFixMs = if (located != null) ft else s.courseFixMs,
+            schedSamples = schedSamples, schedPace = schedPace, etaLive = liveLeft != null,
         )
         // The alarm's ETA only means something for the leg you might sleep on.
         if (leg.alarmEnabled) st = st.copy(lastEtaS = etaS, lastEtaBaseMs = ft)
@@ -555,10 +624,9 @@ class Engine(val cfg: Config = Config()) {
                 if (boarded && minD <= cfg.learnPassM) e.learned = learn(st, trail)
                 return advance(st, now)
             }
-            // Quick get-off (PLAN U3): awake, in the stop's circle, at walking pace for a few seconds.
+            // Quick get-off (PLAN U3): awake, at the stop, at walking pace for a few seconds.
             if (phase == Phase.AWAKE) {
-                val radius = min(leg.wakeRadiusM ?: cfg.quickAlightM, cfg.quickAlightMaxM)
-                val walking = nearStop <= radius && slow10 != null && slow10 < cfg.alightSlowKmh / 3.6
+                val walking = nearStop <= cfg.quickAlightM && slow10 != null && slow10 < cfg.alightSlowKmh / 3.6
                 val since = if (walking) s.quickSinceMs ?: ft else null
                 if (since != null && ft - since >= cfg.quickAlightS * 1000) {
                     if (boarded && minD <= cfg.learnPassM) e.learned = learn(st, trail)
@@ -576,6 +644,9 @@ class Engine(val cfg: Config = Config()) {
         val failsafe = failsafeAt(ft, straight, cfg.vMaxOf(leg.mode), maxOf(cfg.leadS, lead))
         var alarm = min(wakeAt, failsafe)
         var reason = if (wakeAt <= failsafe) AlarmReason.WAKE else AlarmReason.FAILSAFE
+        // AT's live prediction for your bus (DESIGN §2.8): only ever earlier (rule 6), and only on it.
+        val liveWake = if (boarded) liveWakeAt(s, leg, ft, dEff) else null
+        if (liveWake != null && liveWake < alarm) { alarm = liveWake; reason = AlarmReason.WAKE }
         // No speed information yet (start of a leg, or back from a dropout): a fix may pull the alarm earlier, never later.
         // While an urgent ring is pending, the stop's own alarm is the one it set aside (keepUrgent), not the urgent one.
         // The trip's first fix replaces the failsafe armed from the last known position (DESIGN §2): with an old
@@ -585,18 +656,19 @@ class Engine(val cfg: Config = Config()) {
         val currentReason = if (urgent) s.beforeUrgentReason else s.alarmReason
         val firstFix = s.lastFixMs == null
         if (short == null && current != null && current < alarm && !firstFix) { alarm = current; reason = currentReason ?: reason }
-        // Your own wake zone (DESIGN §2.6): it rings when a fix shows the bus in it (below), never from an estimate of
-        // when it will be (owner, 2026-11-24: "don't wake me up early"; an estimate rang ~4 km out). Only the dead-man's
-        // switch aims at its edge, at V_MAX: while fixes come it's pushed on; if they stop, it rings before the edge.
-        val zone = leg.wakeRadiusM
-        // From outside it only: waiting at a stop that's already inside your circle must not ring before the bus.
+        // A distance wake (DESIGN §2.6): it rings when a fix shows the bus that close along its road (below), never from
+        // an estimate of when it will be (owner, 2026-11-24: "don't wake me up early"; an estimate rang ~4 km out). Only
+        // the dead-man's switch aims at that point, at V_MAX on the straight line (which is no longer than the road): while
+        // fixes come it's pushed on; if they stop, it rings before the bus can get there.
+        val zone = (leg.wake as? Wake.Distance)?.metres
+        // From further out only: waiting at a stop that's already that close must not ring before the bus.
         if (zone != null && straight > zone) {
             val edgeFailsafe = failsafeAt(ft, max(0.0, straight - zone), cfg.vMaxOf(leg.mode), 0.0)
             if (edgeFailsafe < alarm) { alarm = edgeFailsafe; reason = AlarmReason.FAILSAFE }
         }
-        // Inside it on the bus, ring now. "On the bus" = boarding detected, or bus speed right now (a trip started
+        // That close on the bus, ring now. "On the bus" = boarding detected, or bus speed right now (a trip started
         // on a crawling bus may never have detected boarding).
-        if (zone != null && straight <= zone && (boarded || (short ?: 0.0) >= cfg.boardKmh / 3.6)) { alarm = now; reason = AlarmReason.WAKE }
+        if (zone != null && dEff <= zone && (boarded || (short ?: 0.0) >= cfg.boardKmh / 3.6)) { alarm = now; reason = AlarmReason.WAKE }
         // Rode past the stop without ringing (e.g. a mis-pasted stop): ring now.
         if (passed) { alarm = now; reason = AlarmReason.OVERSHOOT }
         alarm = max(alarm, now)
@@ -667,7 +739,10 @@ class Engine(val cfg: Config = Config()) {
             startDistanceM = s.startD,
             position = s.lastPos,
             pace = s.pace,
-            leadS = s.leg?.let { leadFor(it) },
+            wake = s.leg?.wake,
+            alongM = s.courseAtM,
+            etaLive = s.etaLive,
+            stopsLeft = s.courseAtM?.let { at -> s.leg?.course?.stopsLeft(at) },
             pickedPast = s.pickedPast,
         )
     }

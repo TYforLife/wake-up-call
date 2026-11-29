@@ -115,4 +115,15 @@ class PlanTextTest {
         assertEquals("NX2 due 8:12, then 8:20", PlanText.waitLine("NX2", deps, s(8, 5), s(8, 9)), "it left before you got there: not missed")
         assertEquals(null, PlanText.waitLine("NX2", listOf(s(7, 56)), s(7, 50), s(8, 30)), "none left today")
     }
+
+    @Test
+    fun `waiting with AT's live times - a late bus isn't missed, and the line says it's live (DESIGN 2-8)`() {
+        fun s(h: Int, m: Int) = h * 3600 + m * 60
+        val deps = listOf(s(8, 4), s(8, 12))
+        // The 8:04 is running 5 min late: due 8:09, not "missed".
+        val late = mapOf(s(8, 4) to s(8, 9))
+        assertEquals("NX2 due 8:09, then 8:12 · live", PlanText.liveWaitLine("NX2", deps, late, s(8, 0), s(8, 8)))
+        assertEquals("Missed the 8:04? Next NX2 8:12", PlanText.liveWaitLine("NX2", deps, emptyMap(), s(8, 0), s(8, 8)), "without AT: the question")
+        assertEquals("NX2 due 8:04, then 8:13", PlanText.liveWaitLine("NX2", deps, mapOf(s(8, 12) to s(8, 13)), s(8, 0), s(8, 2)), "only the next one's live time says live")
+    }
 }

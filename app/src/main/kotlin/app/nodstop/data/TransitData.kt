@@ -49,7 +49,10 @@ object TransitData {
                 fun read(n: String) = a.open("gtfs/$n").bufferedReader().use { it.readText() }
                 // The road shapes are optional: without them the map draws the bus stop to stop.
                 val shapes = try { read("shapes.tsv") } catch (_: IOException) { null }
-                Timetable.parse(read("patterns.tsv"), read("profiles.tsv"), read("trips.tsv"), read("services.tsv"), shapes).takeIf { it.patterns.isNotEmpty() }
+                // AT's trip ids, for live times (DESIGN §2.8): optional, so an older build's data still loads.
+                val tripIds = try { read("tripids.tsv") } catch (_: IOException) { null }
+                Timetable.parse(read("patterns.tsv"), read("profiles.tsv"), read("trips.tsv"), read("services.tsv"), shapes, tripIds)
+                    .takeIf { it.patterns.isNotEmpty() }
             } catch (_: IOException) {
                 null
             } catch (_: NumberFormatException) {
