@@ -336,6 +336,17 @@ Kept and built:
   time but doesn't ask is still carried past. Region words (`Regions.Region.bell`); not on a train or ferry, nor
   when GPS is lost (that line says to check where you are).
 
+### Round 4 (2026-12-01)
+Kept and built:
+- **Recent places in Plan a trip:** with the field empty, your last 5 destinations (not home or work) come under Home
+  and Work, so a repeat trip (the gym, a friend's) needs no typing (OWNER: "no typing"). On the phone only. It's the
+  untyped half of F26 (more saved places) without a second mechanism.
+
+Dropped:
+- The next bus on each route on Now: already there (F8, "866 7:43, 7:51 · …").
+- "Leave by 7:35" on Now: Now doesn't know you're at the route's start, so it could say the wrong time.
+- Te reo greetings (P4) and native-bird alarms (P1): brand and words are the design session's, and Tae picks them.
+
 ## Wish list (not planned; Tae may pick one up later)
 - **A Street View photo of your stop on the wake screen** (Tae, 2026-12-01: "keep it out of scope. Put it in wish
   list"). F44's map is there instead. Free for one rider; about $3,500–7,000 a month at 10,000, or $200–700 if only shown

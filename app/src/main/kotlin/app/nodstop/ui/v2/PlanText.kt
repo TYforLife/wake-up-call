@@ -124,12 +124,22 @@ object PlanText {
     }
 
     /** Suggestions for what you typed: home and work first (if they match), then stops, then addresses. */
-    fun suggestions(query: String, home: PlaceUi?, work: PlaceUi?, stops: List<PlaceUi>, addresses: List<PlaceUi>, here: Boolean): List<PlaceUi> {
+    /**
+     * What Plan a trip offers for [query]: your location (From), home and work, then [recents] (where you last planned
+     * to go, ideas round 4: a repeat trip needs no typing), then addresses and stops once you type.
+     */
+    fun suggestions(
+        query: String, home: PlaceUi?, work: PlaceUi?, stops: List<PlaceUi>, addresses: List<PlaceUi>, here: Boolean,
+        recents: List<PlaceUi> = emptyList(),
+    ): List<PlaceUi> {
         val q = query.trim().lowercase()
-        val mine = listOfNotNull(home, work).filter { q.isEmpty() || it.title.lowercase().contains(q) || it.sub.lowercase().contains(q) }
+        fun hit(p: PlaceUi) = q.isEmpty() || p.title.lowercase().contains(q) || p.sub.lowercase().contains(q)
+        val mine = listOfNotNull(home, work).filter(::hit)
         val start = if (here && q.isEmpty()) listOf(PlaceUi("Your location", "Where you are now", null, PlaceUi.Kind.HERE)) else emptyList()
-        if (q.isEmpty()) return start + mine
-        return (start + mine + addresses.take(4) + stops.take(4)).distinctBy { it.title to it.sub }.take(8)
+        // Home or work picked by its address isn't offered twice.
+        val recent = recents.filter(::hit).filterNot { r -> mine.any { it.pos == r.pos } }
+        if (q.isEmpty()) return (start + mine + recent).distinctBy { it.title to it.sub }
+        return (start + mine + recent.take(2) + addresses.take(4) + stops.take(4)).distinctBy { it.title to it.sub }.take(8)
     }
 
     /** An address in a few words: "12 Queen Street, Auckland Central". */

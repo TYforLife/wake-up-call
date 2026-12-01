@@ -70,7 +70,8 @@ private fun rememberSuggestions(query: String, ix: TransitIndex?, here: LatLng?,
         }
     }
     val (home, work) = remember { saved() }
-    return PlanText.suggestions(query, home, work, stops, addresses, withHere)
+    val recents = remember { App.instance.settings.recentPlaces.map { PlaceUi(it.title, it.sub, LatLng(it.lat, it.lng), PlaceUi.Kind.ADDRESS) } }
+    return PlanText.suggestions(query, home, work, stops, addresses, withHere, recents)
 }
 
 /** Your position, once (for "Your location" and nearest-first suggestions). */
@@ -272,7 +273,16 @@ fun PlanHost(
             edit = { f -> if (!fixed) { editing = f; query = "" } },
             query = { q -> if (!readLink(q)) query = q },
             pick = { n ->
-                suggestions.getOrNull(n)?.let { p -> if (editing == PlanField.FROM) from = p else to = p }
+                suggestions.getOrNull(n)?.let { p ->
+                    if (editing == PlanField.FROM) from = p else {
+                        to = p
+                        // Somewhere other than home or work: offered next time without typing (ideas round 4).
+                        val at = p.pos
+                        if (at != null && (p.kind == PlaceUi.Kind.ADDRESS || p.kind == PlaceUi.Kind.STOP)) {
+                            app.settings.addRecentPlace(Settings.Place(at.lat, at.lng, p.title, p.sub))
+                        }
+                    }
+                }
                 editing = null; query = ""
             },
             swap = { val f = from; to?.let { from = it }; to = f },
