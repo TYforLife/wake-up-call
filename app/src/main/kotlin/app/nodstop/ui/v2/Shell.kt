@@ -164,6 +164,7 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
             // No routes yet: home and work by address (PLAN Run 13, T5).
             addRoute = { go(Screen.HomeWork) },
             whereTo = { go(Screen.Plan()) },
+            shareSleep = { shareSleepCard(ctx) },
             sendReport = { reportMissedAlarm(ctx) },
             dismissLastTrip = { lastTrip?.first?.let { app.settings.setVerdictSeen(it) }; verdictTick++ },
         ),
@@ -196,6 +197,19 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
     }
     if (confirmStop) StopTripDialog({ confirmStop = false }) { TripService.stop(ctx); stopTick++ }
     LaunchedEffect(routes) { Shortcuts.update(ctx, routes); TripWidget.refresh(ctx) }
+}
+
+/** This month's sleep as a card, through the share sheet (BACKLOG F47). */
+private fun shareSleepCard(ctx: android.content.Context) {
+    val rides = App.instance.traces.sleepRides()
+    val zone = java.time.ZoneId.systemDefault()
+    val today = java.time.LocalDate.now()
+    fun from(d: java.time.LocalDate) = d.atStartOfDay(zone).toInstant().toEpochMilli()
+    val week = from(today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)))
+    val card = SleepCardText.of(Sleep.since(rides, from(today.withDayOfMonth(1))), Sleep.since(rides, week), today.month) ?: return
+    SleepCard.shareIntent(ctx, card)?.let { i ->
+        try { ctx.startActivity(i) } catch (e: android.content.ActivityNotFoundException) { android.util.Log.w("Sleepers", "no app to share with", e) }
+    }
 }
 
 /** Sleep on the bus this month, this week (from Monday) and on the last ride, from the trip logs (BACKLOG F30). */

@@ -453,6 +453,18 @@ object WidgetText {
 /** Sleep on the bus, on Now (BACKLOG F30): counts only. */
 data class SleepUi(val title: String, val line: String)
 
+/** The sleep card (BACKLOG F47): what it says, big to small. Counts only: no map, stops or times. */
+data class SleepCardUi(val lead: String, val big: String, val after: String, val small: String?)
+
+object SleepCardText {
+    /** "I slept" / "14 h" / "on the bus in November" / "3 h 20 min this week"; null with nothing slept this month. */
+    fun of(monthMs: Long, weekMs: Long, month: java.time.Month): SleepCardUi? {
+        if (monthMs < 60_000) return null
+        val name = month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)
+        return SleepCardUi("I slept", SleepText.duration(monthMs), "on the bus in $name", "${SleepText.duration(weekMs)} this week".takeIf { weekMs >= 60_000 })
+    }
+}
+
 /** The week's proof that it works (roadmap moment 9): it stays on the phone, from the trip logs. */
 object RingWeekText {
     /** "This week: 9 stops, all woken in time" / "41 s before your stop on average"; null before any stop counts. */

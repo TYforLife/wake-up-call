@@ -47,7 +47,8 @@ class NotifyIsolationTest {
         // ShareIn: RECEIVES a place shared from Google Maps (PLAN Run 12); it must never send (checked below).
         // SpikeLog: Debug → Learn spike's recording, location hidden, on a tap (docs/LEARN.md L0); no message types (above).
         // ShareArrival: one line about your trip, on a tap (BACKLOG F16); no message types (checked below).
-        val allowed = setOf("ShareLine.kt", "TraceLogger.kt", "DataExport.kt", "ShareIn.kt", "SpikeLog.kt", "ShareArrival.kt")
+        // SleepCard: this month's sleep as an image, on a tap (BACKLOG F47); counts only, no message types (checked below).
+        val allowed = setOf("ShareLine.kt", "TraceLogger.kt", "DataExport.kt", "ShareIn.kt", "SpikeLog.kt", "ShareArrival.kt", "SleepCard.kt")
         val all = root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
         val users = all.filter { f -> code(f).any { (_, l) -> l.contains("ACTION_SEND") } }.map { it.name }.toSet()
         assertTrue("ShareLine.kt" in users, "share UI not found")
@@ -58,5 +59,9 @@ class NotifyIsolationTest {
         val arrival = all.first { it.name == "ShareArrival.kt" }
         val messages = code(arrival).filter { (_, l) -> listOf("MessageStore", "CapturedMessage", "PanelLine", "app.nodstop.brief").any { it in l } }
         assertTrue(messages.isEmpty(), "ShareArrival.kt shares your trip, never a message: $messages")
+        for (f in all.filter { it.name == "SleepCard.kt" }) {
+            val leak = code(f).filter { (_, l) -> listOf("MessageStore", "CapturedMessage", "PanelLine", "app.nodstop.brief", "LatLng", "legName").any { it in l } }
+            assertTrue(leak.isEmpty(), "SleepCard.kt shares counts only: never a message, a place or a stop: $leak")
+        }
     }
 }
