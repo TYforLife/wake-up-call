@@ -7,14 +7,22 @@ import app.nodstop.engine.LatLng
  * slightly cheeky welcome. Its outline on the map is the hull of its operator's stops. Pure: tested on the JVM.
  */
 object Regions {
-    data class Region(val name: String, val operator: String, val welcome: String)
+    /**
+     * [tagOff]: what to do with your card getting off, if the region's fares need it (BACKLOG F46: a sleepy rider who
+     * forgets pays the default fare). [hail]: how you stop a bus at the stop there.
+     */
+    data class Region(val name: String, val operator: String, val welcome: String, val tagOff: String? = null, val hail: String? = null)
 
     val all = listOf(
         Region(
             "Auckland · Tāmaki Makaurau", "Auckland Transport",
             "Kia ora, Auckland. Sleep on the bus: we'll wake you before your stop, and long before you move to Australia.",
+            tagOff = "Tag off your HOP card", hail = "wave it down",
         ),
     )
+
+    /** The region you ride in: Auckland, the only one so far (BACKLOG F37). */
+    val here: Region get() = all.first()
 
     /** The convex hull of [points] (monotone chain), counter-clockwise, closed (first point repeated). */
     fun hull(points: List<LatLng>): List<LatLng> {

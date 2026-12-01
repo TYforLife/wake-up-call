@@ -101,9 +101,9 @@ class TextsTest {
 
     @Test
     fun `awake for the stop, an early ring, an urgent ring, and a test ring`() {
-        assertEquals(AwakeUi("Get off at Harbour St", "About 45 s away. It's your last bus."), AwakeText.of(trip(status(phase = Phase.AWAKE, eta = 45.0))))
+        assertEquals(AwakeUi("Get off at Harbour St", "About 45 s away. It's your last bus. Tag off your HOP card."), AwakeText.of(trip(status(phase = Phase.AWAKE, eta = 45.0))))
         val three = trip(status(phase = Phase.AWAKE, eta = 45.0, leg = 0), leg = 0, legs = listOf("A", "B", "C"))
-        assertEquals("About 45 s away. Then bus 2 to B.", AwakeText.of(three).line)
+        assertEquals("About 45 s away. Then bus 2 to B. Tag off your HOP card.", AwakeText.of(three).line)
         val early = AwakeText.of(trip(status(phase = Phase.RIDING, ring = AlarmReason.FAILSAFE)))
         assertEquals("Stay on the bus", early.headline)
         assertTrue("ring again" in early.line)
@@ -287,5 +287,15 @@ class TextsTest {
         assertEquals(SleepUi("This week: 2 of 3 stops woken in time", "40 s before your stop on average"), RingWeekText.of(listOf(o(true, 40), o(true, null), o(false, null))))
         assertEquals("This week: 1 stop, woken in time", RingWeekText.of(listOf(o(true, null)))?.title)
         assertEquals(null, RingWeekText.of(emptyList()))
+    }
+
+    @Test
+    fun `the buzzes say the region's own words - tag off your HOP card, wave it down (F46)`() {
+        assertEquals("Get off now · tag off your HOP card", HeadsUpText.atStop())
+        assertEquals("Time to stand and wave it down · live", HeadsUpText.busClose(live = true))
+        val elsewhere = app.nodstop.data.Regions.Region("Elsewhere", "Op", "Hi")
+        assertEquals("Get off now", HeadsUpText.atStop(elsewhere))
+        assertEquals("Time to stand · timetable", HeadsUpText.busClose(live = false, region = elsewhere))
+        assertEquals(null, HeadsUpText.tagOff(elsewhere))
     }
 }

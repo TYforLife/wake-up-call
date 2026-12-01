@@ -558,9 +558,11 @@ The words come from pure, tested functions in `ui/v2/Texts.kt`, so the notificat
   where you get on, "NX2 due 7:43, then 7:51", or "Missed the 8:04? Next NX2 8:12" once one was due while you were
   there and left over 3 min ago (a question: it may be late). `TripService` works it out once a minute
   (`PlanText.waitLine`); the sheet shows the same line (BACKLOG F21, F22). Display only.
-- **At your stop**: the one-buzz nudge, "You're at Harbour St", "Get off now". On the same channel, doze at the stop
+- **At your stop**: the one-buzz nudge, "You're at Harbour St", "Get off now · tag off your HOP card" (the region's
+  own words, `Regions.Region.tagOff`, `HeadsUpText`; BACKLOG F46: a sleepy rider who forgets pays AT's default fare).
+  "You're awake" says it too. On the same channel, doze at the stop
   (BACKLOG F19): while you wait for a bus Plan a trip knows, one buzz when it's the chosen minutes away (Off, 1, 2, 3
-  or 5; 2 unless changed): "NX2 in about 2 min" / "Time to stand · live" (or "· timetable"). Once per bus, and not
+  or 5; 2 unless changed): "NX2 in about 2 min" / "Time to stand and wave it down · live" (or "· timetable"; Auckland's `hail`). Once per bus, and not
   when you started waiting with it already that close (`DozeAtStop`). A buzz, never the alarm.
 - **Wake-up alarm**: full-screen intent, colourised (accent; red when you passed your stop), insistent, on a
   channel that vibrates by itself, with an **I'm awake** action. Posted by `AlarmReceiver` first. Its two lines are the ring screen's (`RingText`): "Wake up" / "Harbour St is close".

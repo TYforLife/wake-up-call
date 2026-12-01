@@ -218,7 +218,7 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
 - [x] **F45. "You're off your bus's road."** (2026-12-01: "Off the 866's road · right bus?", `OffRoadTest`) On a bus Plan a trip knows, when your fixes stay well off its road (or the
   stop keeps getting further) while you move at bus speed, the sheet says so, so you notice the wrong bus or direction
   before you sleep. Without an AT key too. Words only; pure detection, tested against loops and GPS jitter.
-- [ ] **F46. "Tag off your HOP card"** on the get-off nudge and "You're awake" at your last stop, and "wave it down" on
+- [x] **F46. "Tag off your HOP card"** (2026-12-01; on every get-off, as AT's fares need) on the get-off nudge and "You're awake" at your last stop, and "wave it down" on
   F19's buzz (P2, P3). Auckland's words from `Regions`.
 - [ ] **F47. The sleep card** (P5): Now's sleep line → Share: an image, "I slept 14 h on the bus in November ·
   Sleepers", in the app's black and white with the pūkeko. Counts only: no map, stops or times.
