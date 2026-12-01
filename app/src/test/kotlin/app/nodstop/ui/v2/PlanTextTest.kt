@@ -62,6 +62,10 @@ class PlanTextTest {
         val addr = PlaceUi("1 Queen Street", "Auckland Central", LatLng(-36.84, 174.76), PlaceUi.Kind.ADDRESS)
         assertEquals(listOf("Your location", "Home", "Work"), PlanText.suggestions("", home, work, listOf(stop), listOf(addr), here = true).map { it.title })
         assertEquals(listOf("Work", "1 Queen Street", "Queen St"), PlanText.suggestions("queen", home, work, listOf(stop), listOf(addr), here = true).map { it.title })
+        // Where you last went, untyped (ideas round 4); a typed word narrows them too.
+        val gym = PlaceUi("City Gym", "Albert St", app.nodstop.engine.LatLng(-36.85, 174.76), PlaceUi.Kind.ADDRESS)
+        assertEquals(listOf("Your location", "Home", "Work", "City Gym"), PlanText.suggestions("", home, work, emptyList(), emptyList(), here = true, recents = listOf(gym)).map { it.title })
+        assertEquals(listOf("City Gym"), PlanText.suggestions("gym", null, null, emptyList(), emptyList(), here = false, recents = listOf(gym)).map { it.title })
         assertEquals("To work", PlanText.routeName(work))
         assertEquals("To Queen St", PlanText.routeName(stop))
         assertEquals("Leave now", PlanText.timeChip(null))

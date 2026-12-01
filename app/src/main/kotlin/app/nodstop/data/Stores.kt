@@ -390,17 +390,24 @@ class Settings(context: Context) {
     /** Home and work (PLAN Run 13, T5): "lat,lng|title|sub", on the phone only (never in the repo or a log). */
     data class Place(val lat: Double, val lng: Double, val title: String, val sub: String)
 
-    private fun place(key: String): Place? = prefs.getString(key, null)?.let { s ->
+    private fun decodePlace(s: String): Place? {
         val f = s.split('|')
         val ll = f[0].split(',')
         val lat = ll.getOrNull(0)?.toDoubleOrNull()
         val lng = ll.getOrNull(1)?.toDoubleOrNull()
-        if (lat == null || lng == null) null else Place(lat, lng, f.getOrElse(1) { "" }, f.getOrElse(2) { "" })
+        return if (lat == null || lng == null) null else Place(lat, lng, f.getOrElse(1) { "" }, f.getOrElse(2) { "" })
     }
+    private fun encodePlace(p: Place) = "${p.lat},${p.lng}|${p.title.replace('|', ' ').replace('\n', ' ')}|${p.sub.replace('|', ' ').replace('\n', ' ')}"
+    private fun place(key: String): Place? = prefs.getString(key, null)?.let(::decodePlace)
     private fun setPlace(key: String, p: Place?) {
-        prefs.edit().apply {
-            if (p == null) remove(key) else putString(key, "${p.lat},${p.lng}|${p.title.replace('|', ' ')}|${p.sub.replace('|', ' ')}")
-        }.apply()
+        prefs.edit().apply { if (p == null) remove(key) else putString(key, encodePlace(p)) }.apply()
+    }
+
+    /** Where you last planned to go, newest first, on the phone only (ideas round 4): Plan a trip offers them untyped. */
+    val recentPlaces: List<Place> get() = prefs.getString(KEY_RECENT_PLACES, null)?.split('\n')?.mapNotNull(::decodePlace).orEmpty()
+    fun addRecentPlace(p: Place) {
+        val kept = (listOf(p) + recentPlaces.filterNot { it.title == p.title && it.sub == p.sub }).take(MAX_RECENT_PLACES)
+        prefs.edit().putString(KEY_RECENT_PLACES, kept.joinToString("\n", transform = ::encodePlace)).apply()
     }
     val home: Place? get() = place(KEY_HOME)
     val work: Place? get() = place(KEY_WORK)
@@ -437,6 +444,8 @@ class Settings(context: Context) {
         const val KEY_SETUP_SEEN = "setup_seen"
         const val KEY_VERDICT_SEEN = "verdict_seen"
         const val KEY_HOME = "place_home"
+        const val KEY_RECENT_PLACES = "places_recent"
+        const val MAX_RECENT_PLACES = 5
         const val KEY_WORK = "place_work"
         const val KEY_LAST_ROUTE = "last_route_id"
         const val KEY_STARTS = "route_starts"
