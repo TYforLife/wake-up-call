@@ -540,7 +540,8 @@ Headset = any output device of type BT A2DP, BLE headset, wired headset or headp
 The words come from pure, tested functions in `ui/v2/Texts.kt`, so the notifications say what the screens say.
 
 - **Trip progress** (silent, tinted with the accent; `TripNoteText`, mockup `lock`): "Harbour St in 6 min",
-  "Alarm about 7:45", an accent progress bar, and two buttons (`TripNoteText.actions`, PLAN Run 10 A3):
+  "Wakes you 400 m before · about 7:45" (how it wakes you, so the lock screen alone says the alarm is armed; roadmap
+  moment 4; "Alarm about 7:45" when the stop's wake isn't known), an accent progress bar, and two buttons (`TripNoteText.actions`, PLAN Run 10 A3):
   - **I'm off this bus**, or **Skip this bus** while waiting for the next one. It ends the leg, or the trip on the
     last bus. It needs no unlock once this stop has rung or you're near it (300 m, or its wake distance if further); before
     that it asks you to unlock, so a pocket can't skip your alarm.
