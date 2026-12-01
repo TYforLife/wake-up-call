@@ -183,7 +183,7 @@ def marker(awake):
     else:
         shape = [(WHITE, rounded_rect(0, 0, MARKER, MARKER, 11)), (NIGHT, rounded_rect(RING, RING, MARKER - 2 * RING, MARKER - 2 * RING, 9.5))]
     bird = place_height(parts(awake), h + MARKER_NUDGE[0], h + MARKER_NUDGE[1], MARKER_BIRD)
-    return vector(MARKER, MARKER, colour_layers(bird), under=shape, unused_until="the trip map's you (ROADMAP G7, MapIcons in map/GoogleLook.kt)")
+    return vector(MARKER, MARKER, colour_layers(bird), under=shape)
 
 
 def vector(size_dp, viewport, layers, disc=None, under=(), unused_until=None):
