@@ -413,7 +413,9 @@ class TripService : Service() {
             val bus = draft.bus ?: return@run null
             val board = draft.boardCoords?.let { CoordParser.parse(it) } ?: return@run null
             val sinceS = clock - ((nowMs - since) / 1000).toInt()
-            PlanText.liveWaitLine(bus, Departures.next(ix, tt, board, bus, java.time.LocalDate.now(), sinceS - 60, count = 12), live, sinceS, clock)
+            val alight = t.legs.getOrNull(leg)?.stop
+            val sooner = alight?.let { Departures.sooner(ix, tt, bus, board, it, java.time.LocalDate.now(), clock - 60) }
+            PlanText.liveWaitLine(bus, Departures.next(ix, tt, board, bus, java.time.LocalDate.now(), sinceS - 60, count = 12), live, sinceS, clock, sooner)
         }
         waitCache = key to line
         return line

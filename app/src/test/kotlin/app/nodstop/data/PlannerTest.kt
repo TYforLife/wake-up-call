@@ -183,6 +183,17 @@ class PlannerTest {
     }
 
     @Test
+    fun `another bus that gets you there sooner - only when it arrives first (F22)`() {
+        val harbour = at("Test Harbour Station A")
+        val museum = at("Test Museum")
+        // Missed the 100 at 7:00: its next is 8:00 (there 8:10), but the 82 at 7:02 is there at 7:12.
+        assertEquals("82" to hm(7, 2), Departures.sooner(ix, tt, "100", harbour, museum, wednesday, hm(7, 1)))
+        // Before 7:00 the 100 is there at 7:10, first.
+        assertEquals(null, Departures.sooner(ix, tt, "100", harbour, museum, wednesday, hm(6, 55)))
+        assertEquals(null, Departures.sooner(ix, tt, "100", harbour, museum, saturday, hm(7, 1)), "no buses on a Saturday")
+    }
+
+    @Test
     fun `a leg's bus road and its timetabled ride, for the trip and the journey list (DESIGN 2-7)`() {
         val ride = Departures.course(ix, tt, "866", at("Test Farm Stop D"), at("Test Queen St"), wednesday, hm(6, 50))!!
         val c = ride.course

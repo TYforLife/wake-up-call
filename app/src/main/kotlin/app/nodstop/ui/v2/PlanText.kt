@@ -159,20 +159,23 @@ object PlanText {
      * was due while you were already there and left over 3 min ago (a question: it may just be late); else its next
      * ones, a minute late still counting ("NX2 due 7:43, then 7:51"). Null when none are due.
      */
-    fun waitLine(route: String, departuresS: List<Int>, waitingSinceS: Int, nowS: Int): String? {
+    fun waitLine(route: String, departuresS: List<Int>, waitingSinceS: Int, nowS: Int, sooner: Pair<String, Int>? = null): String? {
         val upcoming = departuresS.filter { it >= nowS - 60 }
         val missed = departuresS.lastOrNull { it >= waitingSinceS + 60 && it <= nowS - 180 }
-        if (missed != null && upcoming.isNotEmpty()) return "Missed the ${clock(missed)}? Next $route ${clock(upcoming.first())}"
-        return nextBus(route, upcoming)
+        // Another bus that gets you there first (BACKLOG F22): "…, or the 82 at 8:05".
+        val or = sooner?.let { (r, at) -> ", or the $r at ${clock(at)}" }.orEmpty()
+        if (missed != null && upcoming.isNotEmpty()) return "Missed the ${clock(missed)}? Next $route ${clock(upcoming.first())}$or"
+        if (missed != null && sooner != null) return "Missed the ${clock(missed)}? The ${sooner.first} at ${clock(sooner.second)} gets you there"
+        return nextBus(route, upcoming)?.let { it + or }
     }
 
     /**
      * [waitLine] with AT's live times (DESIGN §2.8): [departuresS] are the timetable's, [liveS] AT's time for those it
      * has (by timetabled time). Each departs at AT's time where known; " · live" when the next one's is AT's.
      */
-    fun liveWaitLine(route: String, departuresS: List<Int>, liveS: Map<Int, Int>, waitingSinceS: Int, nowS: Int): String? {
+    fun liveWaitLine(route: String, departuresS: List<Int>, liveS: Map<Int, Int>, waitingSinceS: Int, nowS: Int, sooner: Pair<String, Int>? = null): String? {
         val effective = departuresS.map { liveS[it] ?: it }.sorted()
-        val line = waitLine(route, effective, waitingSinceS, nowS) ?: return null
+        val line = waitLine(route, effective, waitingSinceS, nowS, sooner) ?: return null
         val next = departuresS.filter { (liveS[it] ?: it) >= nowS - 60 }.minByOrNull { liveS[it] ?: it }
         return if (next != null && liveS.containsKey(next)) "$line · live" else line
     }
