@@ -118,6 +118,11 @@ class PlanTextTest {
         assertEquals("Missed the 8:04? Next NX2 8:12", PlanText.waitLine("NX2", deps, s(8, 0), s(8, 7) + 30))
         assertEquals("NX2 due 8:12, then 8:20", PlanText.waitLine("NX2", deps, s(8, 5), s(8, 9)), "it left before you got there: not missed")
         assertEquals(null, PlanText.waitLine("NX2", listOf(s(7, 56)), s(7, 50), s(8, 30)), "none left today")
+        // AT cancelled the next one (F20): said first, and the next running one is what's due.
+        assertEquals("The 8:04 is cancelled · NX2 due 8:12, then 8:20", PlanText.liveWaitLine("NX2", deps, emptyMap(), s(8, 0), s(8, 2), cancelledS = setOf(s(8, 4))))
+        assertEquals("NX2 due 8:04, then 8:20", PlanText.liveWaitLine("NX2", deps, emptyMap(), s(8, 0), s(8, 2), cancelledS = setOf(s(8, 12))), "a later one cancelled: not first")
+        assertEquals(s(8, 4), PlanText.nextCancelled(deps, emptyMap(), s(8, 2), setOf(s(8, 4))))
+        assertEquals(null, PlanText.nextCancelled(deps, emptyMap(), s(8, 2), setOf(s(8, 12))))
         // The walk to where you get on comes first (F21).
         assertEquals("Walk 2 min to Queen St · NX2 due 8:04, then 8:12", PlanText.walkFirst(95.0, "Queen St", "NX2 due 8:04, then 8:12"))
         assertEquals("NX2 due 8:04", PlanText.walkFirst(20.0, "Queen St", "NX2 due 8:04"), "there already")

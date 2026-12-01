@@ -45,8 +45,8 @@ step is in brackets.
 ### 1. Before leaving: "Which bus, and when do I go?"
 - **Today:**
   - Plan a trip from AT's timetable, offline, with transfers: leave now, leave at, or arrive by.
-  - Home and work by address.
-  - It suggests the route you usually take at this time.
+  - Home and work by address, and your recent places, so a repeat trip needs no typing.
+  - It suggests the route you usually take at this time, with its next two buses on Now.
   - It shows a list of rides like Google's, with a map.
 - **Next:**
   - **G11. Search Google's places** ("Commercial Bay", a café, a friend's street) with autocomplete [Places].
@@ -55,11 +55,15 @@ step is in brackets.
     AT]. This is new: F43.
 
 ### 2. At the stop: "Is my bus coming? Can I shut my eyes now?"
-- **Today:** "NX2 due 8:09, then 8:12 · live" from AT.
+- **Today:**
+  - "Walk 2 min to Queen St · NX2 due 8:09, then 8:12 · live", "… or the 82 at 8:05" when another bus gets you
+    there first.
+  - ✓ **G8.** The coming bus on the map, and Google's traffic.
+  - ✓ **F19. Doze at the stop:** one buzz when your bus is about 2 min away (1–5 min, or off): "Time to stand and
+    wave it down".
+  - "Still waiting for your bus?" after an hour, so a forgotten trip doesn't drain the battery.
 - **Next:**
-  - **G8. The coming bus on the map**, moving towards you (F13 step 2) [AT].
-  - ✓ **F19. Doze at the stop:** one buzz when your bus is about 2 min away (1–5 min, or off) [AT, timetable].
-  - **F20. "Your bus is cancelled"**, with the next option [AT].
+  - ✓ **F20. "Your bus is cancelled"**, with the next option, and one buzz [AT].
 
 ### 3. Getting on: "Did it notice? Did I get on the right one?"
 - **Today:**
@@ -69,8 +73,8 @@ step is in brackets.
   - "Started past a stop" is offered.
 - **Next:**
   - **F9. The trip starts by itself** at your usual stop and time, with zero taps.
-  - **"You're on the NX2 ✓"** once you're matched to the right bus. If it's the wrong bus, it says so while you can
-    still get off [AT, the bus's road].
+  - ✓ **"On the NX2 ✓"** once AT matches you to the right bus; "You're on the 82. It doesn't stop at …" on the
+    wrong one; and without AT, "Off the 866's road · right bus?" (F45).
 
 ### 4. Falling asleep: "Will it really wake me?"
 - **Today:**
@@ -80,9 +84,10 @@ step is in brackets.
 - **Next:**
   - ✓ **One line of trust on the lock screen:** "Smales Farm in 6 min" / "Wakes you 400 m before · about 8:12".
   - **F2. Ready check:** earbuds in, volume up, battery enough.
-  - **G6. The right sections on the map:** the part of your bus's road you've ridden fades to grey, the part ahead stays
-    blue, and every stop on your bus is a small dot [Maps SDK].
-  - **G7. You as the pūkeko**: walking, then on a bus once you've boarded [Maps SDK].
+  - ✓ **G6. The right sections on the map:** the road ridden fades to grey, the road ahead stays blue, and every stop
+    to come is a small dot.
+  - ✓ **G7. You as the pūkeko**: awake on foot, asleep in the bus's window.
+  - ✓ Tap the sheet's alarm line to change when this stop wakes you.
 
 ### 5. Asleep: the app does the work
 - **Today:**
@@ -94,7 +99,8 @@ step is in brackets.
   - **G10. Today's traffic** when AT's live feed is missing. A car is never slower than the bus, so this only makes the
     alarm earlier [Routes, traffic].
   - **G3. The road checked against Google's roads**, used only where a stop moves more than 50 m [Roads].
-  - **F17. Battery saver:** slower GPS far from the stop.
+  - **F17. Battery saver:** slower GPS far from the stop, once F48's numbers say it's needed. ✓ F48: each trip's
+    battery use on Now ("Used 4% battery · in 38 min").
 
 ### 6. Waking up: "Where am I? Is this my stop?"
 - **Today:**
@@ -103,10 +109,11 @@ step is in brackets.
   - The ring escalates in your earbuds and buzzes.
   - Hold the volume key for "I'm awake".
 - **Next:**
-  - **The wake screen answers "where am I"**: "Your stop next · Smales Farm, 300 m", a map of you and the stop, and a
-    **Street View photo of the stop**, so a groggy brain recognises it [Maps SDK, Street View]. This is new: F44.
-  - **G9. Drag where it wakes you** along the road on the map: "rings 400 m before, about 1 min" [Maps SDK].
-  - **F4. Stop the alarm from the earbuds.**
+  - ✓ **F44. The wake screen answers "where am I":** "300 m · your stop is next · Press the bell", and a still map of
+    you and the stop. The Street View photo is on the wish list.
+  - ✓ **G9. Drag where it wakes you** along the road on the map.
+  - ✓ **F6. "1 stop"** before yours, as a wake choice.
+  - **F4. Stop the alarm from the earbuds:** waits for a design that can't be done asleep.
 
 ### 7. Missed it anyway: "Get me back"
 - **Today:** "I'm off this bus" from the notification.
@@ -120,8 +127,10 @@ step is in brackets.
   - Share my arrival.
 - **Next:**
   - **G2. Google's walking route and time** from the stop to where you're going, or to your next bus [Routes, walking].
-  - **F21. Transfer guide** in the notification: "Walk to Stop C, 2 min · NX2 in 6 min" [Routes walking, AT live].
-  - **F31. Weather at your stop:** "Rain at Smales Farm, umbrella."
+  - ✓ **F21. Transfer guide** in the notification: "Walk 2 min to Queen St · NX2 due 8:09".
+  - ✓ On "You're awake": "Tag off your HOP card. Then walk 2 min to Queen St for the NX2 at 8:12", or "Then a 6 min
+    walk" at the last stop.
+  - **F31. Weather at your stop:** waits for a free source that fits.
 
 ### 9. After: "Did it work?" (belief)
 - **Today:**
@@ -131,6 +140,7 @@ step is in brackets.
 - **Next:**
   - ✓ **A weekly line** on Now: "This week: 12 stops, all woken in time · 41 s before your stop on average". This is
     evidence, and it stays on the phone.
+  - ✓ **F47. The sleep card:** "I slept 14 h on the bus in November" as an image to share.
 
 ## Build order (product owner's call)
 

@@ -9,6 +9,10 @@ import app.nodstop.engine.LatLng
  * Fields it doesn't use are skipped. Pure: tested on the JVM with replies recorded from AT.
  */
 object GtfsRt {
+    /** TripDescriptor.ScheduleRelationship: the run won't come. */
+    private const val CANCELED = 3L
+    private const val DELETED = 7L
+
     /** One trip's update: its id, when AT last heard from it, its delay, and its stops' predicted times. */
     data class Trip(
         val tripId: String,
@@ -20,6 +24,8 @@ object GtfsRt {
         /** The trip's delay now (seconds late; negative: early), or null. */
         val delayS: Int?,
         val stops: List<StopTime>,
+        /** AT cancelled this run (GTFS Realtime's CANCELED or DELETED; BACKLOG F20). */
+        val cancelled: Boolean = false,
     )
 
     /** A stop's predicted [arrivalS] and [departureS] (epoch seconds), its delays and AT's uncertainty, or no data. */
@@ -73,7 +79,7 @@ object GtfsRt {
         }
     }
 
-    private class Descriptor(var tripId: String? = null, var startDate: String? = null, var routeId: String? = null)
+    private class Descriptor(var tripId: String? = null, var startDate: String? = null, var routeId: String? = null, var relationship: Long? = null)
 
     private fun descriptor(r: Reader): Descriptor {
         val d = Descriptor()
@@ -82,6 +88,7 @@ object GtfsRt {
                 f == 1 && w == LEN -> d.tripId = r.string()
                 f == 3 && w == LEN -> d.startDate = r.string()
                 f == 5 && w == LEN -> d.routeId = r.string()
+                f == 4 && w == VARINT -> d.relationship = r.varint()
                 else -> r.skip(w)
             }
         }
@@ -110,7 +117,7 @@ object GtfsRt {
                 else -> r.skip(w)
             }
         }
-        return Trip(d.tripId.orEmpty(), d.startDate, d.routeId, vehicle, ts, delay, stops)
+        return Trip(d.tripId.orEmpty(), d.startDate, d.routeId, vehicle, ts, delay, stops, cancelled = d.relationship == CANCELED || d.relationship == DELETED)
     }
 
     private class Event(var time: Long? = null, var delay: Int? = null, var uncertainty: Int? = null)

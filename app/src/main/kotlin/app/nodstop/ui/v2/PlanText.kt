@@ -183,12 +183,23 @@ object PlanText {
      * [waitLine] with AT's live times (DESIGN §2.8): [departuresS] are the timetable's, [liveS] AT's time for those it
      * has (by timetabled time). Each departs at AT's time where known; " · live" when the next one's is AT's.
      */
-    fun liveWaitLine(route: String, departuresS: List<Int>, liveS: Map<Int, Int>, waitingSinceS: Int, nowS: Int, sooner: Pair<String, Int>? = null): String? {
-        val effective = departuresS.map { liveS[it] ?: it }.sorted()
-        val line = waitLine(route, effective, waitingSinceS, nowS, sooner) ?: return null
-        val next = departuresS.filter { (liveS[it] ?: it) >= nowS - 60 }.minByOrNull { liveS[it] ?: it }
-        return if (next != null && liveS.containsKey(next)) "$line · live" else line
+    fun liveWaitLine(
+        route: String, departuresS: List<Int>, liveS: Map<Int, Int>, waitingSinceS: Int, nowS: Int, sooner: Pair<String, Int>? = null,
+        /** Runs AT cancelled (BACKLOG F20), by timetabled time: not due, and said first when the next one is. */
+        cancelledS: Set<Int> = emptySet(),
+    ): String? {
+        val running = departuresS.filter { it !in cancelledS }
+        val effective = running.map { liveS[it] ?: it }.sorted()
+        val gone = nextCancelled(departuresS, liveS, nowS, cancelledS)
+        val line = waitLine(route, effective, waitingSinceS, nowS, sooner)
+        val next = running.filter { (liveS[it] ?: it) >= nowS - 60 }.minByOrNull { liveS[it] ?: it }
+        val withLive = line?.let { if (next != null && liveS.containsKey(next)) "$it · live" else it }
+        return gone?.let { "The ${clock(it)} is cancelled" + (withLive?.let { w -> " · $w" } ?: "") } ?: withLive
     }
+
+    /** The next run is cancelled (BACKLOG F20): [liveWaitLine]'s first words; null when it isn't. */
+    fun nextCancelled(departuresS: List<Int>, liveS: Map<Int, Int>, nowS: Int, cancelledS: Set<Int>): Int? =
+        cancelledS.filter { it >= nowS - 60 }.minOrNull()?.takeIf { c -> departuresS.filter { it !in cancelledS }.none { (liveS[it] ?: it) in (nowS - 60) until c } }
 
     /**
      * The transfer guide (BACKLOG F21): while you still have a walk to where you get on, it comes first: "Walk 2 min

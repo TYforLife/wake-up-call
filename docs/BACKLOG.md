@@ -257,7 +257,8 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
   customizable to 1 minute") when your bus is about 2 min away, so you can stand and hail it: "NX2 in about 2 min /
   Time to stand · live". AT's time when fresh, else the timetable's, labelled. Settings → Alarm sound → Buzz when my
   bus is close: Off, 1, 2 (default), 3 or 5 min (`DozeAtStop`, 2026-12-01).
-- [ ] **F20. Late or cancelled bus alerts**, with the next option, from AT's alerts and trip updates (needs F13's
+- [x] **F20. Late or cancelled bus alerts** (2026-12-01, cancelled: "The 8:04 is cancelled · NX2 due 8:12" and one
+  buzz, "Next NX2 8:12"; late was already there as AT's live times), with the next option, from AT's alerts and trip updates (needs F13's
   key). Notifications only; never changes an alarm.
 - [ ] **F17. Battery saver.** Slower GPS far from your stop, back to 1–2 s near it. A slower rate may only make the
   failsafe fire earlier; the property tests run with it. Battery per trip measured on the A17.
