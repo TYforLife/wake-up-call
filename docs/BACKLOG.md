@@ -332,6 +332,9 @@ Kept and built:
 - **"Still waiting for your bus?"** A trip started by mistake that never gets on a bus keeps GPS on for hours, and
   that's the battery the next ride needs. After an hour of waiting, one quiet notification with Stop trip (after
   unlocking). It never stops a trip by itself: the dead-man's switch is yours to turn off.
+- **"Press the bell"** on the ring screen, on a bus: Auckland's buses stop only when asked, so a sleeper who wakes in
+  time but doesn't ask is still carried past. Region words (`Regions.Region.bell`); not on a train or ferry, nor
+  when GPS is lost (that line says to check where you are).
 
 ## Wish list (not planned; Tae may pick one up later)
 - **A Street View photo of your stop on the wake screen** (Tae, 2026-12-01: "keep it out of scope. Put it in wish

@@ -153,6 +153,11 @@ class TextsTest {
         assertEquals(null, RingText.of("Harbour St", AlarmReason.FAILSAFE, false, false, null, 300.0, 1).where, "GPS lost: the distance is old")
         assertEquals(null, RingText.of("Harbour St", AlarmReason.WAKE, true, false, null, 300.0, 1).where, "passed it: no distance to it")
         assertEquals(null, RingText.where(null, null))
+        // On a bus: press the bell, or it carries you past (ideas round 3).
+        assertEquals("300 m · your stop is next · Press the bell", RingText.of("Harbour St", AlarmReason.WAKE, false, false, 45.0, 296.0, 1, HeadsUpText.bell(onBus = true)).where)
+        assertEquals("Press the bell", RingText.of("Harbour St", AlarmReason.WAKE, false, false, null, null, null, HeadsUpText.bell(onBus = true)).where)
+        assertEquals(null, HeadsUpText.bell(onBus = false), "a train stops anyway")
+        assertEquals(null, RingText.of("Harbour St", AlarmReason.FAILSAFE, false, false, null, 300.0, 1, "Press the bell").where, "GPS lost: check where you are first")
         assertEquals("Tracking carries on from here.", AwakeText.of(null, test = false).line)
     }
 

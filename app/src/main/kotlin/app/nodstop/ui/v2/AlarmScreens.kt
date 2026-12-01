@@ -70,7 +70,10 @@ fun AlarmRing(text: RingTextUi, holdMs: Int, onAwake: () -> Unit, holdProgress: 
 fun AlarmRingHost(ring: RingService.RingUi, onAwake: () -> Unit, holdMs: Int = 1_000) {
     val trip by TripService.status.collectAsState()
     val t = trip
-    val text = RingText.of(ring.legName, ring.reason, ring.overshoot, ring.test, t?.status?.etaS, t?.status?.distanceM, t?.status?.stopsLeft)
+    val text = RingText.of(
+        ring.legName, ring.reason, ring.overshoot, ring.test, t?.status?.etaS, t?.status?.distanceM, t?.status?.stopsLeft,
+        HeadsUpText.bell(onBus = t != null && t.legModes.getOrNull(t.legIndex).let { it == null || it == app.nodstop.engine.Mode.BUS }),
+    )
     val me = t?.status?.position
     val stop = t?.legStops?.getOrNull(t.legIndex)
     NodstopV2Theme(dark = true) {

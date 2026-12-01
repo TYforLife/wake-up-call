@@ -751,8 +751,9 @@ screen of a first run opens with the icon and the name instead of Back, and one 
 - **The ring** (`ring`):
   - Black in both themes. "Wake up" (or "Urgent message"), then one line ("Harbour St in about 45 s", is close,
     passed, GPS, test).
-  - Where you are, for a groggy glance (BACKLOG F44): "300 m · your stop is next" under it on an ordinary wake
-    (`RingText.where`), and a still Google map of you and your stop (`WakeMap`, lite mode; a tap does nothing). The
+  - Where you are, for a groggy glance (BACKLOG F44): "300 m · your stop is next · Press the bell" under it on an
+    ordinary wake (`RingText.where`; the bell on a bus, from the region's words, `HeadsUpText.bell`: Auckland's buses
+    stop only when asked, so waking in time isn't enough), and a still Google map of you and your stop (`WakeMap`, lite mode; a tap does nothing). The
     screen only shows more: the ring itself is `RingService`'s, unchanged.
   - A round button you hold for 1 s; the ring fills in orange. Or hold volume down.
   - Messages wait for the next screen.
