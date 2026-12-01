@@ -758,7 +758,9 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - A round button you hold for 1 s; the ring fills in orange. Or hold volume down.
   - Messages wait for the next screen.
 - **After "I'm awake"** (`awake`):
-  - "Now", then what to do: get off and what comes next, or stay on after an early ring, and why.
+  - "Now", then what to do: get off and what comes next, or stay on after an early ring, and why. With a change
+    Plan a trip knows: "Then walk 2 min to Queen St for the NX2 at 8:12." (the timetable's next departure after
+    you'd get there, `AwakeText.change`); at the last stop, "Tag off your HOP card. Then a 6 min walk."
   - Then While you slept as plain rows (tap one to share it), then Done.
 - **Routes** (`routes`): **Plan a trip** (PLAN Run 13, T4), like Google's:
   - From (Your location by default) and To, each with suggestions as you type: Home and Work, addresses, then AT

@@ -347,6 +347,19 @@ Dropped:
 - "Leave by 7:35" on Now: Now doesn't know you're at the route's start, so it could say the wrong time.
 - Te reo greetings (P4) and native-bird alarms (P1): brand and words are the design session's, and Tae picks them.
 
+### Round 5 (2026-12-01)
+Kept and built:
+- **The change, exactly, on "You're awake":** "Then walk 2 min to Queen St for the NX2 at 8:12." in place of "Then bus
+  2 to B.", from the route's next leg (Plan a trip's bus, where you get on and the walk) and the timetable's next
+  departure after you'd get there. Tae's "From work" is three buses: this is the groggiest moment of it.
+
+Dropped, for now:
+- **F4, stop the alarm from the earbuds:** wanted ("actually pretty nice"), but a squeeze against a pillow would
+  silence the alarm without you awake, the one failure the app exists to prevent. Revisit only with a design that
+  can't be done asleep (say, a press that pauses for 30 s and rings again unless the phone confirms).
+- **F31, weather at your stop:** Open-Meteo is free only for non-commercial use, and the others need an identifying
+  User-Agent or cost per call. Low on Tae's list; wait until a source fits.
+
 ## Wish list (not planned; Tae may pick one up later)
 - **A Street View photo of your stop on the wake screen** (Tae, 2026-12-01: "keep it out of scope. Put it in wish
   list"). F44's map is there instead. Free for one rider; about $3,500–7,000 a month at 10,000, or $200–700 if only shown

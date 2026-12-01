@@ -106,6 +106,10 @@ class TextsTest {
         assertEquals("About 45 s away. It's your last bus. Tag off your HOP card. Then a 6 min walk.", AwakeText.of(trip(status(phase = Phase.AWAKE, eta = 45.0)), walkAfterS = 350).line)
         val three = trip(status(phase = Phase.AWAKE, eta = 45.0, leg = 0), leg = 0, legs = listOf("A", "B", "C"))
         assertEquals("About 45 s away. Then bus 2 to B. Tag off your HOP card.", AwakeText.of(three).line)
+        // The bus after this one, exactly (ideas round 5).
+        assertEquals("About 45 s away. Then walk 2 min to Queen St for the NX2 at 8:12. Tag off your HOP card.", AwakeText.of(three, nextLeg = NextLegUi("NX2", "Queen St", 100, 8 * 3600 + 12 * 60)).line)
+        assertEquals("Then the NX2 from Queen St at 8:12.", AwakeText.change(NextLegUi("NX2", "Queen St", 20, 8 * 3600 + 12 * 60)))
+        assertEquals("Then the NX2 from Queen St.", AwakeText.change(NextLegUi("NX2", "Queen St", null, null)))
         val early = AwakeText.of(trip(status(phase = Phase.RIDING, ring = AlarmReason.FAILSAFE)))
         assertEquals("Stay on the bus", early.headline)
         assertTrue("ring again" in early.line)
