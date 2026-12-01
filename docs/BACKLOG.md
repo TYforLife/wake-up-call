@@ -215,7 +215,7 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
 
 ## Medium
 
-- [ ] **F45. "You're off your bus's road."** On a bus Plan a trip knows, when your fixes stay well off its road (or the
+- [x] **F45. "You're off your bus's road."** (2026-12-01: "Off the 866's road · right bus?", `OffRoadTest`) On a bus Plan a trip knows, when your fixes stay well off its road (or the
   stop keeps getting further) while you move at bus speed, the sheet says so, so you notice the wrong bus or direction
   before you sleep. Without an AT key too. Words only; pure detection, tested against loops and GPS jitter.
 - [ ] **F46. "Tag off your HOP card"** on the get-off nudge and "You're awake" at your last stop, and "wave it down" on

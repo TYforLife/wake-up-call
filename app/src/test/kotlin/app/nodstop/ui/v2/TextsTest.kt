@@ -274,6 +274,10 @@ class TextsTest {
         assertEquals("Harbour St", TripSheetText.of(other, clock, bus = "866").stop)
         val goes = trip(status()).copy(otherBus = app.nodstop.data.LiveMatch.OtherBus("82", reachesStop = true))
         assertEquals("On the 82 · it stops at too", TripSheetText.of(goes, clock, bus = "866").eyebrow)
+        // Off the bus's road by GPS alone (F45), unless AT sees you on yours.
+        val off = trip(status().copy(stopsLeft = 4, offRoad = true))
+        assertEquals("Off the 866's road · right bus?", TripSheetText.of(off, clock, bus = "866").eyebrow)
+        assertEquals("On the 866 ✓ · 4 stops to", TripSheetText.of(off.copy(onYourBus = true), clock, bus = "866").eyebrow)
     }
 
     @Test
