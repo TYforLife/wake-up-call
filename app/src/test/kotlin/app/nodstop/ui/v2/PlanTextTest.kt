@@ -114,6 +114,11 @@ class PlanTextTest {
         assertEquals("Missed the 8:04? Next NX2 8:12", PlanText.waitLine("NX2", deps, s(8, 0), s(8, 7) + 30))
         assertEquals("NX2 due 8:12, then 8:20", PlanText.waitLine("NX2", deps, s(8, 5), s(8, 9)), "it left before you got there: not missed")
         assertEquals(null, PlanText.waitLine("NX2", listOf(s(7, 56)), s(7, 50), s(8, 30)), "none left today")
+        // The walk to where you get on comes first (F21).
+        assertEquals("Walk 2 min to Queen St · NX2 due 8:04, then 8:12", PlanText.walkFirst(95.0, "Queen St", "NX2 due 8:04, then 8:12"))
+        assertEquals("NX2 due 8:04", PlanText.walkFirst(20.0, "Queen St", "NX2 due 8:04"), "there already")
+        assertEquals("Walk 5 min to Queen St", PlanText.walkFirst(290.0, "Queen St", null))
+        assertEquals("NX2 due 8:04", PlanText.walkFirst(null, "Queen St", "NX2 due 8:04"))
         // Another bus there sooner (F22).
         assertEquals("Missed the 8:04? Next NX2 8:12, or the 82 at 8:09", PlanText.waitLine("NX2", deps, s(8, 0), s(8, 7) + 30, "82" to s(8, 9)))
         assertEquals("NX2 due 8:04, then 8:12, or the 82 at 8:03", PlanText.waitLine("NX2", deps, s(8, 0), s(8, 2), "82" to s(8, 3)))

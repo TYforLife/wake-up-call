@@ -180,6 +180,16 @@ object PlanText {
         return if (next != null && liveS.containsKey(next)) "$line · live" else line
     }
 
+    /**
+     * The transfer guide (BACKLOG F21): while you still have a walk to where you get on, it comes first: "Walk 2 min
+     * to Queen St · NX2 due 8:09". [walkS]: the walk left, in seconds; under half a minute you're there.
+     */
+    fun walkFirst(walkS: Double?, board: String?, line: String?): String? {
+        if (walkS == null || walkS < 30 || board == null) return line
+        val walk = "Walk ${kotlin.math.ceil(walkS / 60).toInt()} min to $board"
+        return if (line == null) walk else "$walk · $line"
+    }
+
     /** The trip sheet while you wait (BACKLOG): "871 due 7:43, then 7:51"; null when none are due. */
     fun nextBus(route: String, departures: List<Int>): String? = when (departures.size) {
         0 -> null
