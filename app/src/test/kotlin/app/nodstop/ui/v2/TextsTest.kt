@@ -159,6 +159,9 @@ class TextsTest {
         val riding = TripNoteText.of(trip(status().copy(startDistanceM = 7_312.5)), clock)
         assertEquals(TripNoteUi("Harbour St in 6 min", "Alarm about 7:45", 68), riding)
         assertEquals("Alarm about 7:45 · Quiet trip", TripNoteText.of(trip(status()), clock, "Quiet trip").text)
+        // How it wakes you, on the lock screen (roadmap moment 4).
+        assertEquals("Wakes you 400 m before · about 7:45", TripNoteText.of(trip(status().copy(wake = Wake.Distance(400.0))), clock).text)
+        assertEquals("Wakes you 2 min before · about 7:45", TripNoteText.of(trip(status().copy(wake = Wake.Time(120.0))), clock).text)
         assertEquals(null, TripNoteText.of(trip(status()), clock).progress)
         val lost = TripNoteText.of(trip(status(gpsOk = false, age = 40.0)), { "7:44" })
         assertEquals("Harbour St · GPS lost" to "Alarm at 7:44 at the latest", lost.title to lost.text)

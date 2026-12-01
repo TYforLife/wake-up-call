@@ -78,7 +78,7 @@ step is in brackets.
   - The ride report says how early it rang last time.
   - Sleep stats.
 - **Next:**
-  - **One line of trust on the lock screen:** "Armed · wakes you 400 m before Smales Farm, about 8:12."
+  - ✓ **One line of trust on the lock screen:** "Smales Farm in 6 min" / "Wakes you 400 m before · about 8:12".
   - **F2. Ready check:** earbuds in, volume up, battery enough.
   - **G6. The right sections on the map:** the part of your bus's road you've ridden fades to grey, the part ahead stays
     blue, and every stop on your bus is a small dot [Maps SDK].

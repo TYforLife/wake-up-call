@@ -255,7 +255,8 @@ data class TripNoteUi(val title: String, val text: String, val progress: Int?)
 
 object TripNoteText {
     /**
-     * - riding: "Harbour St in 6 min" / "Alarm about 7:45"
+     * - riding: "Harbour St in 6 min" / "Wakes you 400 m before · about 7:45" (how it wakes you, on the lock screen:
+     *   roadmap moment 4), or "Alarm about 7:45" when the stop's wake isn't known
      * - GPS lost: "Harbour St · GPS lost" / "Alarm at 7:44 at the latest"
      * - waiting: "Harbour St · waiting for the bus" (or "Waiting for bus 2 · Harbour St") / "Alarm set until you're on it"
      * [quiet] (the quiet-trip note) goes after the second line. [nextBus]: while you wait for a bus Plan a trip knows,
@@ -279,7 +280,7 @@ object TripNoteText {
             else -> {
                 val eta = s.etaS?.let { "$stop in ${TripSheetText.minutes(it)}" }
                 (eta ?: s.distanceM?.let { "$stop · ${TripService.distance(it)}" } ?: "$stop · finding you") to
-                    (aimAt?.let { "Alarm about $it" } ?: "Alarm on")
+                    (aimAt?.let { at -> s.wake?.let { "Wakes you ${WakeChoice.before(it)} · about $at" } ?: "Alarm about $at" } ?: "Alarm on")
             }
         }
         val start = s.startDistanceM
