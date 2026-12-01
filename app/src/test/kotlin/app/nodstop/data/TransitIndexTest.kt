@@ -19,6 +19,14 @@ class TransitIndexTest {
     }
 
     @Test
+    fun `a place tapped on the map is the stop under it, and nothing when no stop is that near`() {
+        val s = ix.stops.first()
+        val beside = LatLng(s.pos.lat + 0.0002, s.pos.lng) // about 22 m north
+        assertEquals(s, ix.nearestStop(beside, 40.0))
+        assertEquals(null, ix.nearestStop(LatLng(s.pos.lat + 0.01, s.pos.lng + 0.01), 40.0), "a café a km away")
+    }
+
+    @Test
     fun `routes know their mode from the feed - a train is a train, anything unknown a bus (F29)`() {
         val withModes = TransitIndex.parse(res("stops.tsv"), res("routes.tsv"), res("modes.tsv"))
         assertEquals(app.nodstop.engine.Mode.TRAIN, withModes.modeOf("22"))

@@ -22,7 +22,8 @@ URL: <https://github.com/tyforlife/wake-up-call/blob/main/docs/privacy.md>
 Google's form counts data as "collected" when it is sent off the phone. Sleepers keeps trips, GPS tracks, stops,
 learned rides and captured chat notifications on the phone. A few requests do go out (`docs/privacy.md`):
 
-- map tiles from OpenFreeMap for the area on the screen;
+- Google's map (Maps SDK for Android) for the area on the screen; the SDK itself also sends Google device data,
+  crash reports and an ID of its own ([Google's list](https://developers.google.com/maps/documentation/android-sdk/play-data-disclosure));
 - **Plan a trip**: its start and end points, which is the current position when you start from "here", go to
   OpenStreetMap's Overpass (footpaths in about 2 km) and FOSSGIS's foot router (exact points);
 - a pasted `maps.app.goo.gl` link sent to Google, to open it.
@@ -33,7 +34,8 @@ Over-declaring costs nothing, so declare location fully:
 | --- | --- |
 | Does your app collect or share any of the required user data types? | Yes |
 | Location → **Precise location** and **Approximate location** | Collected: **Yes**. Shared: **Yes** (public OpenStreetMap services, to plan walks). Processed ephemerally: **Yes**. Required: **No** (only Plan a trip and the map). Purpose: **App functionality**. |
-| Messages, contacts, personal info, files, app activity, device IDs | Not collected (While You Slept reads notifications in memory on the phone only, DESIGN §10 W3) |
+| Device or other IDs; App info and performance → **Crash logs**, **Diagnostics** | Collected: **Yes**, by Google's Maps SDK (its pseudonymous ID, device data, crashes). Shared: **No**. Processed ephemerally: **No**. Required: **Yes**. Purpose: **App functionality**, **Analytics**. |
+| Messages, contacts, personal info, files, app activity | Not collected (While You Slept reads notifications in memory on the phone only, DESIGN §10 W3) |
 | Is all user data encrypted in transit? | Yes (https only) |
 | Do you provide a way for users to request that their data be deleted? | Nothing is kept off the phone. Uninstalling deletes everything; Settings → Debug → **Forget all learned stops** deletes learned rides. |
 

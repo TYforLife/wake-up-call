@@ -266,8 +266,9 @@ fun StopHost(routeId: String, leg: Int, fresh: Boolean, back: () -> Unit) {
         map = { m ->
             PickerMap(
                 start, LocalN.current, moveTo, moveTick, me, { centre = it }, m,
-                // Tap a bus stop on the map: it becomes this stop, with its name (PLAN Run 12, C2).
-                onBusStopTap = { n, p -> place(MapsLink.Place(n, p)) },
+                // Tap a bus stop on the map: AT's stop there becomes this stop, with its name (PLAN Run 12, C2). A
+                // café or anything else that isn't a stop does nothing.
+                onPlaceTap = { _, p -> index?.nearestStop(p, StopText.TAP_M)?.let { s -> place(MapsLink.Place(s.name, s.pos)) } },
             )
         },
         modifier = Modifier.navigationBarsPadding(),

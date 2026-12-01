@@ -1,0 +1,201 @@
+package app.nodstop.map
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import app.nodstop.engine.LatLng
+import app.nodstop.ui.v2.NColors
+import com.google.android.gms.maps.model.BitmapDescriptor
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
+import com.google.android.gms.maps.model.Dot
+import com.google.android.gms.maps.model.Gap
+import com.google.android.gms.maps.model.JointType
+import com.google.android.gms.maps.model.LatLngBounds
+import com.google.android.gms.maps.model.RoundCap
+import com.google.android.gms.maps.model.PointOfInterest
+import com.google.maps.android.compose.CameraPositionState
+import com.google.maps.android.compose.ComposeMapColorScheme
+import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.GoogleMapComposable
+import com.google.maps.android.compose.MapUiSettings
+import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.Polyline
+import com.google.maps.android.compose.rememberUpdatedMarkerState
+import com.google.android.gms.maps.model.LatLng as GLatLng
+import androidx.compose.ui.graphics.Color as ComposeColor
+
+/** A point for Google's map. */
+internal fun LatLng.g(): GLatLng = GLatLng(lat, lng)
+
+/** The smallest box holding [pts] (at least one). */
+internal fun bounds(pts: List<LatLng>): LatLngBounds = LatLngBounds.builder().apply { pts.forEach { include(it.g()) } }.build()
+
+/**
+ * Google's map as every screen of Sleepers shows it (PLAN Run 16): Google's own day or night map, no toolbar, zoom
+ * buttons or location button (the screens have their own), the compass when [rotate] lets it turn. Tilt stays off.
+ */
+@Composable
+internal fun SleepersMap(
+    camera: CameraPositionState,
+    colors: NColors,
+    modifier: Modifier = Modifier,
+    rotate: Boolean = false,
+    padding: PaddingValues = PaddingValues(),
+    onMapClick: ((GLatLng) -> Unit)? = null,
+    onPOIClick: ((PointOfInterest) -> Unit)? = null,
+    onMapLoaded: () -> Unit = {},
+    content: @Composable @GoogleMapComposable () -> Unit = {},
+) {
+    GoogleMap(
+        modifier = modifier,
+        cameraPositionState = camera,
+        uiSettings = MapUiSettings(
+            compassEnabled = rotate, mapToolbarEnabled = false, myLocationButtonEnabled = false, zoomControlsEnabled = false,
+            rotationGesturesEnabled = rotate, tiltGesturesEnabled = false, indoorLevelPickerEnabled = false,
+        ),
+        contentPadding = padding,
+        mapColorScheme = if (colors.dark) ComposeMapColorScheme.DARK else ComposeMapColorScheme.LIGHT,
+        onMapClick = onMapClick,
+        onPOIClick = onPOIClick,
+        onMapLoaded = onMapLoaded,
+        content = content,
+    )
+}
+
+/** Sleepers' marks as Google draws its own: discs, the blue dot and its heading beam. Made once per colours. */
+internal class MapIcons(c: MapPalette.Colors, private val density: Float) {
+    private val blue = c.me.toInt()
+    val stop: BitmapDescriptor = disc(5f, Color.WHITE, c.otherStop.toInt(), 2.5f)
+    val onOff: BitmapDescriptor = disc(6f, Color.WHITE, c.routeCasing.toInt(), 3f)
+    val wake: BitmapDescriptor = disc(6f, Color.WHITE, blue, 3f)
+    val me: BitmapDescriptor = dot()
+    val beam: BitmapDescriptor = BitmapDescriptorFactory.fromBitmap(beamBitmap())
+
+    private fun px(dp: Float) = dp * density
+
+    /** A disc of [rDp] with a [strokeDp] ring, centred in its bitmap. */
+    private fun disc(rDp: Float, fill: Int, ring: Int, strokeDp: Float): BitmapDescriptor {
+        val size = (2 * px(rDp + strokeDp)).toInt() + 2
+        val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val cv = Canvas(b)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val mid = size / 2f
+        p.color = ring
+        cv.drawCircle(mid, mid, px(rDp + strokeDp), p)
+        p.color = fill
+        cv.drawCircle(mid, mid, px(rDp), p)
+        return BitmapDescriptorFactory.fromBitmap(b)
+    }
+
+    /** You: a faint halo, then the blue dot in its white ring. */
+    private fun dot(): BitmapDescriptor {
+        val size = (2 * px(18f)).toInt()
+        val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val cv = Canvas(b)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val mid = size / 2f
+        p.color = Color.argb(38, Color.red(blue), Color.green(blue), Color.blue(blue))
+        cv.drawCircle(mid, mid, mid, p)
+        p.color = Color.WHITE
+        cv.drawCircle(mid, mid, px(11f), p)
+        p.color = blue
+        cv.drawCircle(mid, mid, px(8f), p)
+        return BitmapDescriptorFactory.fromBitmap(b)
+    }
+
+    /** The heading beam behind the blue dot: a soft wedge pointing up, turned by the marker to your heading. */
+    private fun beamBitmap(): Bitmap {
+        val size = px(72f).toInt()
+        val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val cv = Canvas(b)
+        val mid = size / 2f
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.shader = RadialGradient(
+            mid, mid, mid,
+            intArrayOf(Color.argb(150, Color.red(blue), Color.green(blue), Color.blue(blue)), Color.argb(0, Color.red(blue), Color.green(blue), Color.blue(blue))),
+            null, Shader.TileMode.CLAMP,
+        )
+        cv.drawArc(RectF(0f, 0f, size.toFloat(), size.toFloat()), -125f, 70f, true, p)
+        return b
+    }
+}
+
+@Composable
+internal fun rememberMapIcons(colors: NColors): MapIcons {
+    val density = LocalDensity.current.density
+    return remember(colors.dark, density) { MapIcons(MapPalette.colors(colors.dark), density) }
+}
+
+private val CENTRE = Offset(0.5f, 0.5f)
+
+/** A mark centred on [pos]; tapping it does [onClick], or nothing. */
+@Composable
+@GoogleMapComposable
+internal fun Mark(pos: LatLng, icon: BitmapDescriptor, label: String, alpha: Float = 1f, z: Float = 1f, onClick: (() -> Unit)? = null) {
+    Marker(
+        state = rememberUpdatedMarkerState(pos.g()), icon = icon, anchor = CENTRE, alpha = alpha, zIndex = z,
+        contentDescription = label, onClick = { onClick?.invoke(); true },
+    )
+}
+
+/** Your stop or where you're going: Google's own red pin. */
+@Composable
+@GoogleMapComposable
+internal fun Pin(pos: LatLng, label: String, onClick: (() -> Unit)? = null) {
+    Marker(state = rememberUpdatedMarkerState(pos.g()), contentDescription = label, zIndex = 3f, onClick = { onClick?.invoke(); true })
+}
+
+/** You: the blue dot, with the beam turned to [bearing] when known (it turns with the map). */
+@Composable
+@GoogleMapComposable
+internal fun Me(pos: LatLng, bearing: Double?, icons: MapIcons) {
+    if (bearing != null) Marker(
+        state = rememberUpdatedMarkerState(pos.g()), icon = icons.beam, anchor = CENTRE, flat = true,
+        rotation = bearing.toFloat(), zIndex = 4f, contentDescription = null, onClick = { true },
+    )
+    Mark(pos, icons.me, "You", z = 5f)
+}
+
+/** A bus's road: route blue on a darker edge when [current], else grey under it. Widths in dp. */
+@Composable
+@GoogleMapComposable
+internal fun Road(points: List<LatLng>, c: MapPalette.Colors, current: Boolean, density: Float) {
+    if (points.size < 2) return
+    val pts = points.map { it.g() }
+    if (current) {
+        Line(pts, c.routeCasing, 8f * density, 1f)
+        Line(pts, c.route, 5.5f * density, 2f)
+    } else {
+        Line(pts, c.otherStop, 4.5f * density, 0.5f, alpha = 0.7f)
+    }
+}
+
+/** A walk: Google's grey dots, lighter when only estimated (a straight line, BACKLOG F39). */
+@Composable
+@GoogleMapComposable
+internal fun Walk(points: List<LatLng>, estimated: Boolean, c: MapPalette.Colors, density: Float) {
+    if (points.size < 2) return
+    Polyline(
+        points = points.map { it.g() }, color = ComposeColor(c.otherStop.toInt()).copy(alpha = if (estimated) 0.45f else 1f),
+        width = 4f * density, pattern = listOf(Dot(), Gap(8f * density)), jointType = JointType.ROUND, zIndex = 0.8f,
+    )
+}
+
+@Composable
+@GoogleMapComposable
+private fun Line(pts: List<GLatLng>, argb: Long, width: Float, z: Float, alpha: Float = 1f) {
+    Polyline(
+        points = pts, color = ComposeColor(argb.toInt()).copy(alpha = alpha), width = width, zIndex = z,
+        jointType = JointType.ROUND, startCap = RoundCap(), endCap = RoundCap(),
+    )
+}

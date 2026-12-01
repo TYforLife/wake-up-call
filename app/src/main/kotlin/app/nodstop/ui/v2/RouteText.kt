@@ -158,6 +158,9 @@ object StopText {
     /** Where the picker opens when nothing better is known: central Auckland (a public place, not a stop). */
     val FALLBACK = LatLng(-36.8485, 174.7633)
 
+    /** A place tapped on the map is the bus stop within this of it (Google draws its stop icons on the stop). */
+    const val TAP_M = 40.0
+
     /** "Hill Ave · wake me 2 min before". */
     fun eyebrow(stop: String, wake: Wake): String = "$stop · wake me ${WakeChoice.before(wake)}"
 

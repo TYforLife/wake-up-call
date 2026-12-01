@@ -22,8 +22,10 @@ The one exception is planning a trip: its start and end points go to public map 
 
 Sleepers makes only these requests. None of them carries your name, an account or your trips:
 
-- **Map pictures** from OpenFreeMap (tiles.openfreemap.org), for the area shown on the map. Like any website, that
-  server sees your IP address and which map area is loaded.
+- **The map** is Google's (Maps SDK for Android). Google sees your IP address and which map area is loaded. Its SDK
+  also sends Google your phone's model and Android version, crash reports, and an ID of its own that counts daily
+  users ([Google's list](https://developers.google.com/maps/documentation/android-sdk/play-data-disclosure)). Your
+  position, stops and trips are drawn on the map on the phone; they aren't sent to Google.
 - **Plan a trip.** The planned trip's start and end points go to OpenStreetMap services to work out the walks. If you
   start from where you are, that start point is your current position. Two services are used:
   - Footpaths from Overpass (overpass-api.de, or its mirrors overpass.private.coffee and maps.mail.ru), for an area

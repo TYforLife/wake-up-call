@@ -2,12 +2,6 @@ package app.nodstop.map
 
 import app.nodstop.data.Planner
 import app.nodstop.engine.LatLng
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 /**
  * A planned ride on the map (owner's feedback on Run 13), as plain data: each bus as a line through every stop it
@@ -39,24 +33,4 @@ object JourneyShape {
             Mark(to, Mark.Kind.END)
         return Shape(lines, marks)
     }
-
-    private fun coords(p: LatLng) = buildJsonArray { add(JsonPrimitive(p.lng)); add(JsonPrimitive(p.lat)) }
-    private fun feature(geometry: JsonObject, props: Map<String, JsonPrimitive>) = buildJsonObject {
-        put("type", "Feature"); put("geometry", geometry); put("properties", JsonObject(props))
-    }
-    private fun collection(fs: List<JsonObject>) = buildJsonObject { put("type", "FeatureCollection"); put("features", JsonArray(fs)) }.toString()
-
-    fun linesJson(s: Shape): String = collection(s.lines.map { l ->
-        feature(
-            buildJsonObject { put("type", "LineString"); put("coordinates", JsonArray(l.points.map(::coords))) },
-            mapOf("walk" to JsonPrimitive(l.walk), "route" to JsonPrimitive(l.route), "estimated" to JsonPrimitive(l.estimated)),
-        )
-    })
-
-    fun marksJson(s: Shape): String = collection(s.marks.map { m ->
-        feature(
-            buildJsonObject { put("type", "Point"); put("coordinates", coords(m.pos)) },
-            mapOf("kind" to JsonPrimitive(m.kind.name.lowercase()), "label" to JsonPrimitive(m.label)),
-        )
-    })
 }

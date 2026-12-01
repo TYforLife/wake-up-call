@@ -50,7 +50,6 @@ class StopPickTest {
             walkAfter = app.nodstop.data.WalkDraft(500.0, 400, way, estimated = true),
         )
         assertEquals(listOf(240, 400), MapModel.walks(r).map { it.seconds }, "the one with no way isn't drawn")
-        assertTrue(MapModel.walksJson(MapModel.Layers(emptyList(), emptyList(), walks = MapModel.walks(r))).contains("\"estimated\":true"))
         assertEquals(emptyList<app.nodstop.data.WalkDraft>(), MapModel.walks(null))
     }
 

@@ -16,6 +16,15 @@ class ScaleTest {
     }
 
     @Test
+    fun `the scale bar reads Google's zoom - 156 km per dp at the equator at zoom 0, halving each step and towards the poles`() {
+        assertEquals(156_543.03, Scale.metresPerDp(0.0, 0.0), 0.01)
+        assertEquals(Scale.metresPerDp(0.0, 0.0) / 2, Scale.metresPerDp(0.0, 1.0), 1e-9)
+        // Auckland at street zoom: about 3.8 m per dp, so the bar is about 280 m.
+        assertEquals(3.82, Scale.metresPerDp(-36.85, 15.0), 0.01)
+        assertEquals("280 m", Scale.label(Scale.metresPerDp(-36.85, 15.0)))
+    }
+
+    @Test
     fun `a trip's stops to change - the stop it's watching, then the stops to come, none behind you`() {
         fun pin(i: Int, current: Boolean, route: String = "r") = MapModel.Pin(LatLng(-36.8 - i * 0.01, 174.7), "S$i", current, true, route, i)
         val pins = listOf(pin(0, false), pin(1, true), pin(2, false), pin(0, false, "other"))
@@ -33,6 +42,5 @@ class ScaleTest {
         assertEquals(listOf(bus to false, learned to true), paths.map { it.points to it.current })
         val straight = MapModel.legPaths(listOf(a, b), current = 0, start = null, bus = { null }, learned = { null })
         assertEquals(listOf(listOf(a, b) to false), straight.map { it.points to it.current }, "no start known: the first leg has no line yet")
-        assertTrue(MapModel.legPathsJson(MapModel.Layers(emptyList(), emptyList(), paths)).contains("\"current\":true"))
     }
 }

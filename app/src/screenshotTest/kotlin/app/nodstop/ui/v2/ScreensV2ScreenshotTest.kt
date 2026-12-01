@@ -23,7 +23,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The v2 screens of Run 8, recorded as `v2_<id>.png` so `docs/design/compare.py` pairs each with its mockup.
- * MapLibre can't render on the JVM: the map is a flat `map-bg` box.
+ * Google's map can't render on the JVM: the map is a flat `map-bg` box.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -32,9 +32,9 @@ class ScreensV2ScreenshotTest {
     private fun shot(id: String, dark: Boolean = false, content: @Composable () -> Unit) =
         captureRoboImage("src/test/snapshots/v2_$id.png") { NodstopV2Theme(dark = dark) { content() } }
 
-    /** MapLibre can't render on the JVM: the map is a flat box in Google's land colour (PLAN B2). */
+    /** Google's map can't render on the JVM: the map is a flat box in Google's land colour (PLAN B2). */
     private val flatMap: @Composable (Modifier) -> Unit = { m ->
-        val land = app.nodstop.map.MapPalette.colors(LocalN.current.dark).base.getValue(app.nodstop.map.MapPalette.Role.LAND)
+        val land = app.nodstop.map.MapPalette.colors(LocalN.current.dark).land
         Box(m.background(androidx.compose.ui.graphics.Color(land.toInt())))
     }
 

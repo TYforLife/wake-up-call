@@ -8,12 +8,6 @@ import app.nodstop.engine.LatLng
 import app.nodstop.engine.Learned
 import app.nodstop.engine.Phase
 import app.nodstop.engine.Wake
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 /** What the map shows, as plain data (no Android), so it can be unit tested. */
 object MapModel {
@@ -67,12 +61,6 @@ object MapModel {
     fun walks(r: Route?): List<WalkDraft> =
         (r?.legs.orEmpty().mapNotNull { it.walk } + listOfNotNull(r?.walkAfter)).filter { it.points.size >= 2 }
 
-    fun walksJson(l: Layers): String = collection(l.walks.map { feature(line(it.points), mapOf("estimated" to JsonPrimitive(it.estimated))) })
-
-    fun wakeMarksJson(l: Layers): String = collection(l.wakeMarks.map {
-        feature(point(it.pos), mapOf("label" to JsonPrimitive(Scale.distance(it.metres)), "current" to JsonPrimitive(it.current)))
-    })
-
     /**
      * Each leg's way for the trip map: the bus's stops from the timetable when Plan a trip knows the bus, else the
      * newest learned ride to that stop, else a straight line from the stop before (or from [start]).
@@ -84,8 +72,6 @@ object MapModel {
             pts?.let { LegPath(it, i == current) }
         }
 
-
-    fun legPathsJson(l: Layers): String = collection(l.legPaths.map { feature(line(it.points), mapOf("current" to JsonPrimitive(it.current))) })
 
     /**
      * Which routes the map shows (PLAN R4): during a trip, only that trip's; otherwise the one you picked,
@@ -146,42 +132,4 @@ object MapModel {
             else -> layers.pins.map { it.pos }
         }
     }
-
-    // ---- GeoJSON (MapLibre takes it as a string) ----
-
-    private fun point(p: LatLng): JsonObject = buildJsonObject {
-        put("type", "Point")
-        put("coordinates", buildJsonArray { add(JsonPrimitive(p.lng)); add(JsonPrimitive(p.lat)) })
-    }
-
-    private fun line(ps: List<LatLng>): JsonObject = buildJsonObject {
-        put("type", "LineString")
-        put("coordinates", JsonArray(ps.map { buildJsonArray { add(JsonPrimitive(it.lng)); add(JsonPrimitive(it.lat)) } }))
-    }
-
-    private fun feature(geometry: JsonObject, props: Map<String, JsonPrimitive> = emptyMap()) = buildJsonObject {
-        put("type", "Feature")
-        put("geometry", geometry)
-        put("properties", JsonObject(props))
-    }
-
-    private fun collection(features: List<JsonObject>) = buildJsonObject {
-        put("type", "FeatureCollection")
-        put("features", JsonArray(features))
-    }.toString()
-
-    fun pinsJson(l: Layers): String = collection(l.pins.map {
-        feature(point(it.pos), mapOf(
-            "label" to JsonPrimitive(it.label), "current" to JsonPrimitive(it.current), "alarm" to JsonPrimitive(it.alarm),
-            "route" to JsonPrimitive(it.routeId), "leg" to JsonPrimitive(it.legIndex),
-        ))
-    })
-
-    fun tracksJson(l: Layers): String = collection(l.tracks.map { feature(line(it)) })
-
-    /** You, with your heading in degrees when known (the map turns the blue dot's beam to it, PLAN B2). */
-    fun meJson(me: LatLng?, kind: Me, bearing: Double? = null): String =
-        collection(listOfNotNull(me?.let {
-            feature(point(it), listOfNotNull("icon" to JsonPrimitive(kind.name.lowercase()), bearing?.let { b -> "bearing" to JsonPrimitive(b) }).toMap())
-        }))
 }

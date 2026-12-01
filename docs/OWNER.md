@@ -184,6 +184,8 @@ new, or repeats something, add it here in the same PR.
 - 2026-12-01: "aight let's migrate to google maps." The plan is PLAN Run 16. It waits on his Cloud setup (G0): a
   billing account, three APIs, a capped key and the GitHub secret. Google's terms forbid mixing its content with
   OpenStreetMap's map, and keeping its points past 30 days.
+- 2026-12-01: G0 done, but the free trial refuses quota changes. The trial can't charge him, so the caps go on when
+  he upgrades the account; remind him then, before walks or Roads call Google.
 
 ## Things he has decided; don't change them unless he asks
 - **Name: Sleepers**, with a capital S (2026-11-25). The name people see comes from `Brand.NAME`; `ArchitectureTest`

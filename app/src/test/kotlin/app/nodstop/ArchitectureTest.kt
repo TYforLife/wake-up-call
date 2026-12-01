@@ -110,12 +110,33 @@ class ArchitectureTest {
         val leaks = files.filter { it.length() < 2_000_000 && it.extension !in setOf("png", "jpg", "pcm", "jar", "keystore") }
             .filter { f -> f.readText().let { t -> secrets.any { it in t } } }.map(::rel)
         assertTrue(leaks.isEmpty(), "a private key or service-account key in $leaks. Delete it, rotate it, and keep it in GitHub secrets only.")
+        // A Google API key (PLAN Run 16): only ever in the MAPS_API_KEY GitHub secret, put in the manifest at build time.
+        val googleKey = Regex("AI" + "za[0-9A-Za-z_-]{35}")
+        val googleLeaks = files.filter { it.length() < 2_000_000 && it.extension !in setOf("png", "jpg", "pcm", "jar", "keystore") }
+            .filter { googleKey.containsMatchIn(it.readText()) }.map(::rel)
+        assertTrue(googleLeaks.isEmpty(), "a Google API key in $googleLeaks. Delete it, rotate it in Cloud Console, and keep it in the MAPS_API_KEY secret only.")
         val gradle = File("build.gradle.kts").readText()
         assertTrue(
             Regex("""storePassword\s*=\s*"""").findAll(gradle).count() == 1 && "environmentVariable(\"RELEASE_KEYSTORE_PASSWORD\")" in gradle,
             "the release signing config must read its keystore and password from the environment (GitHub secrets in CI), " +
                 "never from a value in the repo. Only the debug key's password is written down.",
         )
+    }
+
+    @Test
+    fun `every map is Google's, and its key comes from the build (PLAN Run 16, Maps Platform Terms 3_2_3(e))`() {
+        // Google's content may not be shown on or near a non-Google map, so no other map library or tile server.
+        val other = Regex("""org\.maplibre|openfreemap|tile\.openstreetmap|mapbox|osmdroid""", RegexOption.IGNORE_CASE)
+        val hits = kt(app).flatMap { f -> code(f).filter { (_, l) -> other.containsMatchIn(l) }.map { (i, _) -> "${rel(f)}:${i + 1}" } }
+        assertTrue(hits.isEmpty(), "another map at $hits. Every map is Google's (SleepersMap).")
+        assertTrue(other.find(File("build.gradle.kts").readText()) == null, "another map library in app/build.gradle.kts")
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+        assertTrue(
+            Regex("""android:name="com\.google\.android\.geo\.API_KEY"\s+android:value="\$\{mapsApiKey\}"""").containsMatchIn(manifest),
+            "the manifest's Maps key must be the \${mapsApiKey} placeholder, filled from the MAPS_API_KEY secret at build time.",
+        )
+        val maps = kt(app).filter { f -> code(f).any { (_, l) -> "GoogleMap(" in l } }.map(::rel)
+        assertTrue(maps == listOf("app/src/main/kotlin/app/nodstop/map/GoogleLook.kt"), "GoogleMap is made only in SleepersMap, found in $maps")
     }
 
     @Test

@@ -38,6 +38,11 @@ object Scale {
 
     fun label(metresPerDp: Double): String = distance(metres(metresPerDp))
 
+    /** Metres per dp on Google's map at [lat] and [zoom]: the world is 256 dp wide at zoom 0, doubling each step. */
+    fun metresPerDp(lat: Double, zoom: Double): Double = EQUATOR_M / 256.0 * Math.cos(Math.toRadians(lat)) / Math.pow(2.0, zoom)
+
+    private const val EQUATOR_M = 40_075_016.686
+
     /** A distance as the app writes it: "140 m", "1.4 km", "1.25 km". */
     fun distance(m: Double): String =
         if (m < 1_000) "${m.roundToInt()} m" else java.lang.String.format(java.util.Locale.US, "%.2f", m / 1000).trimEnd('0').trimEnd('.') + " km"
