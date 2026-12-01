@@ -26,6 +26,7 @@ import app.nodstop.isolated
 import app.nodstop.widget.TripWidget
 import app.nodstop.ui.v2.PlanText
 import app.nodstop.ui.v2.StopText
+import app.nodstop.ui.v2.HeadsUpText
 import app.nodstop.brief.BriefingCoordinator
 import kotlinx.coroutines.launch
 import app.nodstop.data.LiveMatch
@@ -424,7 +425,7 @@ class TripService : Service() {
         val d = DozeAtStop.due(departs, live, leadS, sinceS, clock, done) ?: return
         done += d
         val inMin = maxOf(1, ((live[d] ?: d) - clock + 30) / 60)
-        Notifications.busClose(this, "$bus in about $inMin min", if (live.containsKey(d)) "Time to stand · live" else "Time to stand · timetable")
+        Notifications.busClose(this, "$bus in about $inMin min", HeadsUpText.busClose(live.containsKey(d)))
         buzz()
     }
 

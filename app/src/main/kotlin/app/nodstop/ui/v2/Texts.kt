@@ -170,6 +170,20 @@ data class AwakeUi(
     val backTo: String? = null,
 )
 
+/** The buzzes' words (the at-stop nudge, doze at the stop), with the region's own (BACKLOG F46). Pure. */
+object HeadsUpText {
+    /** "Tag off your HOP card" where the region's fares need it; null elsewhere. */
+    fun tagOff(region: app.nodstop.data.Regions.Region = app.nodstop.data.Regions.here): String? = region.tagOff
+
+    /** The at-stop nudge's line: "Get off now · tag off your HOP card". */
+    fun atStop(region: app.nodstop.data.Regions.Region = app.nodstop.data.Regions.here): String =
+        listOfNotNull("Get off now", region.tagOff?.replaceFirstChar { it.lowercase() }).joinToString(" · ")
+
+    /** Doze at the stop's line (BACKLOG F19): "Time to stand and wave it down · live", or "· timetable". */
+    fun busClose(live: Boolean, region: app.nodstop.data.Regions.Region = app.nodstop.data.Regions.here): String =
+        "Time to stand${region.hail?.let { " and $it" }.orEmpty()} · ${if (live) "live" else "timetable"}"
+}
+
 object AwakeText {
     /** [test]: the ring was Debug's test ring. No trip and not a test: the app was restarted by the ring. */
     fun of(t: TripService.TripUi?, test: Boolean = t == null): AwakeUi {
@@ -186,6 +200,7 @@ object AwakeText {
                 listOfNotNull(
                     s.etaS?.takeIf { it < 600 }?.let { "About ${if (it < 90) "${it.roundToInt()} s" else TripSheetText.minutes(it)} away." },
                     if (next != null) "Then ${t.vehicle(t.legIndex + 1)} ${t.legIndex + 2} to $next." else "It's your last ${t.vehicle()}.",
+                    HeadsUpText.tagOff()?.let { "$it." },
                 ).joinToString(" "),
             )
             s.ringReason == AlarmReason.URGENT -> AwakeUi("Still riding to $stop", "It rang for an urgent message. Your stop alarm is still on.")

@@ -215,7 +215,7 @@ object Notifications {
         val n = Notification.Builder(ctx, CH_AT_STOP)
             .setSmallIcon(R.drawable.ic_tile)
             .setContentTitle("You're at ${legName ?: "your stop"}")
-            .setContentText("Get off now")
+            .setContentText(app.nodstop.ui.v2.HeadsUpText.atStop())
             .setAutoCancel(true)
             .setTimeoutAfter(3 * 60_000L)
             .setContentIntent(openApp(ctx))
