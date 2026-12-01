@@ -80,8 +80,17 @@ project (`sleepers`, the same one as the Play upload account) with free-trial cr
 - **The key:** a Maps key is restricted to `app.sleepers` and `app.sleepers.debug` with their signing certificates,
   never in the repo (`ArchitectureTest` keeps keys out). Before the public release it goes behind the same relay as
   F13 step 5, or stays an app-restricted key with a quota cap.
-- **Cost:** free while one tester uses it (trial credits, then each API's monthly free allowance). Set a budget
-  alert before the trial ends. Not a concern until the public release.
+- **Cost** (2026-12-01, Google's price list in USD; plan in PLAN Run 16). While one tester uses it: $0, inside each
+  API's monthly free allowance. At 10,000 users, about 44 trips a month each:
+  - the map (Maps SDK for Android): free, with no limit;
+  - Roads (5,000 free a month, then $10 per 1,000, falling with volume): through the relay's shared 30-day cache,
+    about 675 patterns a month, so about $0; each phone snapping its own, about $1,400 a month; snapping every
+    ride's GPS, about $16,000 a month (not planned);
+  - Routes walks (10,000 free a month, then $5 per 1,000): about 24 a user a month, so about $1,100 a month; $0 if
+    walks stay on OpenStreetMap;
+  - the relay: about $5–10 a month.
+  Google's terms allow caching its points for 30 days and never storing them outside Google's services, so
+  snapped shapes can't ship in the app. Quotas and a budget alert are set from day one (PLAN Run 16 G0).
 - New dependencies (Maps SDK) need their one-line reason (CLAUDE.md rule 5, DESIGN §5).
 
 ### F29. [ ] Trains and ferries
