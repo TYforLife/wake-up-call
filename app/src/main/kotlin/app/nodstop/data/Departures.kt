@@ -98,7 +98,11 @@ object Departures {
         val on = stopsAt(ix, board)
         val off = stopsAt(ix, alight)
         if (on.isEmpty() || off.isEmpty()) return null
-        return tt.patterns.map { it.route }.distinct().filter { it != route }
+        // One pass for the routes that call at [board] and later at [alight]; only those are timed.
+        val others = tt.patterns.filter { p ->
+            p.route != route && p.stops.indexOfFirst { it in on }.let { a -> a >= 0 && (a + 1 until p.stops.size).any { p.stops[it] in off } }
+        }.map { it.route }.distinct()
+        return others
             .mapNotNull { r -> ride(ix, tt, r, board, alight, date, fromS)?.let { (dep, arr) -> Triple(r, dep, arr) } }
             .filter { mine == null || it.third < mine }
             .minByOrNull { it.third }?.let { it.first to it.second }

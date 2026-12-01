@@ -19,6 +19,14 @@ class TransitIndexTest {
     }
 
     @Test
+    fun `which routes call at a stop - for "it stops at Symonds St too" wherever the bus is`() {
+        val museum = ix.stops.indexOfFirst { it.name == "Test Museum" }
+        assertTrue(ix.calls("100", museum))
+        assertTrue(ix.calls("82", museum))
+        assertTrue(!ix.calls("866", museum))
+    }
+
+    @Test
     fun `a place tapped on the map is the stop under it, and nothing when no stop is that near`() {
         val s = ix.stops.first()
         val beside = LatLng(s.pos.lat + 0.0002, s.pos.lng) // about 22 m north
