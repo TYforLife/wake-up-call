@@ -1,6 +1,7 @@
 package app.nodstop.ui.v2
 
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,10 +36,11 @@ import app.nodstop.trip.TripService
 
 /**
  * The ring (mockup `ring`): black, like the phone's clock. "Wake up", where, one round button to hold.
- * Messages wait for the next screen. [holdProgress] fixes the ring for screenshots.
+ * Messages wait for the next screen. [holdProgress] fixes the ring for screenshots. [map]: you and your stop (BACKLOG
+ * F44; Google's map, or a flat box in screenshot tests), when the trip knows both.
  */
 @Composable
-fun AlarmRing(text: RingTextUi, holdMs: Int, onAwake: () -> Unit, holdProgress: Float? = null) {
+fun AlarmRing(text: RingTextUi, holdMs: Int, onAwake: () -> Unit, holdProgress: Float? = null, map: (@Composable (Modifier) -> Unit)? = null) {
     val c = LocalN.current
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = 28.dp),
@@ -49,7 +51,12 @@ fun AlarmRing(text: RingTextUi, holdMs: Int, onAwake: () -> Unit, holdProgress: 
             text.line, style = NType.rowBig.copy(fontWeight = NType.body.fontWeight), color = if (text.danger) c.danger else c.muted,
             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp, start = 28.dp, end = 28.dp),
         )
+        text.where?.let { Text(it, style = NType.secondary, color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp, start = 28.dp, end = 28.dp)) }
         Spacer(Modifier.weight(1f))
+        map?.let { m ->
+            m(Modifier.padding(horizontal = 28.dp).fillMaxWidth().height(180.dp).clip(RoundedCornerShape(Tokens.RADIUS_BUTTON.dp)))
+            Spacer(Modifier.weight(1f))
+        }
         HoldToStop(holdMs, onAwake, holdProgress)
         Text(
             "Hold for 1 second to stop\nor hold volume down", style = NType.secondary.copy(lineHeight = NType.body.lineHeight),
@@ -62,8 +69,17 @@ fun AlarmRing(text: RingTextUi, holdMs: Int, onAwake: () -> Unit, holdProgress: 
 @Composable
 fun AlarmRingHost(ring: RingService.RingUi, onAwake: () -> Unit, holdMs: Int = 1_000) {
     val trip by TripService.status.collectAsState()
-    val text = RingText.of(ring.legName, ring.reason, ring.overshoot, ring.test, trip?.status?.etaS)
-    NodstopV2Theme(dark = true) { AlarmRing(text, holdMs, onAwake) }
+    val t = trip
+    val text = RingText.of(ring.legName, ring.reason, ring.overshoot, ring.test, t?.status?.etaS, t?.status?.distanceM, t?.status?.stopsLeft)
+    val me = t?.status?.position
+    val stop = t?.legStops?.getOrNull(t.legIndex)
+    NodstopV2Theme(dark = true) {
+        val colors = LocalN.current
+        AlarmRing(
+            text, holdMs, onAwake,
+            map = if (me != null && stop != null && !ring.test) ({ m -> app.nodstop.map.WakeMap(me, stop, t.legName ?: "Your stop", colors, m) }) else null,
+        )
+    }
 }
 
 /**

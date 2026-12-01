@@ -72,6 +72,8 @@ A nudge timed by the walk to the stop (Google's walking route) and AT's live dep
 this time. Notification only; it never changes an alarm. `docs/ROADMAP.md` moment 1.
 
 ### F44. [ ] The wake screen says where you are
+Done (2026-12-01): "300 m · your stop is next" and a still Google map of you and your stop. Not yet: the photo of the
+stop (Street View costs per view; Tae picks).
 "Your stop next · Smales Farm, 300 m", a small map of you and the stop, and a photo of the stop (Street View, or a free
 map snapshot), so a groggy brain recognises it. The ring path doesn't change: the screen only shows more. `docs/ROADMAP.md`
 moment 6.
