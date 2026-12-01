@@ -95,6 +95,12 @@ data class Course(val points: List<LatLng>, val stops: List<CourseStop>) {
         return points.last()
     }
 
+    /** The road from where you got on to [atM]: the part already ridden (for the map, PLAN Run 16 G6). */
+    fun behind(atM: Double): List<LatLng> {
+        val end = pointAt(atM) ?: return emptyList()
+        return points.indices.filter { cum[it] < atM }.map { points[it] } + end
+    }
+
     /** The road from [atM] to your stop (for the map). */
     fun ahead(atM: Double): List<LatLng> {
         val start = pointAt(atM) ?: return emptyList()

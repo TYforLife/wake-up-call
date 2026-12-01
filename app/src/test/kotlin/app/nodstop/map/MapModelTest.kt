@@ -49,4 +49,19 @@ class MapModelTest {
         val l = MapModel.layers(MapModel.visibleRoutes(routes, "From work", null, null), { null }, "From work", 0)
         assertEquals(listOf("Smales Farm", "Bond Cres"), l.pins.map { it.label })
     }
+
+    @Test fun `the leg you're on - ridden behind you, ahead in blue, a dot for each stop still to come (G6)`() {
+        // 2 km north from where you got on; stops at 0, 500, 1,000, 1,500 and yours at 2,000 m.
+        val pts = (0..20).map { LatLng(-36.80 + it * 100.0 / 111_195.0, 174.75) }
+        val course = app.nodstop.engine.Course(pts, listOf(0.0, 500.0, 1_000.0, 1_500.0, 2_000.0).map { app.nodstop.engine.CourseStop(it) })
+        val g = MapModel.progress(course, 1_200.0)!!
+        assertEquals(g.ridden.last(), g.ahead.first(), "ridden and ahead meet at you")
+        assertEquals(pts.first(), g.ridden.first())
+        assertEquals(pts.last(), g.ahead.last())
+        assertEquals(1, g.stopsAhead.size, "only the 1,500 m stop: the ones behind you, where you got on and your own stop aren't dots")
+        val before = MapModel.progress(course, null)!!
+        assertEquals(emptyList<LatLng>(), before.ridden, "not on the road yet: all of it is ahead")
+        assertEquals(3, before.stopsAhead.size)
+        assertEquals(null, MapModel.progress(null, 100.0))
+    }
 }

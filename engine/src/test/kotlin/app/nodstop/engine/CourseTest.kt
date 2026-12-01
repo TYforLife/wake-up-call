@@ -107,6 +107,16 @@ class CourseTest {
     }
 
     @Test
+    fun `the road ridden and the road ahead meet where you are, with nothing lost or doubled`() {
+        val behind = straight.behind(1_250.0)
+        val ahead = straight.ahead(1_250.0)
+        assertEquals(0.0, Plane.y(behind.first()), 0.5)
+        assertEquals(behind.last(), ahead.first(), "they join at you")
+        assertEquals(14, behind.size, "the 13 points from 0 to 1,200 m, then you")
+        assertEquals(listOf(straight.points.first()), straight.behind(0.0), "not moved yet: nothing ridden")
+    }
+
+    @Test
     fun `a course survives the trip file and the saved trip`() {
         val json = kotlinx.serialization.json.Json.encodeToString(Course.serializer(), straight)
         val back = kotlinx.serialization.json.Json.decodeFromString(Course.serializer(), json)
