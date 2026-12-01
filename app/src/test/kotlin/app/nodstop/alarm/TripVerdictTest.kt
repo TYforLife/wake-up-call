@@ -93,4 +93,12 @@ class TripVerdictTest {
         val stopped = TripVerdict.outcomes(listOf(start(), out(1, 0), TraceEvent(2, "stop")))
         assertEquals(emptyList<TripVerdict.Outcome>(), stopped, "you stopped the trip first")
     }
+
+    @Test
+    fun `what the trip used of the battery, from its first and last lines, not when it charged (F48)`() {
+        fun bat(t: Long, msg: String) = TraceEvent(t, TripVerdict.BATTERY, msg = msg)
+        assertEquals(VerdictLine("", "Used 4% battery", "in 38 min", false), TripVerdict.battery(listOf(bat(0, "87"), out(1, 0), bat(38 * 60_000L, "83"))))
+        assertEquals(null, TripVerdict.battery(listOf(bat(0, "87"), bat(60_000, "90,c"))), "charged on the way")
+        assertEquals(null, TripVerdict.battery(listOf(bat(0, "87"))), "the trip didn't end")
+    }
 }

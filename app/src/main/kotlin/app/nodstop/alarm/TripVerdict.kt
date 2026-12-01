@@ -30,6 +30,21 @@ object TripVerdict {
         return s.stops().mapNotNull { leg -> line(s.names[leg], s.ringsAt(leg), s.ended[leg], s.done, s.arrived[leg]) }
     }
 
+    /** The trip log's battery lines ([app.nodstop.data.TraceLogger.battery]). */
+    const val BATTERY = app.nodstop.engine.Trace.BATTERY
+
+    /**
+     * What the trip used of the battery (BACKLOG F48), from its first and last battery lines: "Used 4% battery" /
+     * "in 38 min". Null without two lines, or when the phone charged on the way (the count would mean nothing).
+     */
+    fun battery(events: List<TraceEvent>): VerdictLine? {
+        val lines = events.filter { it.k == BATTERY }.mapNotNull { e -> e.msg?.split(',')?.let { p -> p[0].toIntOrNull()?.let { Triple(e.t, it, p.size > 1) } } }
+        if (lines.size < 2 || lines.any { it.third }) return null
+        val used = (lines.first().second - lines.last().second).coerceAtLeast(0)
+        val min = ((lines.last().first - lines.first().first) / 60_000).coerceAtLeast(1)
+        return VerdictLine("", "Used $used% battery", "in $min min", false)
+    }
+
     /** One stop's alarm, for the week's count (roadmap moment 9): woken before reaching it, and how long before. */
     data class Outcome(val inTime: Boolean, val leadMs: Long?)
 
