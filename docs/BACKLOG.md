@@ -220,8 +220,8 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
   Steps, each its own PR:
   1. [x] Settings → Live buses: paste the key, and **Check** says whether AT accepts it. CI works without a key; a key
      never goes in the repo, CI or a log.
-  2. While you wait: [x] AT's departure times, "NX2 due 8:09, then 8:12 · live" (2026-11-29); [ ] the coming bus on the
-     map.
+  2. While you wait: [x] AT's departure times, "NX2 due 8:09, then 8:12 · live" (2026-11-29); [x] the coming bus on the
+     map (2026-12-01, PLAN Run 16 G8).
   3. [x] On the bus: you're matched to the AT vehicle riding with you (within 200 m, seen in the last 90 s); its predicted
      arrival is the time shown, "6 min · live" (2026-11-29, DESIGN §2.8).
   4. [x] The alarm uses AT's arrival only to ring earlier; `LiveTest` proves it never rings later (400 random trips).

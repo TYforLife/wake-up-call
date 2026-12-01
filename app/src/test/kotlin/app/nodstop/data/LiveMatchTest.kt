@@ -44,4 +44,17 @@ class LiveMatchTest {
         assertTrue(LiveMatch.fresh(trip, 1_795_912_391L + 100))
         assertFalse(LiveMatch.fresh(trip, 1_795_912_391L + 200))
     }
+
+    @Test
+    fun `the bus coming for you - the next run not yet gone, by AT's time, and where AT saw it just now (G8)`() {
+        val departs = listOf(8 * 3600, 8 * 3600 + 600, 8 * 3600 + 1200)
+        assertEquals(0, LiveMatch.nextRun(departs, emptyMap(), 8 * 3600 - 300))
+        assertEquals(1, LiveMatch.nextRun(departs, emptyMap(), 8 * 3600 + 120), "the 8:00 has gone")
+        assertEquals(0, LiveMatch.nextRun(departs, mapOf(8 * 3600 to 8 * 3600 + 240), 8 * 3600 + 120), "the 8:00 is 4 min late: still coming")
+        assertNull(LiveMatch.nextRun(departs, emptyMap(), 9 * 3600))
+        val id = "1095-19522-48000-2-87783828"
+        assertEquals(bus.pos, LiveMatch.coming(listOf(bus), id, seen + 30))
+        assertNull(LiveMatch.coming(listOf(bus), id, seen + 600), "seen 10 min ago: not shown")
+        assertNull(LiveMatch.coming(listOf(bus), "another run", seen + 30))
+    }
 }

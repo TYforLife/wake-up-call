@@ -300,7 +300,7 @@ private fun NowRidingTab(t: TripService.TripUi) {
         map = { m ->
             RideMap(
                 layers, t.status.position, colors, recentre, m, onUserGesture = { expanded = false; full = false },
-                onStopTap = { p -> wakeLeg = p.legIndex },
+                onStopTap = { p -> wakeLeg = p.legIndex }, comingBus = t.comingBus,
             )
         },
         compact = CompactSheetText.of(t, ::hm),

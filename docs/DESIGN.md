@@ -658,6 +658,9 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     - On the bus, the leg you're on is split where you are, like Google's directions: the road ridden fades to grey,
       the road ahead is route blue, and each stop still to come is a small white dot on it (`MapModel.progress`,
       `Course.behind`; PLAN Run 16 G6).
+    - Google's live traffic on the roads. While you wait for a bus Plan a trip knows, the bus coming for you, where AT
+      last saw it (a route-blue disc with a white bus; `LiveMatch.nextRun`, `LiveMatch.coming`; PLAN Run 16 G8). Only
+      that run's AT trip id is sent, never where you are.
     - It shows only this trip's stops: your stop as Google's red pin, the others as small white discs, and you as the
       blue dot with a heading beam. No circles (Run 14).
     - Where a stop woken at a distance rings: a blue-ringed disc on its bus's road with the distance ("400 m"), fainter

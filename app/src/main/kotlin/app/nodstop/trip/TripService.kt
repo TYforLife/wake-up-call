@@ -93,6 +93,8 @@ class TripService : Service() {
          * (BACKLOG F21, F22). One line for the sheet and the notification alike; null otherwise.
          */
         val waitLine: String? = null,
+        /** While you wait: where AT last saw the bus you're waiting for, for the map (PLAN Run 16 G8). Display only. */
+        val comingBus: LatLng? = null,
     ) {
         val legName: String? get() = legNames.getOrNull(legIndex)
 
@@ -128,6 +130,8 @@ class TripService : Service() {
     private var yourTrip: Pair<Int, String>? = null
     /** AT's departures of the bus you're waiting for: leg, when fetched, timetabled → AT's time (s after midnight). */
     private var liveDeps: Triple<Int, Long, Map<Int, Int>>? = null
+    /** Where the bus you're waiting for was (leg, when, where), from AT. */
+    private var comingBus: Triple<Int, Long, LatLng>? = null
 
     /** Quiet trip follows the screen (PLAN Run 10, A4): quiet while it's off, your notifications while it's on. */
     private val screen = object : android.content.BroadcastReceiver() {
@@ -303,7 +307,7 @@ class TripService : Service() {
         notes = RideNotes()
         src.start { fix -> notes.onFix(fix.tMs); input(Input.FixIn(fix.tMs, fix)) }
         handler.postDelayed(tick, TICK_MS)
-        yourTrip = null; liveDeps = null
+        yourTrip = null; liveDeps = null; comingBus = null
         liveJob?.cancel()
         liveJob = routesScope.launch {
             while (isActive) {
@@ -371,6 +375,7 @@ class TripService : Service() {
             updated.routeName, updated.legs.map { it.name }, updated.legs.map { it.stop }, updated.legIndex, out.status, updated.simulated,
             updated.startedMs, updated.legs.map { it.wake }, updated.legs.map { it.course }, updated.legs.map { it.mode },
             waitLine(updated, out.status, now),
+            comingBus?.takeIf { it.first == updated.legOffset + out.status.legIndex && out.status.phase == Phase.WAITING && now - it.second <= LIVE_FRESH_MS }?.third,
         )
         _status.value = ui
         if (changed || now - lastNotifyMs >= 2_000) {
@@ -444,6 +449,10 @@ class TripService : Service() {
                     LiveMatch.departureS(lt, r.boardCode, midnightS + r.departS)?.let { r.departS to (it - midnightS).toInt() }
                 }.toMap()
                 liveDeps = Triple(leg, nowMs, live)
+                // The bus coming for you, on the map (G8): only that run's trip id is sent.
+                val next = LiveMatch.nextRun(runs.map { it.departS }, live, nowS)?.let { runs[it] }
+                val id = next?.tripId ?: return
+                comingBus = AtLive.vehicles(key, listOf(id))?.let { LiveMatch.coming(it.vehicles, id, nowMs / 1000) }?.let { Triple(leg, nowMs, it) }
             }
             Phase.RIDING, Phase.RINGING, Phase.AWAKE -> {
                 val here = s.lastPos ?: return

@@ -934,7 +934,7 @@ The rest of Run 16, ordered in `docs/ROADMAP.md` (the rider's needs first). Each
 - [ ] **G7. You as the pūkeko.** The "me" marker is the pūkeko on foot and the pūkeko on a bus once you've boarded
   (`MapModel.meKind`). The heading beam stays. The "pūkeko only in the brand" check in `ArchitectureTest` changes in
   its own commit, because Tae asked for it (2026-12-01).
-- [ ] **G8. The coming bus and the traffic.** While you wait, AT's vehicle for your departure moves on the map (F13
+- [x] **G8. The coming bus and the traffic.** While you wait, AT's vehicle for your departure moves on the map (F13
   step 2). On the trip map, Google's traffic layer shows on your bus's road.
 - [ ] **G9. Drag where it wakes you.** The distance-wake mark can be dragged along the road. Pure code snaps it to the
   road and turns it into metres before the stop, and `Wake.Distance` keeps its limits.

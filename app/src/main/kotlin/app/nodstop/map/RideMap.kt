@@ -40,6 +40,8 @@ fun RideMap(
     onUserGesture: () -> Unit = {},
     /** Tapped one of the trip's stops (its pin or dot): change when it wakes you (PLAN Run 11, B4). */
     onStopTap: (MapModel.Pin) -> Unit = {},
+    /** While you wait: the bus coming for you, where AT last saw it (PLAN Run 16 G8). */
+    comingBus: LatLng? = null,
 ) {
     val density = LocalDensity.current.density
     val camera = rememberCameraPositionState()
@@ -55,7 +57,7 @@ fun RideMap(
 
     Box(modifier) {
         SleepersMap(
-            camera, colors, Modifier.fillMaxSize(), rotate = true,
+            camera, colors, Modifier.fillMaxSize(), rotate = true, traffic = true,
             padding = PaddingValues(top = 56.dp),
             onMapLoaded = { loaded = true },
             // A tap near a stop (within a finger's width) selects it, as a tap on its mark does.
@@ -84,6 +86,7 @@ fun RideMap(
                 val onTap = if (p in editable) ({ tap(p) }) else null
                 if (p.current) Pin(p.pos, p.label, onTap) else Mark(p.pos, icons.stop, p.label, onClick = onTap)
             }
+            comingBus?.let { Mark(it, icons.bus, "Your bus, coming", z = 4.5f) }
             me?.let { Me(it, rememberHeading(it), icons) }
         }
         // How far is that (owner's feedback): a scale bar, like Google's, kept up to date as the map moves.
