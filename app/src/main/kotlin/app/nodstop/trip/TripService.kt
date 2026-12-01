@@ -29,6 +29,7 @@ import app.nodstop.ui.v2.StopText
 import app.nodstop.brief.BriefingCoordinator
 import kotlinx.coroutines.launch
 import app.nodstop.data.LiveMatch
+import app.nodstop.data.DozeAtStop
 import app.nodstop.data.AtLive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
@@ -316,7 +317,7 @@ class TripService : Service() {
         notes = RideNotes()
         src.start { fix -> notes.onFix(fix.tMs); input(Input.FixIn(fix.tMs, fix)) }
         handler.postDelayed(tick, TICK_MS)
-        yourTrip = null; liveDeps = null; comingBus = null; otherSeen = null; otherBus = null
+        yourTrip = null; liveDeps = null; comingBus = null; otherSeen = null; otherBus = null; dozeDeps = null; dozeBuzzed = null
         liveJob?.cancel()
         liveJob = routesScope.launch {
             while (isActive) {
@@ -389,6 +390,7 @@ class TripService : Service() {
             otherBus = otherBus?.takeIf { out.status.phase == Phase.RIDING && it.first == updated.legOffset + out.status.legIndex }?.second,
         )
         _status.value = ui
+        dozeBuzz(updated, out.status, now)
         if (changed || now - lastNotifyMs >= 2_000) {
             lastNotifyMs = now
             getSystemService(NotificationManager::class.java).notify(
@@ -398,6 +400,32 @@ class TripService : Service() {
         }
 
         if (out.status.phase == Phase.DONE) finishTrip(updated)
+    }
+
+    /** Doze at the stop (BACKLOG F19): the departures the wait line found (leg, bus, times), and those buzzed for. */
+    private var dozeDeps: Triple<Int, String, List<Int>>? = null
+    private var dozeBuzzed: Pair<Int, MutableSet<Int>>? = null
+
+    /**
+     * One buzz when the bus you're waiting for is the chosen minutes away (BACKLOG F19): AT's time when fresh, else the
+     * timetable's. A buzz and a notification, never the alarm.
+     */
+    private fun dozeBuzz(t: ActiveTrip, s: Status, nowMs: Long) {
+        if (s.phase != Phase.WAITING) return
+        val leg = t.legOffset + s.legIndex
+        val (depLeg, bus, departs) = dozeDeps ?: return
+        val since = waitingSince?.takeIf { it.first == leg }?.second ?: return
+        if (depLeg != leg) return
+        val leadS = app.settings.dozeBuzzMin.value * 60
+        val clock = java.time.LocalTime.now().toSecondOfDay()
+        val sinceS = clock - ((nowMs - since) / 1000).toInt()
+        val live = liveDeps?.takeIf { it.first == leg && nowMs - it.second <= LIVE_FRESH_MS }?.third.orEmpty()
+        val done = dozeBuzzed?.takeIf { it.first == leg }?.second ?: mutableSetOf<Int>().also { dozeBuzzed = leg to it }
+        val d = DozeAtStop.due(departs, live, leadS, sinceS, clock, done) ?: return
+        done += d
+        val inMin = maxOf(1, ((live[d] ?: d) - clock + 30) / 60)
+        Notifications.busClose(this, "$bus in about $inMin min", if (live.containsKey(d)) "Time to stand · live" else "Time to stand · timetable")
+        buzz()
     }
 
     /** When you started waiting for this leg's bus, and the wait line worked out for that leg and minute. */
@@ -433,7 +461,9 @@ class TripService : Service() {
             val sinceS = clock - ((nowMs - since) / 1000).toInt()
             val alight = t.legs.getOrNull(leg)?.stop
             val sooner = alight?.let { Departures.sooner(ix, tt, bus, board, it, java.time.LocalDate.now(), clock - 60) }
-            PlanText.liveWaitLine(bus, Departures.next(ix, tt, board, bus, java.time.LocalDate.now(), sinceS - 60, count = 12), live, sinceS, clock, sooner)
+            val departs = Departures.next(ix, tt, board, bus, java.time.LocalDate.now(), sinceS - 60, count = 12)
+            dozeDeps = Triple(leg, bus, departs)
+            PlanText.liveWaitLine(bus, departs, live, sinceS, clock, sooner)
         }.let { PlanText.walkFirst(walkLeftS, draft0?.boardName, it) }
         waitCache = key to line
         return line
@@ -516,7 +546,12 @@ class TripService : Service() {
     /** One light buzz and a notification: the bus is at your stop. Not the alarm: no sound. */
     private fun nudge(legName: String?) {
         Notifications.atStop(this, legName)
-        isolated("at-stop buzz") {
+        buzz()
+    }
+
+    /** One light buzz, through Do Not Disturb (the at-stop nudge, and doze at the stop). Not the alarm: no sound. */
+    private fun buzz() {
+        isolated("buzz") {
             getSystemService(VibratorManager::class.java).defaultVibrator
                 .vibrateAsAlarm(VibrationEffect.createWaveform(longArrayOf(0, 180, 120, 180), -1))
         }

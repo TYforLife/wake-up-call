@@ -172,6 +172,7 @@ fun SoundsHost(back: () -> Unit) {
             note, canTry = trip == null,
             volume = s.alarmVolume.collectAsState().value, testOnSpeaker = s.testOnSpeaker.collectAsState().value,
             watch = s.buzzWatch.collectAsState().value,
+            dozeBuzz = app.nodstop.data.DozeAtStop.CHOICES.indexOf(s.dozeBuzzMin.collectAsState().value).coerceAtLeast(0),
         ),
         SoundsActions(
             back = back,
@@ -185,6 +186,7 @@ fun SoundsHost(back: () -> Unit) {
             volume = s::setAlarmVolume,
             testOnSpeaker = s::setTestOnSpeaker,
             watch = s::setBuzzWatch,
+            dozeBuzz = { i -> s.setDozeBuzzMin(app.nodstop.data.DozeAtStop.CHOICES[i]) },
         ),
         Modifier.statusBarsPadding().navigationBarsPadding(),
     )
