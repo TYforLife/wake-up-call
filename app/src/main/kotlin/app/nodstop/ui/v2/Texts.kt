@@ -310,6 +310,14 @@ object TripNoteText {
         return TripNoteUi(title, listOfNotNull(text, quiet).joinToString(" · "), progress)
     }
 
+    /**
+     * A trip that has waited this long without getting on a bus is likely forgotten (ideas round 3): one quiet "Still
+     * waiting?" with Stop trip, so its GPS doesn't drain the battery the next ride needs. Never stops it by itself.
+     */
+    const val STALE_WAIT_MS = 60 * 60_000L
+
+    fun stillWaiting(waitingSinceMs: Long?, nowMs: Long): Boolean = waitingSinceMs != null && nowMs - waitingSinceMs >= STALE_WAIT_MS
+
     /** "Near the stop" for the notification's I'm off button: this close, or the stop's wake distance if that's further. */
     const val NEAR_M = 300.0
 
