@@ -241,7 +241,8 @@ class TextsTest {
         // At Smales Farm 7:45, then a 4 min 40 s walk (more than the 2 min change): the next bus from 7:49:40.
         assertEquals(at740 + 300 + 280, asked)
         assertEquals("Walk 5 min · 83 from Stop C · leaves 7:50", rows[1].sub)
-        assertEquals(JourneyRowUi("~8:07", "Home", "Walk 8 min", JourneyRowUi.State.LATER), rows[2], "7:59:40 + 8 min")
+        assertEquals(JourneyRowUi("~8:07", "Home", "Walk 8 min", JourneyRowUi.State.LATER, walk = true), rows[2], "7:59:40 + 8 min; a walk: footprints")
+        assertTrue(rows.dropLast(1).none { it.walk }, "only the walk is footprints; the buses keep their dots")
         assertEquals("Home about 8:07", JourneyText.arrival(ui, rows))
         // On the last bus, the walk still says when you get home; without one, the sheet already says it.
         val last = trip(status(eta = 120.0), leg = 1, legs = listOf("Smales Farm Stop B", "Bond Cres")).copy(routeName = "To home")

@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -331,7 +332,8 @@ fun JourneyList(rows: List<JourneyRowUi>, modifier: Modifier = Modifier) {
             val now = r.state == JourneyRowUi.State.NOW
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(r.time, style = NType.secondary, color = if (now) c.fg else c.muted, modifier = Modifier.width(52.dp).padding(top = 2.dp))
-                Column(Modifier.width(16.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (r.walk) Footprints(c.faint, Modifier.width(16.dp).fillMaxHeight())
+                else Column(Modifier.width(16.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Spacer(Modifier.height(4.dp))
                     Box(Modifier.size(12.dp).clip(CircleShape).background(if (now) c.fg else c.line))
                     if (i < rows.lastIndex) Box(Modifier.weight(1f).width(2.dp).background(if (done) c.line else c.fg.copy(alpha = if (now) 1f else 0.35f)))
@@ -432,17 +434,46 @@ fun LiveDot(modifier: Modifier = Modifier, size: Dp = 12.dp) {
     Box(modifier.size(size).clip(CircleShape).background(c.bg).padding(2.dp).clip(CircleShape).background(c.accent))
 }
 
-/** A row of actions laid out at the end of a title bar. */
 /**
  * The app's icon inside the app: the launcher's own foreground layer (docs/design/gen_icon.py) on its night disc,
- * cropped to the middle two thirds as a launcher shows it. Only where the app says who it is: [BrandRow] on the
- * first run and the about line in Settings (docs/design/system/README.md "Brand"). At night the disc meets the black
- * screen and the bird stays.
+ * cropped to the middle two thirds as a launcher shows it. Asleep, as on the launcher, where the app says who it is
+ * ([BrandRow], Settings' about line); [awake] where the bird is awake with you: after "I'm awake", and beside the
+ * pūkeko sound (docs/design/system/README.md "Brand"). At night the disc meets the black screen and the bird stays.
  */
 @Composable
-fun BrandMark(size: Dp, modifier: Modifier = Modifier) {
+fun BrandMark(size: Dp, modifier: Modifier = Modifier, awake: Boolean = false) {
     Box(modifier.size(size).clip(CircleShape).background(Color(Tokens.brand.getValue("night"))), contentAlignment = Alignment.Center) {
-        Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.requiredSize(size * 1.5f))
+        Image(
+            painterResource(if (awake) R.drawable.ic_brand_awake else R.drawable.ic_launcher_foreground), contentDescription = null,
+            modifier = Modifier.requiredSize(size * 1.5f),
+        )
+    }
+}
+
+/**
+ * Pūkeko footprints down a walk (docs/design/system/README.md "Brand"): three toes forward and one back, left and
+ * right in turn, one every 11 dp, filling the space it's given. In the trip and plan lists only; the map's walk stays
+ * Google's.
+ */
+@Composable
+fun Footprints(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val step = 11.dp.toPx()
+        val toe = 1.5.dp.toPx()
+        fun print(cx: Float, cy: Float, turn: Float) = rotate(turn, pivot = Offset(cx, cy)) {
+            val u = 1.dp.toPx()
+            for ((x, y) in listOf(0f to -4.5f, -3.2f to -3.2f, 3.2f to -3.2f)) {
+                drawLine(color, Offset(cx, cy + u), Offset(cx + x * u, cy + y * u), toe, StrokeCap.Round)
+            }
+            drawLine(color, Offset(cx, cy + 1.5f * u), Offset(cx, cy + 3.6f * u), toe, StrokeCap.Round)
+        }
+        var y = 8.dp.toPx()
+        var left = true
+        while (y < size.height - 4.dp.toPx()) {
+            print(size.width / 2 + (if (left) -2 else 2).dp.toPx(), y, if (left) -10f else 10f)
+            y += step
+            left = !left
+        }
     }
 }
 
@@ -467,6 +498,7 @@ fun LinkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier)
     )
 }
 
+/** A row of actions laid out at the end of a title bar. */
 @Composable
 fun TitleBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(modifier.fillMaxWidth().heightIn(min = Tokens.TAP.dp), verticalAlignment = Alignment.CenterVertically, content = content)

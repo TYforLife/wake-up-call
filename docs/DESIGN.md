@@ -611,7 +611,9 @@ the colours are checked against `docs/design/tokens.v2.json` by `TokensTest`. It
 font, with one black primary button per screen and plain lists with hairlines. The only colour is the orange accent
 (a trip is live) and red (a problem). The rules, the brand's included (the pūkeko, its colours, the two places inside
 the app it appears, one kind of link), are `docs/design/system/README.md`; `TokensTest` and `ArchitectureTest` check
-them. Every screen is a stateless composable fed by plain data, and its words come
+them. The pūkeko's light touches (2026-12-01): a walk in the trip and plan lists is a trail of pūkeko footprints; after
+"I'm awake" the bird next to "Now" is awake; "Pūkeko" in Alarm sound carries it; and on the trip map you are the
+pūkeko (ROADMAP G7: `ic_marker_foot` on foot, `ic_marker_bus` on the bus, both from `docs/design/gen_icon.py`). Every screen is a stateless composable fed by plain data, and its words come
 from pure functions with unit tests (`TripSheetText`, `AwakeText`, `RingText`, `TripNoteText`, `RouteText`,
 `StopText`, `SetupText`). Each screen has a screenshot test, `v2_<id>.png` (`ScreensV2ScreenshotTest`). CI pairs
 each one with its mockup (`docs/design/compare.py`) and attaches the pairs to `debug-latest`.
