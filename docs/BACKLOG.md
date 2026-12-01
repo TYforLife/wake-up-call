@@ -360,6 +360,12 @@ Dropped, for now:
 - **F31, weather at your stop:** Open-Meteo is free only for non-commercial use, and the others need an identifying
   User-Agent or cost per call. Low on Tae's list; wait until a source fits.
 
+### Round 6 (2026-12-01): sharpen the code every session copies
+Kept and built:
+- **Dead code out:** `FollowPolicy` and `FollowMode` (a follow button that no longer exists), `Readiness.fullScreenSettings`
+  (repeated inline where it's used) and `TripService.phaseLabel`, all called only by their tests. The trip map's own
+  heading memory now uses `Heading.update` instead of repeating it (CLAUDE.md "one way to do each thing").
+
 ## Wish list (not planned; Tae may pick one up later)
 - **A Street View photo of your stop on the wake screen** (Tae, 2026-12-01: "keep it out of scope. Put it in wish
   list"). F44's map is there instead. Free for one rider; about $3,500–7,000 a month at 10,000, or $200–700 if only shown

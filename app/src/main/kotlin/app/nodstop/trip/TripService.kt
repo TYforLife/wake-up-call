@@ -786,15 +786,6 @@ class TripService : Service() {
             }
         }
 
-        fun phaseLabel(ui: TripUi): String = when (ui.status.phase) {
-            Phase.WAITING -> "Waiting for the ${ui.vehicle()}"
-            Phase.RIDING -> "On the ${ui.vehicle()}"
-            Phase.RINGING -> "Wake up"
-            Phase.AWAKE -> "Get off at ${ui.legName ?: "your stop"}"
-            Phase.DONE -> "Trip done"
-            Phase.IDLE -> "Starting"
-        }
-
         fun summary(ui: TripUi): String {
             val s = ui.status
             val age = s.lastFixAgeS

@@ -5,15 +5,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-class FollowModeTest {
-    @Test
-    fun `the follow button cycles north up and heading up`() {
-        assertEquals(FollowMode.HEADING_UP, FollowMode.NORTH_UP.next())
-        assertEquals(FollowMode.NORTH_UP, FollowMode.HEADING_UP.next())
-        assertEquals(0.0, FollowMode.NORTH_UP.tilt)
-        assert(FollowMode.HEADING_UP.bearingFollows && !FollowMode.NORTH_UP.bearingFollows)
-    }
-
+class HeadingTest {
     @Test
     fun `bearing points the way you're going`() {
         val o = LatLng(-36.80, 174.70)
