@@ -247,7 +247,8 @@ private fun Step(s: StepUi, last: Boolean) {
     val c = LocalN.current
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(s.time, style = NType.secondary, color = c.muted, modifier = Modifier.width(44.dp).padding(top = 2.dp))
-        Column(Modifier.width(16.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (s.kind == StepUi.Kind.WALK) Footprints(c.faint, Modifier.width(16.dp).fillMaxHeight())
+        else Column(Modifier.width(16.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(4.dp))
             Box(
                 Modifier.size(12.dp).clip(CircleShape).background(

@@ -14,8 +14,14 @@ Sleepers is an alarm for sleeping on the bus. Its design follows what the most-u
 
 - **The name is Sleepers**, with a capital S, set in the phone's own font like everything else (bold where it stands with the icon). In code it is `Brand.NAME`, never typed out. Never "Nodstop" (`ArchitectureTest`).
 - **The icon is a pūkeko nodding off**, white tail and red shield, violet-blue, on `brand-night`. It comes only from `docs/design/gen_icon.py`'s drawables: never redrawn, recoloured, stretched, outlined or put on another background. Where the system draws it in one colour (status bar, notifications, Quick Settings, themed icons), it is the silhouette with the eye cut out (`ic_tile`, `ic_launcher_monochrome`).
-- **The bird appears in few places, so it stays special:** the launcher, the splash, the system's one-colour places, the Play Store, and inside the app only as `BrandMark`, in the two places the app says who it is: the first screen of a first run (`BrandRow`) and the about line at the foot of Settings. Never on the alarm: nothing stands between you and "I'm awake".
-- **The bird's colours are the bird's.** `brand-night`, `brand-violet`, `brand-red` and `brand-white` are for the icon and `BrandMark` only. Screens never use them for text, buttons, states or the map, and the bird never takes `accent` or `danger` (`TokensTest`, `ArchitectureTest`).
+- **The bird appears in few places, so it stays special** (the owner picked these, 2026-12-01): the launcher, the splash, the system's one-colour places, the Play Store, and inside the app:
+  - asleep, as `BrandMark`, where the app says who it is: the first screen of a first run (`BrandRow`) and the about line at the foot of Settings;
+  - awake (`BrandMark(awake = true)`): beside "Pūkeko" in Alarm sound (his own recordings), and next to "Now" after "I'm awake": the icon's bird sleeps, and wakes with you;
+  - as you on the trip map (ROADMAP G7): `ic_marker_foot` on foot (the awake bird in a disc, under Google's blue halo and heading beam) and `ic_marker_bus` once you're on the bus (asleep, in a rounded square: the bus window). Every other map keeps Google's blue dot;
+  - as footprints: a walk in the trip and plan lists is a trail of three-toed pūkeko prints (`Footprints`, in `faint`), not a dot and a line. The map's walking line stays Google's.
+
+  Never on the ring itself: nothing stands between you and "I'm awake" (`ArchitectureTest`).
+- **The bird's colours are the bird's.** `brand-night`, `brand-violet`, `brand-red` and `brand-white` are for the icon, the map markers and `BrandMark` only. Screens never use them for text, buttons, states or the map, and the bird never takes `accent` or `danger` (`TokensTest`, `ArchitectureTest`).
 - **Kiwi, lightly.** Warmth lives in the few lines that are about the app or the region ("Kia ora, Auckland…", the region jokes, the about line), never in instructions or alarms. Te reo place and bird names keep their macrons: Tāmaki Makaurau, pūkeko.
 
 ## Words

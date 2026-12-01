@@ -101,7 +101,11 @@ fun AlarmAwake(
     val c = LocalN.current
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 24.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Eyebrow("Now")
+            // The icon's bird sleeps; once you're awake, so is it (docs/design/system/README.md "Brand"). Never on the ring.
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                BrandMark(28.dp, awake = true)
+                Eyebrow("Now")
+            }
             ScreenTitle(now.headline, xl = true)
             Lead(now.line)
             now.backTo?.let { stop ->

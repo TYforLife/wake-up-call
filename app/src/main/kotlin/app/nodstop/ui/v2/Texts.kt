@@ -316,7 +316,8 @@ object TripNoteText {
 }
 
 /** One stop of the journey list (owner, 2026-11-24): pull the trip sheet up to see the whole journey. */
-data class JourneyRowUi(val time: String, val title: String, val sub: String, val state: State) {
+/** [walk]: the row is a walk (drawn as pūkeko footprints, docs/design/system/README.md "Brand"). */
+data class JourneyRowUi(val time: String, val title: String, val sub: String, val state: State, val walk: Boolean = false) {
     enum class State { DONE, NOW, LATER }
 }
 
@@ -374,7 +375,7 @@ object JourneyText {
             }
         }
         val end = walkAfter?.let { w ->
-            JourneyRowUi(ready?.let { "~${PlanText.clock(it + w.seconds)}" } ?: "", destination(t) ?: "Where you're going", PlanText.walk(w), JourneyRowUi.State.LATER)
+            JourneyRowUi(ready?.let { "~${PlanText.clock(it + w.seconds)}" } ?: "", destination(t) ?: "Where you're going", PlanText.walk(w), JourneyRowUi.State.LATER, walk = true)
         }
         return stops + listOfNotNull(end)
     }

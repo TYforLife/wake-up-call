@@ -210,7 +210,13 @@ fun SoundsScreen(ui: SoundsUi, a: SoundsActions, modifier: Modifier = Modifier) 
             ui.options.forEachIndexed { i, (name, on) ->
                 ListRow(
                     name, if (i == ui.options.lastIndex) ui.ownLine else null, onClick = { a.pick(i) },
-                    trailing = { if (on) Icon(NIcons.Check, "Chosen", tint = c.fg) },
+                    trailing = {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            // Your own recordings (docs/design/system/README.md "Brand").
+                            if (name == app.nodstop.alarm.Sounds.Id.PUKEKO.label) BrandMark(24.dp, awake = true)
+                            if (on) Icon(NIcons.Check, "Chosen", tint = c.fg)
+                        }
+                    },
                 )
             }
             ListRow("Choose a file…", "mp3, wav or m4a; the first 20 s loop", onClick = a.chooseFile, divider = false, trailing = { Chevron() })
