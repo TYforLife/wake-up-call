@@ -27,6 +27,7 @@ import app.nodstop.widget.TripWidget
 import app.nodstop.ui.v2.PlanText
 import app.nodstop.ui.v2.StopText
 import app.nodstop.ui.v2.HeadsUpText
+import app.nodstop.ui.v2.TripNoteText
 import app.nodstop.brief.BriefingCoordinator
 import kotlinx.coroutines.launch
 import app.nodstop.data.LiveMatch
@@ -320,6 +321,7 @@ class TripService : Service() {
         src.start { fix -> notes.onFix(fix.tMs); input(Input.FixIn(fix.tMs, fix)) }
         handler.postDelayed(tick, TICK_MS)
         yourTrip = null; liveDeps = null; comingBus = null; otherSeen = null; otherBus = null; dozeDeps = null; dozeBuzzed = null
+        staleFor = null
         liveJob?.cancel()
         liveJob = routesScope.launch {
             while (isActive) {
@@ -393,6 +395,7 @@ class TripService : Service() {
         )
         _status.value = ui
         dozeBuzz(updated, out.status, now)
+        stillWaiting(updated, out.status, now)
         if (changed || now - lastNotifyMs >= 2_000) {
             lastNotifyMs = now
             getSystemService(NotificationManager::class.java).notify(
@@ -428,6 +431,19 @@ class TripService : Service() {
         val inMin = maxOf(1, ((live[d] ?: d) - clock + 30) / 60)
         Notifications.busClose(this, "$bus in about $inMin min", HeadsUpText.busClose(live.containsKey(d)))
         buzz()
+    }
+
+    /** The leg a "Still waiting?" was posted for, once per leg. */
+    private var staleFor: Int? = null
+
+    /** A trip waiting an hour without getting on a bus: one quiet "Still waiting?" (ideas round 3). Never stops it. */
+    private fun stillWaiting(t: ActiveTrip, s: Status, nowMs: Long) {
+        if (s.phase != Phase.WAITING || t.simulated) return
+        val leg = t.legOffset + s.legIndex
+        if (staleFor == leg) return
+        if (!TripNoteText.stillWaiting(waitingSince?.takeIf { it.first == leg }?.second, nowMs)) return
+        staleFor = leg
+        Notifications.stillWaiting(this, t.legs.getOrNull(leg)?.name)
     }
 
     /** When you started waiting for this leg's bus, and the wait line worked out for that leg and minute. */

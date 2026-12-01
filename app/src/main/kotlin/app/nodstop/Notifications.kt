@@ -41,6 +41,8 @@ object Notifications {
     const val ID_LEARN_SPIKE = 7
     /** Doze at the stop: your bus is close (BACKLOG F19). */
     const val ID_BUS_CLOSE = 9
+    /** A trip waiting an hour without a bus (ideas round 3). */
+    const val ID_STILL_WAITING = 10
 
     /** Android 16 Live Updates: promoted to the lock screen and status bar. */
     private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
@@ -300,6 +302,22 @@ object Notifications {
             .setColor(ACCENT)
             .build()
         post(ctx, ID_PAUSED, n)
+    }
+
+    /** A trip waiting an hour without a bus (ideas round 3): stop it, after unlocking, or tap to keep it. */
+    fun stillWaiting(ctx: Context, legName: String?) {
+        val stop = Notification.Action.Builder(Icon.createWithResource(ctx, R.drawable.ic_tile), TRIP_STOP_LABEL, tripAction(ctx, TripActionUi.Kind.STOP))
+            .setAuthenticationRequired(true).build()
+        val n = Notification.Builder(ctx, CH_AT_STOP)
+            .setSmallIcon(R.drawable.ic_tile)
+            .setContentTitle("Still waiting for your bus?")
+            .setContentText("Your trip${legName?.let { " to $it" } ?: ""} has waited an hour. Stop it to save your battery.")
+            .setContentIntent(openApp(ctx))
+            .addAction(stop)
+            .setAutoCancel(true)
+            .setTimeoutAfter(30 * 60_000L)
+            .build()
+        post(ctx, ID_STILL_WAITING, n)
     }
 
     fun cancelTripPaused(ctx: Context) {

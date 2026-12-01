@@ -308,4 +308,11 @@ class TextsTest {
         assertEquals(null, SleepCardText.of(30_000, 0, java.time.Month.NOVEMBER), "nothing slept yet")
         assertEquals(null, SleepCardText.of(2 * h, 0, java.time.Month.DECEMBER)?.small, "nothing this week")
     }
+
+    @Test
+    fun `a trip waiting an hour without a bus is likely forgotten (ideas round 3)`() {
+        assertEquals(false, TripNoteText.stillWaiting(0L, 59 * 60_000L))
+        assertEquals(true, TripNoteText.stillWaiting(0L, 60 * 60_000L))
+        assertEquals(false, TripNoteText.stillWaiting(null, 120 * 60_000L), "not waiting")
+    }
 }

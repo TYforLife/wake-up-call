@@ -327,6 +327,12 @@ Dropped:
   would undo his setting.
 - Tapping the coming bus for its ETA: the sheet already says "NX2 due 8:09 · live".
 
+### Round 3 (2026-12-01): never miss the stop, never run flat
+Kept and built:
+- **"Still waiting for your bus?"** A trip started by mistake that never gets on a bus keeps GPS on for hours, and
+  that's the battery the next ride needs. After an hour of waiting, one quiet notification with Stop trip (after
+  unlocking). It never stops a trip by itself: the dead-man's switch is yours to turn off.
+
 ## Wish list (not planned; Tae may pick one up later)
 - **A Street View photo of your stop on the wake screen** (Tae, 2026-12-01: "keep it out of scope. Put it in wish
   list"). F44's map is there instead. Free for one rider; about $3,500–7,000 a month at 10,000, or $200–700 if only shown
