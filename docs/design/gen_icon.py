@@ -35,6 +35,7 @@ WHITE = _BRAND["white"]  # the tail flash and the closed eye
 PAPER = "#FFFFFFFF"  # the one-colour icons: Android tints them
 
 NOD = -16.0  # degrees: the head droops toward the chest, about the neck
+AWAKE_NOD = -4.0  # awake (the map marker on foot, the bird after "I'm awake"): head up, eye open
 NECK = (49.0, 48.0)
 # The bird's farthest point from the centre after placing: inside the safe circle (33) with room to breathe.
 REACH = 30.5
@@ -78,7 +79,7 @@ def stroke(points, width):
 
 # ---- the bird (108 canvas, before placing) ----
 
-def parts():
+def parts(awake=False):
     body = path((42, 54), ("C", (42, 44), (53, 39.5), (63, 41)), ("C", (75, 43), (82, 52), (80.5, 61.5)),
                 ("C", (79, 70), (67, 73), (57.5, 71.5)), ("C", (47.5, 70), (42, 64), (42, 54)))
     tail = Polygon([(76.5, 55), (84.5, 51), (81.5, 61.5)])
@@ -90,12 +91,21 @@ def parts():
     shield = path((45.2, 27.1), ("C", (40.5, 26.6), (36.7, 29.6), (35.6, 34.4)), ("L", (26, 47.2)),
                   ("C", (33, 48), (38.3, 44.6), (40.8, 40.4)), ("C", (42.6, 37.3), (44, 32.3), (45.2, 27.1)))
     eye = stroke(quad((45.6, 37.4), (48.6, 40.6), (51.6, 37.4)), 2.4)
+    angle = AWAKE_NOD if awake else NOD
 
     def nod(g):
-        return affinity.rotate(g, NOD, origin=NECK)
+        return affinity.rotate(g, angle, origin=NECK)
 
     blue = unary_union([body, nod(neck), nod(head)])
-    return {"legs": legs, "tail": tail, "blue": blue, "shield": nod(shield), "eye": nod(eye)}
+    shapes = {"legs": legs, "tail": tail, "blue": blue, "shield": nod(shield)}
+    if awake:
+        # The open eye: white, with a dark pupil looking forward (toward the beak).
+        centre = nod(Point(48.6, 38.4))
+        shapes["eye"] = centre.buffer(2.9, quad_segs=8)
+        shapes["pupil"] = affinity.translate(centre, -0.5, 0.1).buffer(1.5, quad_segs=8)
+    else:
+        shapes["eye"] = nod(eye)
+    return shapes
 
 
 def place(shapes, cx, cy, reach):
@@ -105,6 +115,15 @@ def place(shapes, cx, cy, reach):
     mx, my = (minx + maxx) / 2, (miny + maxy) / 2
     far = max(math.hypot(x - mx, y - my) for g in getattr(whole, "geoms", [whole]) for x, y in g.exterior.coords)
     k = reach / far
+    return {n: affinity.translate(affinity.scale(g, k, k, origin=(mx, my)), cx - mx, cy - my) for n, g in shapes.items()}
+
+
+def place_height(shapes, cx, cy, height):
+    """Centres the bird on (cx, cy), [height] tall."""
+    whole = unary_union(list(shapes.values()))
+    minx, miny, maxx, maxy = whole.bounds
+    k = height / (maxy - miny)
+    mx, my = (minx + maxx) / 2, (miny + maxy) / 2
     return {n: affinity.translate(affinity.scale(g, k, k, origin=(mx, my)), cx - mx, cy - my) for n, g in shapes.items()}
 
 
@@ -135,11 +154,40 @@ def path_data(geom, scale=1.0):
 
 
 def colour_layers(s):
-    return [(RED, s["legs"]), (WHITE, s["tail"]), (BODY, s["blue"]), (RED, s["shield"]), (WHITE, s["eye"])]
+    pupil = [(NIGHT, s["pupil"])] if "pupil" in s else []
+    return [(RED, s["legs"]), (WHITE, s["tail"]), (BODY, s["blue"]), (RED, s["shield"]), (WHITE, s["eye"])] + pupil
 
 
-def vector(size_dp, viewport, layers, disc=None):
-    body = ""
+# ---- you on the map (ROADMAP G7): the bird in a 36 dp marker, centred on its canvas so it anchors at its middle ----
+
+MARKER = 36
+MARKER_BIRD = 25  # the bird's height inside the marker: fills it and still breathes
+MARKER_NUDGE = (0.7, 1.3)  # the bird's box sits a touch right and low, so it looks centred in the shape
+RING = 2  # the white edge that lifts the marker off the map
+
+
+def rounded_rect(x, y, w, h, r):
+    return (f"M{x + r},{y} H{x + w - r} A{r},{r} 0 0 1 {x + w},{y + r} V{y + h - r} A{r},{r} 0 0 1 {x + w - r},{y + h} "
+            f"H{x + r} A{r},{r} 0 0 1 {x},{y + h - r} V{y + r} A{r},{r} 0 0 1 {x + r},{y} Z")
+
+
+def circle(cx, cy, r):
+    return f"M{cx - r},{cy} a{r},{r} 0 1,0 {2 * r},0 a{r},{r} 0 1,0 {-2 * r},0 Z"
+
+
+def marker(awake):
+    """On foot (awake): a disc. On the bus (asleep): a rounded square, the bus window. White edge, night inside."""
+    h = MARKER / 2
+    if awake:
+        shape = [(WHITE, circle(h, h, h)), (NIGHT, circle(h, h, h - RING))]
+    else:
+        shape = [(WHITE, rounded_rect(0, 0, MARKER, MARKER, 11)), (NIGHT, rounded_rect(RING, RING, MARKER - 2 * RING, MARKER - 2 * RING, 9.5))]
+    bird = place_height(parts(awake), h + MARKER_NUDGE[0], h + MARKER_NUDGE[1], MARKER_BIRD)
+    return vector(MARKER, MARKER, colour_layers(bird), under=shape, unused_until="the trip map's you (ROADMAP G7, MapIcons in map/GoogleLook.kt)")
+
+
+def vector(size_dp, viewport, layers, disc=None, under=(), unused_until=None):
+    body = "".join(f'\n    <path android:fillColor="{c}"\n        android:pathData="{d}" />' for c, d in under)
     if disc:
         c, r = disc
         h = viewport / 2
@@ -147,10 +195,13 @@ def vector(size_dp, viewport, layers, disc=None):
                  f'a{r},{r} 0 1,0 {-2 * r},0 Z" />')
     for c, g in layers:
         body += f'\n    <path android:fillColor="{c}" android:fillType="evenOdd"\n        android:pathData="{path_data(g, viewport / 108)}" />'
+    # A drawable made ahead of the code that draws it names that code, and lint's unused check skips it until then.
+    note = f"<!-- Drawn by {unused_until}: drop unused_until in gen_icon.py once it is. -->\n" if unused_until else ""
+    tools = '\n    xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources"' if unused_until else ""
     return (
         '<?xml version="1.0" encoding="utf-8"?>\n'
-        "<!-- Generated by docs/design/gen_icon.py: edit that, not this. -->\n"
-        '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        "<!-- Generated by docs/design/gen_icon.py: edit that, not this. -->\n" + note +
+        f'<vector xmlns:android="http://schemas.android.com/apk/res/android"{tools}\n'
         f'    android:width="{size_dp}dp" android:height="{size_dp}dp"\n'
         f'    android:viewportWidth="{viewport}" android:viewportHeight="{viewport}">{body}\n</vector>\n'
     )
@@ -178,6 +229,11 @@ def main():
         # that radius, so on the white splash the bird sits on black as on the launcher; at night it's on black anyway.
         os.path.join(RES, "ic_splash.xml"): vector(108, 108, colour_layers(launcher), disc=(NIGHT, 36)),
         os.path.join(RES, "ic_tile.xml"): vector(24, 24, silhouette(small, PAPER)),
+        # The bird awake, on the launcher's canvas: BrandMark after "I'm awake" and beside the pūkeko sound.
+        os.path.join(RES, "ic_brand_awake.xml"): vector(108, 108, colour_layers(place(parts(awake=True), 54, 54, REACH))),
+        # You on the map (ROADMAP G7): on foot, and on the bus.
+        os.path.join(RES, "ic_marker_foot.xml"): marker(awake=True),
+        os.path.join(RES, "ic_marker_bus.xml"): marker(awake=False),
     }
     os.makedirs(OUT, exist_ok=True)
     files[os.path.join(OUT, "icon.svg")] = svg(108, "#111111", colour_layers(launcher))  # the full adaptive canvas

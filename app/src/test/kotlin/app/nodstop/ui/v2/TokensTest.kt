@@ -30,9 +30,9 @@ class TokensTest {
     }
 
     @Test
-    fun `the coloured icons use only the bird's colours, and never the UI's accent or danger`() {
+    fun `the coloured icons and map markers use only the bird's colours, and never the UI's accent or danger`() {
         val brand = Tokens.brand.values.map(::hex).toSet()
-        val icons = listOf("ic_launcher_foreground", "ic_launcher_background", "ic_splash")
+        val icons = listOf("ic_launcher_foreground", "ic_launcher_background", "ic_splash", "ic_brand_awake", "ic_marker_foot", "ic_marker_bus")
         for (name in icons) {
             val xml = File("src/main/res/drawable/$name.xml").readText()
             val used = Regex("""android:(?:fillColor|color)="#[Ff]{2}([0-9A-Fa-f]{6})"""").findAll(xml).map { "#" + it.groupValues[1].lowercase() }.toSet()
