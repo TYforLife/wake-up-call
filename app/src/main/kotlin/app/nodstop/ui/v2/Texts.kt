@@ -202,11 +202,15 @@ object Greeting {
 }
 
 /** The ring screen's two lines (mockup `ring`). */
-data class RingTextUi(val title: String, val line: String, val danger: Boolean = false)
+/** [where]: how far and how many stops, under the line, when the trip knows (BACKLOG F44). */
+data class RingTextUi(val title: String, val line: String, val danger: Boolean = false, val where: String? = null)
 
 object RingText {
     /** [etaS]: seconds to the stop if known; shown when it's under three minutes. */
-    fun of(stop: String?, reason: AlarmReason?, overshoot: Boolean, test: Boolean, etaS: Double?): RingTextUi {
+    fun of(
+        stop: String?, reason: AlarmReason?, overshoot: Boolean, test: Boolean, etaS: Double?,
+        distanceM: Double? = null, stopsLeft: Int? = null,
+    ): RingTextUi {
         val where = stop ?: "Your stop"
         return when {
             test -> RingTextUi("Wake up", "Test ring")
@@ -214,9 +218,23 @@ object RingText {
             reason == AlarmReason.URGENT -> RingTextUi("Urgent message", "Your stop alarm is still on.")
             reason == AlarmReason.NO_GPS -> RingTextUi("Wake up", "No GPS yet. Check where you are.")
             reason == AlarmReason.FAILSAFE || reason == AlarmReason.NEXT_LEG -> RingTextUi("Wake up", "GPS stopped. $where may be close.")
-            etaS != null && etaS < 180 -> RingTextUi("Wake up", "$where in about ${if (etaS < 90) "${etaS.roundToInt()} s" else TripSheetText.minutes(etaS)}")
-            else -> RingTextUi("Wake up", "$where is close")
+            etaS != null && etaS < 180 -> RingTextUi("Wake up", "$where in about ${if (etaS < 90) "${etaS.roundToInt()} s" else TripSheetText.minutes(etaS)}", where = where(distanceM, stopsLeft))
+            else -> RingTextUi("Wake up", "$where is close", where = where(distanceM, stopsLeft))
         }
+    }
+
+    /**
+     * Where you are, for a groggy glance (BACKLOG F44): "300 m · your stop is next", "1.2 km · 3 stops to go". Only on
+     * an ordinary wake: a lost GPS or a passed stop says so instead. Null when the trip doesn't know.
+     */
+    fun where(distanceM: Double?, stopsLeft: Int?): String? {
+        val d = distanceM?.takeIf { it >= 0 }?.let { WakeChoice.metres(Math.round(it / 10.0) * 10.0) }
+        val stops = when (stopsLeft) {
+            null -> null
+            1 -> "your stop is next"
+            else -> "$stopsLeft stops to go"
+        }
+        return listOfNotNull(d, stops).joinToString(" · ").ifEmpty { null }
     }
 }
 

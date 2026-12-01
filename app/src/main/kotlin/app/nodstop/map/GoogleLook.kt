@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import app.nodstop.engine.LatLng
 import app.nodstop.ui.v2.NColors
+import com.google.android.gms.maps.GoogleMapOptions
 import com.google.android.gms.maps.model.BitmapDescriptor
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.Dot
@@ -53,6 +54,8 @@ internal fun SleepersMap(
     rotate: Boolean = false,
     /** Google's live traffic on the roads (PLAN Run 16 G8). */
     traffic: Boolean = false,
+    /** A still picture of the map (Google's lite mode): no gestures, cheap to draw (BACKLOG F44). */
+    lite: Boolean = false,
     padding: PaddingValues = PaddingValues(),
     onMapClick: ((GLatLng) -> Unit)? = null,
     onPOIClick: ((PointOfInterest) -> Unit)? = null,
@@ -62,6 +65,7 @@ internal fun SleepersMap(
     GoogleMap(
         modifier = modifier,
         cameraPositionState = camera,
+        googleMapOptionsFactory = { GoogleMapOptions().liteMode(lite) },
         uiSettings = MapUiSettings(
             compassEnabled = rotate, mapToolbarEnabled = false, myLocationButtonEnabled = false, zoomControlsEnabled = false,
             rotationGesturesEnabled = rotate, tiltGesturesEnabled = false, indoorLevelPickerEnabled = false,

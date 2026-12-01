@@ -145,6 +145,12 @@ class TextsTest {
         assertEquals("Urgent message", RingText.of("Harbour St", AlarmReason.URGENT, false, false, null).title)
         assertEquals("GPS stopped. Harbour St may be close.", RingText.of("Harbour St", AlarmReason.FAILSAFE, false, false, 200.0).line)
         assertEquals("Test ring", RingText.of(null, null, false, true, null).line)
+        // Where you are, at a glance (F44): on an ordinary wake only.
+        assertEquals("300 m · your stop is next", RingText.of("Harbour St", AlarmReason.WAKE, false, false, 45.0, 296.0, 1).where)
+        assertEquals("1.2 km · 3 stops to go", RingText.of("Harbour St", AlarmReason.WAKE, false, false, null, 1_204.0, 3).where)
+        assertEquals(null, RingText.of("Harbour St", AlarmReason.FAILSAFE, false, false, null, 300.0, 1).where, "GPS lost: the distance is old")
+        assertEquals(null, RingText.of("Harbour St", AlarmReason.WAKE, true, false, null, 300.0, 1).where, "passed it: no distance to it")
+        assertEquals(null, RingText.where(null, null))
         assertEquals("Tracking carries on from here.", AwakeText.of(null, test = false).line)
     }
 
