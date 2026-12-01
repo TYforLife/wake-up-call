@@ -181,6 +181,9 @@ new, or repeats something, add it here in the same PR.
 - "Let's use the map API, roads API, etc, and not care about the cost for now. I am the sole tester mostly." He
   expects Google's data to be more accurate (BACKLOG F41). AT stays the live source. Sending GPS points to Google
   changes "your location never leaves the phone", so the privacy change is shown to him before it merges.
+- 2026-12-01: "aight let's migrate to google maps." The plan is PLAN Run 16. It waits on his Cloud setup (G0): a
+  billing account, three APIs, a capped key and the GitHub secret. Google's terms forbid mixing its content with
+  OpenStreetMap's map, and keeping its points past 30 days.
 
 ## Things he has decided; don't change them unless he asks
 - **Name: Sleepers**, with a capital S (2026-11-25). The name people see comes from `Brand.NAME`; `ArchitectureTest`

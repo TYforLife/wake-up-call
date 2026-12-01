@@ -878,6 +878,59 @@ effectively as possible. Take time. Test, merge and push."
 live" against the bus that comes. 2) On it: "6 min · live" within a minute or so; compare with when you arrive. 3) A
 time wake rings about that long before, never later than without live.
 
+## Run 16: Google Maps (owner, 2026-12-01)
+
+"aight let's migrate to google maps." BACKLOG F41. Google's terms decide the order (Maps Platform Terms 3.2.3;
+Service Specific Terms §18 Roads, §20 Routes):
+- **No Google content on a non-Google map** (3.2.3(e), §18.2, §20.2). All five MapLibre maps (`RideMap`, `JourneyMap`,
+  `PickerMap`, `CoverageMap`, and `App`'s start-up) move in one PR, and MapLibre and OpenFreeMap go in that PR too.
+  Routes and Roads results come only after that, drawn only on Google's map.
+- **Google's points are cached for 30 days at most** (§18.3, §20.3), and never stored outside Google's services
+  (3.2.3(a)). So nothing from Google goes in the repo, the GTFS index, the APK or a test trace. The phone fetches
+  what it needs (later the relay, G5) and drops it after 30 days.
+- **Not a copy of Google Maps' navigation** (3.2.3(d)): Sleepers is an alarm. Keep it that way.
+
+- [ ] **G0. Tae's side** (blocks G1; about 15 minutes in a browser):
+  1. Cloud Console, project `sleepers`: a billing account is linked. The free trial is enough. When the trial ends,
+     upgrade it, or the map goes blank. Nothing is charged while use stays inside each API's monthly free allowance.
+  2. APIs & Services: enable **Maps SDK for Android**, **Routes API** and **Roads API**.
+  3. Credentials → Create API key:
+     - Application restriction "Android apps": `app.sleepers.debug` with SHA-1
+       `37:8C:AD:C5:63:AF:82:6A:76:C1:7D:76:DF:39:E2:92:58:0A:F1:F3` (the committed debug key). Add `app.sleepers` with
+       Play's app-signing SHA-1 (Play Console → App integrity) once the Play build is up.
+     - API restriction: those three APIs only.
+  4. **Caps, the real guard.** The debug key is public, so anyone can pass the app restriction. Set Quotas for
+     Routes and Roads (500 requests a day each). Set Billing → Budgets an alert at NZ$10.
+  5. GitHub → this repo → Settings → Secrets and variables → Actions: a new secret `MAPS_API_KEY`.
+  6. For measuring G2 and G3 in a cloud session: the same key in the session's secure form, for `routes.googleapis.com`
+     and `roads.googleapis.com` (header `X-Goog-Api-Key`).
+  7. Says yes to the privacy change (G4) before G2 merges.
+- [ ] **G1. The map is Google's.** `play-services-maps` and `maps-compose` replace MapLibre, which makes the APK about
+  14 MB smaller (DESIGN §5 dependencies, with the reason). The key comes from the `MAPS_API_KEY` secret through a
+  manifest placeholder. `ArchitectureTest` fails on any Google key in the repo (`AIza…`). Everything the maps do
+  today stays:
+  - Google's own day and night maps, replacing `MapStyle`'s copy of them;
+  - rotate and tilt, the compass, and follow mode with heading up;
+  - the trip's stops, the coloured route and the greyed rest, walks, and the info panel.
+- [ ] **G2. Walks from Google** (Routes API, walking). They become the first source in `Footpaths.walks`, cached 30
+  days (`KEEP_DAYS`). OpenStreetMap stays the fallback when Google can't be reached. Before switching, measure
+  Google against today's walks on Tae's commute; switch only where Google is better. This sends the walk's two ends,
+  which can be home or work, to Google.
+- [ ] **G3. Roads, only if it beats AT's shapes.** AT's shapes already follow the roads. Snap the shapes of Tae's
+  routes, and adopt Roads only if a stop's distance along the road moves by more than 50 m. If adopted, the phone
+  snaps each pattern it rides (never your GPS) and keeps the result for 30 days. `Course` gets the snapped road as an
+  input, so `:engine` stays pure, and the invariant tests run on both roads.
+- [ ] **G4. Privacy, in the same PR as G2:** `docs/privacy.md`, `docs/play/declarations.md` and DESIGN §5 say what
+  goes to Google: the area the map shows, and walk ends. Never ride GPS, never message text (W6).
+- [ ] **G5. Before going public** (with F13 step 5): Routes and Roads go through the relay with a server key. The
+  relay keeps one 30-day cache for everyone, so 10,000 users cost about what one does for Roads (BACKLOG F41 Cost).
+
+**Test on phone (Run 16, G1):**
+1. Every map loads Google's map: the trip, Plan a trip, picking a stop, and Coverage.
+2. Night mode at night.
+3. Two fingers rotate and tilt, the compass resets north, and follow mode turns with you.
+4. The trip draws your bus's road in colour and the rest grey.
+
 ## Later (not for automated runs yet)
 These come after Gate C:
 - privacy explanation and onboarding before the permission screens;
