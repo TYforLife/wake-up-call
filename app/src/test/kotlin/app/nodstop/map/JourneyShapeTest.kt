@@ -32,8 +32,6 @@ class JourneyShapeTest {
         assertEquals(JourneyShape.Mark.Kind.START, s.marks.first().kind)
         assertEquals(JourneyShape.Mark.Kind.END, s.marks.last().kind)
         assertEquals(listOf("Stop 1", "Stop 3", "Stop 4"), s.marks.filter { it.kind == JourneyShape.Mark.Kind.STOP }.map { it.label })
-        assertTrue(JourneyShape.linesJson(s).contains("\"walk\":true"))
-        assertTrue(JourneyShape.marksJson(s).contains("\"kind\":\"end\""))
     }
 
     @Test
@@ -47,6 +45,5 @@ class JourneyShapeTest {
         val e = JourneyShape.of(est, from, to, { pos.getValue(it) }, { "Stop $it" })
         assertEquals(listOf(from, pos[1]), e.lines[0].points)
         assertTrue(e.lines[0].estimated)
-        assertTrue(JourneyShape.linesJson(e).contains("\"estimated\":true"))
     }
 }

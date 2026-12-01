@@ -146,7 +146,7 @@ fun NowIdle(ui: NowIdleUi, a: NowActions, modifier: Modifier = Modifier) {
 
 /**
  * Now, riding (mockups `riding`, `riding-night`, `gps-lost`, `transfer`): the map fills the screen; one sheet
- * holds the words. [map] draws the map (the real MapLibre map, or a flat box in screenshot tests).
+ * holds the words. [map] draws the map (Google's map, or a flat box in screenshot tests).
  * PLAN Run 11, B3: with [compact], the sheet folds to one line for more map: drag it down (or touch the map), drag
  * it up or tap it to open it again.
  */

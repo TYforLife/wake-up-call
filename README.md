@@ -42,8 +42,9 @@ Privacy policy: [docs/privacy.md](docs/privacy.md).
 ## Privacy
 
 Your stops, rides and messages stay on the phone. Nothing goes to cloud backup or to a new phone by itself. To
-move phones, use Debug → Your data, a file you share yourself. The only things sent out are map tiles
-(OpenFreeMap), footpaths (OpenStreetMap), and Google short links you paste, which have to be opened to read them.
+move phones, use Debug → Your data, a file you share yourself. The only things sent out are the map
+area you look at (Google's map), footpaths (OpenStreetMap), AT's timetable and live buses, and Google short links you
+paste, which have to be opened to read them.
 
 ## Status
 
@@ -61,7 +62,7 @@ push and publishes the APK above, then it gets tested on real buses.
 | --- | --- |
 | `:engine` | When to ring. Pure Kotlin, no Android, with property and replay tests. |
 | `:brief` | The While You Slept digest. Pure Kotlin. |
-| `:app` | The Android side: Compose UI, alarm, location, map (MapLibre), on-device Gemma. |
+| `:app` | The Android side: Compose UI, alarm, location, map (Google's), on-device Gemma. |
 
 The docs:
 

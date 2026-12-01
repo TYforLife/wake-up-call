@@ -890,7 +890,7 @@ Service Specific Terms §18 Roads, §20 Routes):
   what it needs (later the relay, G5) and drops it after 30 days.
 - **Not a copy of Google Maps' navigation** (3.2.3(d)): Sleepers is an alarm. Keep it that way.
 
-- [ ] **G0. Tae's side** (blocks G1; about 15 minutes in a browser):
+- [x] **G0. Tae's side** (blocks G1; about 15 minutes in a browser). Done 2026-12-01, except the caps (step 4):
   1. Cloud Console, project `sleepers`: a billing account is linked. The free trial is enough. When the trial ends,
      upgrade it, or the map goes blank. Nothing is charged while use stays inside each API's monthly free allowance.
   2. APIs & Services: enable **Maps SDK for Android**, **Routes API** and **Roads API**.
@@ -900,17 +900,19 @@ Service Specific Terms §18 Roads, §20 Routes):
        Play's app-signing SHA-1 (Play Console → App integrity) once the Play build is up.
      - API restriction: those three APIs only.
   4. **Caps, the real guard.** The debug key is public, so anyone can pass the app restriction. Set Quotas for
-     Routes and Roads (500 requests a day each). Set Billing → Budgets an alert at NZ$10.
+     Routes and Roads (500 requests a day each). Set Billing → Budgets an alert at NZ$10. The free trial refuses quota
+     changes ("Free-of-charge trial does not permit quota increases"); it can't charge either (when its credit is
+     spent, the APIs stop), so the caps go on the day the account is upgraded, before G2.
   5. GitHub → this repo → Settings → Secrets and variables → Actions: a new secret `MAPS_API_KEY`.
   6. For measuring G2 and G3 in a cloud session: the same key in the session's secure form, for `routes.googleapis.com`
      and `roads.googleapis.com` (header `X-Goog-Api-Key`).
   7. Says yes to the privacy change (G4) before G2 merges.
-- [ ] **G1. The map is Google's.** `play-services-maps` and `maps-compose` replace MapLibre, which makes the APK about
+- [x] **G1. The map is Google's.** `play-services-maps` and `maps-compose` replace MapLibre, which makes the APK about
   14 MB smaller (DESIGN §5 dependencies, with the reason). The key comes from the `MAPS_API_KEY` secret through a
   manifest placeholder. `ArchitectureTest` fails on any Google key in the repo (`AIza…`). Everything the maps do
   today stays:
   - Google's own day and night maps, replacing `MapStyle`'s copy of them;
-  - rotate and tilt, the compass, and follow mode with heading up;
+  - rotate, the compass, and following you with the heading beam (tilt stays off, as before);
   - the trip's stops, the coloured route and the greyed rest, walks, and the info panel.
 - [ ] **G2. Walks from Google** (Routes API, walking). They become the first source in `Footpaths.walks`, cached 30
   days (`KEEP_DAYS`). OpenStreetMap stays the fallback when Google can't be reached. Before switching, measure
@@ -928,7 +930,7 @@ Service Specific Terms §18 Roads, §20 Routes):
 **Test on phone (Run 16, G1):**
 1. Every map loads Google's map: the trip, Plan a trip, picking a stop, and Coverage.
 2. Night mode at night.
-3. Two fingers rotate and tilt, the compass resets north, and follow mode turns with you.
+3. Two fingers turn the map, and the compass sets north back up.
 4. The trip draws your bus's road in colour and the rest grey.
 
 ## Later (not for automated runs yet)

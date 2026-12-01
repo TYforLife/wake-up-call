@@ -23,8 +23,6 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
-        // The map's native library; never let it stop the app (or the ring path's tests on the JVM) from starting.
-        isolated("map library") { org.maplibre.android.MapLibre.getInstance(this) }
         routes = RouteStore(this)
         learned = LearnedStore(this)
         trips = TripStore(this)

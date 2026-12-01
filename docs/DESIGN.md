@@ -440,17 +440,18 @@ Kotlin, Jetpack Compose (Material 3), single activity plus `AlarmActivity`.
 No DI framework, no Room, no Hilt: manual wiring (`App`), JSON in app storage.
 
 Dependencies: Compose BOM, `activity-compose` (hosts Compose), `play-services-location`,
-`kotlinx-serialization-json`, `maplibre` (the map: open source, no account or API key),
+`kotlinx-serialization-json`, `maps-compose` (Google's map, with `play-services-maps`, PLAN Run 16; the map has no
+charge, and its key comes from the `MAPS_API_KEY` GitHub secret at build time),
 `litertlm-android` (on-device Gemma for While You Slept, §10; about +20 MB of native code); JUnit 5 for
 tests. Nothing else without a reason written in the PR. Test builds include only `arm64-v8a` native
-code (the owner's phone), which keeps MapLibre to about +14 MB.
+code (the owner's phone), which keeps LiteRT to one ABI.
 
 `minSdk 31`, `targetSdk`/`compileSdk` 36. Package `app.nodstop`.
 
 - **Target stays at 36.** Targeting 37 (Android 17) lets an app play audio in the background only from a
   foreground service with while-in-use capabilities. It waives that only for `USAGE_ALARM` audio with exact-alarm
   access, and an alarm-started service isn't documented to have them, so the earbuds tone (`USAGE_MEDIA`) could be
-  muted without an error. It also requires read-only native libraries (MapLibre, LiteRT). Raising it needs an
+  muted without an error. It also requires read-only native libraries (LiteRT). Raising it needs an
   Android 17 phone, `adb shell cmd audio set-enable-hardening enable`, and every ring case in `RingPathTest`.
   `ArchitectureTest` pins it.
 - **Nothing is copied off the phone**: `allowBackup="false"` plus `data_extraction_rules.xml`, which excludes
@@ -592,9 +593,10 @@ bar while a trip runs.
 `MODIFY_AUDIO_SETTINGS` (media volume during the ring),
 `POST_PROMOTED_NOTIFICATIONS` (Android 16 Live Updates), `ACTIVITY_RECOGNITION` ("in a vehicle" / "on foot", asked
 only by Debug → Learn spike, `docs/LEARN.md`), `RECEIVE_BOOT_COMPLETED` (a trip's alarm survives a
-restart), `INTERNET` (map tiles; and, only when you paste or share a `maps.app.goo.gl` short link, that link is sent to
-Google to open it: `ShortLinks` follows its redirects to Google hosts over https only, PLAN Run 12; otherwise map tiles only, from
-OpenFreeMap; the tile server sees roughly which area you're looking at, nothing else is sent).
+restart), `INTERNET` (Google's map, PLAN Run 16: Google sees roughly which area you're looking at, and its Maps SDK sends Google
+device and crash data and a pseudonymous ID of its own; and, only when you paste or share a `maps.app.goo.gl` short
+link, that link is sent to Google to open it: `ShortLinks` follows its redirects to Google hosts over https only, PLAN
+Run 12. Google's content is never shown on another map, Maps Platform Terms 3.2.3(e)).
 
 ### Screens
 
@@ -651,16 +653,14 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     - Neutral when you got off or stopped first.
     - OK hides it.
 - **Now, riding** (`riding`, `riding-night`, `gps-lost`, `transfer`):
-  - A full-bleed map that looks like Google Maps (PLAN Run 11, B2; `MapPalette`, `MapStyle`):
-    - The base is OpenFreeMap `liberty` in Google's colours: grey-beige land, white streets, yellow-orange main
-      roads, green parks, blue water, place, POI and transit labels, and bus stops as small blue discs, then
-      their names. At night it uses Google's navy night map.
+  - A full-bleed Google map (PLAN Run 16; `SleepersMap`, `MapPalette`):
+    - Google's own map, with its streets, places and bus stops. At night it uses Google's night map.
     - It shows only this trip's stops: your stop as Google's red pin, the others as small white discs, and you as the
       blue dot with a heading beam. No circles (Run 14).
     - Where a stop woken at a distance rings: a blue-ringed disc on its bus's road with the distance ("400 m"), fainter
       for stops still to come (`MapModel.wakeMarks`, §2.6).
     - The walks Plan a trip found, dotted grey along the footpaths, as on its ride map (`MapModel.walks`,
-      `MapStyle.addWalks`; lighter where estimated).
+      `Walk`; lighter where estimated).
     - A scale bar, top left (owner, 2026-11-24: "fixed length, change units"). It's always 72 dp long, and its label says
       how far that is: "140 m", "1.4 km" (`Scale`).
     - When any stop of the trip still to come wakes you can be changed, but not by accident (owner, 2026-11-24): tap
@@ -974,9 +974,9 @@ The work order and acceptance criteria are in `docs/PLAN.md` (Runs 1–3).
   other apps, while a trip runs. Everything else is counted, never read. News is never summarized.
 - **W5. Facts are copied, not invented.** Every name, time, date, number and place in a briefing line
   must appear in that conversation's source text. A line that fails is replaced by its digest line.
-- **W6. Message text never touches network code.** The app needs `INTERNET` for map tiles (§5),
+- **W6. Message text never touches network code.** The app needs `INTERNET` for the map (§5),
   so this is enforced in the code: `:brief` is pure Kotlin, and a source-scan test fails if the
-  `notify` or `brief` packages use networking (`java.net`, sockets, HTTP clients, MapLibre).
+  `notify` or `brief` packages use networking (`java.net`, sockets, HTTP clients).
   Message types never cross into map, tile or trace code. The rider imports the model file through
   the system file picker; the app never downloads it.
 

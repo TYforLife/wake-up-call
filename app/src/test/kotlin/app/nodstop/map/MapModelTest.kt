@@ -7,10 +7,6 @@ import app.nodstop.engine.Learned
 import app.nodstop.engine.Phase
 import app.nodstop.engine.Track
 import app.nodstop.engine.TrackPoint
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -41,15 +37,6 @@ class MapModelTest {
         assertEquals(listOf(LatLng(-36.7719, 174.7501), smales.let { LatLng(-36.7719, 174.7501) }).first(), MapModel.frame(null, l).last())
     }
 
-    @Test fun `GeoJSON is lng-lat and carries the icon kind`() {
-        val j = Json.parseToJsonElement(MapModel.meJson(smales, MapModel.Me.BUS)).jsonObject
-        val f = j["features"]!!.jsonArray[0].jsonObject
-        val c = f["geometry"]!!.jsonObject["coordinates"]!!.jsonArray
-        assertEquals(174.7510, c[0].jsonPrimitive.content.toDouble())
-        assertEquals(-36.7843, c[1].jsonPrimitive.content.toDouble())
-        assertEquals("bus", f["properties"]!!.jsonObject["icon"]!!.jsonPrimitive.content)
-        assertEquals(0, Json.parseToJsonElement(MapModel.meJson(null, MapModel.Me.PERSON)).jsonObject["features"]!!.jsonArray.size)
-    }
     @Test fun `the map shows only this trip's route, else the one you picked or last used (PLAN R4)`() {
         val a = routes[0]
         val b = routes[1]

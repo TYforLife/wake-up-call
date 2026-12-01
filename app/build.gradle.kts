@@ -32,8 +32,11 @@ android {
         versionName = "0.1.$runNumber"
         buildConfigField("String", "GIT_SHA", "\"$gitSha\"")
         buildConfigField("int", "BUILD_NUMBER", "$runNumber")
-        // 64-bit ARM only (the owner's Samsung), in the debug APK and the Play build alike: keeps MapLibre's native code
-        // ~9 MB, not ~35. A public release adds the other ABIs (DESIGN §8).
+        // Google's map key (PLAN Run 16, G1): only ever in the MAPS_API_KEY GitHub secret, never in the repo. Without it
+        // the build still works and the map stays blank.
+        manifestPlaceholders["mapsApiKey"] = System.getenv("MAPS_API_KEY").orEmpty()
+        // 64-bit ARM only (the owner's Samsung), in the debug APK and the Play build alike: keeps LiteRT's native code
+        // to one ABI. A public release adds the other ABIs (DESIGN §8).
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -92,7 +95,6 @@ android {
         abortOnError = true
         baseline = file("lint-baseline.xml")
         disable += setOf(
-            "LogNotTimber", // Timber isn't used: android.util.Log is the app's logger.
             "ChromeOsAbiSupport", // A phone app, built for arm64 only (see abiFilters).
             "UseKtx", // Style only, and explicit edit()…commit() keeps the must-be-on-disk writes visible.
             // Its answer depends on the newest SDK installed on the machine, not on this code: a runner image update
@@ -116,8 +118,9 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.play.services.location)
     implementation(libs.kotlinx.serialization.json)
-    // The map (pins, you or your bus): open-source, no account or API key, free OpenFreeMap tiles.
-    implementation(libs.maplibre)
+    // The map (PLAN Run 16): Google's, which Routes and Roads results may only be drawn on (Maps Platform Terms
+    // 3.2.3(e)). maps-compose brings play-services-maps; the map itself has no charge.
+    implementation(libs.maps.compose)
     // On-device Gemma for While You Slept (DESIGN §10, pre-approved in docs/PLAN.md).
     implementation(libs.litertlm)
 

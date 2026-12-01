@@ -111,6 +111,9 @@ class TransitIndex(val stops: List<Stop>, val patterns: List<Pattern>, private v
 
     private fun cell(lat: Double, lng: Double): Long = (Math.floor(lat / CELL) .toLong() shl 32) xor (Math.floor(lng / CELL).toLong() and 0xffffffffL)
 
+    /** The stop nearest [p] within [radiusM], if any. */
+    fun nearestStop(p: LatLng, radiusM: Double): Stop? = near(p, radiusM).minByOrNull { it.second }?.let { stops[it.first] }
+
     /** Stops within [radiusM] of [p], with their distances. */
     fun near(p: LatLng, radiusM: Double): List<Pair<Int, Double>> {
         val span = (radiusM / 111_000.0 / CELL).toInt() + 1
