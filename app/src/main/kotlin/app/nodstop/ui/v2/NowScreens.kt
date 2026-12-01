@@ -56,6 +56,8 @@ data class NowIdleUi(
     val lastTrip: List<app.nodstop.alarm.VerdictLine> = emptyList(),
     /** Sleep on the bus this month (BACKLOG F30), or null for nothing to say yet. */
     val sleep: SleepUi? = null,
+    /** This week's alarms, the proof it works (roadmap moment 9), or null before any stop counts. */
+    val rings: SleepUi? = null,
 )
 
 class NowActions(
@@ -115,8 +117,12 @@ fun NowIdle(ui: NowIdleUi, a: NowActions, modifier: Modifier = Modifier) {
                 "Where to?", "A one-off trip, from one search", onClick = a.whereTo, divider = false,
                 leading = { Icon(NIcons.Search, null, tint = c.fg) }, trailing = { Chevron() },
             )
-            ui.sleep?.let { z ->
+            ui.rings?.let { z ->
                 Spacer(Modifier.height(16.dp))
+                ListRow(z.title, z.line, divider = false)
+            }
+            ui.sleep?.let { z ->
+                Spacer(Modifier.height(if (ui.rings == null) 16.dp else 0.dp))
                 ListRow(z.title, z.line, divider = false)
             }
             if (ui.rate.isNotEmpty()) {

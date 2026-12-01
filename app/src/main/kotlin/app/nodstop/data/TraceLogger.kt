@@ -3,6 +3,7 @@ package app.nodstop.data
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import app.nodstop.alarm.TripVerdict
 import app.nodstop.engine.Sleep
 import app.nodstop.engine.Trace
 import app.nodstop.engine.TraceEvent
@@ -68,6 +69,30 @@ class TraceLogger(private val context: Context) {
         edit.apply()
         return rides
     }
+
+    /**
+     * Each stop's alarm in the trip logs written since [sinceMs] (roadmap moment 9), for the week's count on Now.
+     * Read once per log and kept by its length, as [sleepRides] does. Positions aren't read.
+     */
+    fun ringOutcomes(sinceMs: Long): List<TripVerdict.Outcome> {
+        val cache = context.getSharedPreferences("rings", Context.MODE_PRIVATE)
+        val files = dir.listFiles { f -> f.name.startsWith("trip-") && f.name.endsWith(".jsonl") && f.lastModified() >= sinceMs }.orEmpty()
+        val edit = cache.edit()
+        val out = files.flatMap { f ->
+            val len = f.length()
+            val kept = cache.getString(f.name, null)?.split('|')
+            if (kept != null && kept.first() == len.toString()) return@flatMap kept.drop(1).filter { it.isNotEmpty() }.map(::outcome)
+            val found = try {
+                f.useLines { ls -> TripVerdict.outcomes(ls.mapNotNull { l -> try { Trace.decode(l) } catch (_: IllegalArgumentException) { null } }.toList()) }
+            } catch (_: java.io.IOException) { return@flatMap emptyList() }
+            edit.putString(f.name, (listOf(len.toString()) + found.map { "${if (it.inTime) 1 else 0},${it.leadMs ?: ""}" }).joinToString("|"))
+            found
+        }
+        edit.apply()
+        return out
+    }
+
+    private fun outcome(s: String): TripVerdict.Outcome = s.split(',').let { TripVerdict.Outcome(it[0] == "1", it.getOrNull(1)?.toLongOrNull()) }
 
     fun lastTripFile(): File? = dir.listFiles { f -> f.name.endsWith(".jsonl") }?.maxByOrNull { it.name }
 

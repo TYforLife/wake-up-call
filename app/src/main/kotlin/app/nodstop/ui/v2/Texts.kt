@@ -434,6 +434,20 @@ object WidgetText {
 /** Sleep on the bus, on Now (BACKLOG F30): counts only. */
 data class SleepUi(val title: String, val line: String)
 
+/** The week's proof that it works (roadmap moment 9): it stays on the phone, from the trip logs. */
+object RingWeekText {
+    /** "This week: 9 stops, all woken in time" / "41 s before your stop on average"; null before any stop counts. */
+    fun of(o: List<app.nodstop.alarm.TripVerdict.Outcome>): SleepUi? {
+        if (o.isEmpty()) return null
+        val ok = o.count { it.inTime }
+        val title = if (ok == o.size) "This week: ${o.size} stop${if (o.size == 1) "" else "s"}, ${if (o.size == 1) "woken" else "all woken"} in time"
+        else "This week: $ok of ${o.size} stops woken in time"
+        val leads = o.mapNotNull { it.leadMs?.takeIf { l -> l >= 0 } }
+        val line = if (leads.isEmpty()) "Each ring is in the trip log" else "${(leads.average() / 1000).roundToInt()} s before your stop on average"
+        return SleepUi(title, line)
+    }
+}
+
 object SleepText {
     /**
      * "You slept 14 h on the bus this month" / "3 h 20 min this week · last ride 25 min". Null until a ride this month

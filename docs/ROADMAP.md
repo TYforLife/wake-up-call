@@ -129,8 +129,8 @@ step is in brackets.
   - Sleep stats.
   - The after-trip verdict.
 - **Next:**
-  - **A weekly line:** "12 rides, 12 woken on time, average 41 s before your stop." This is evidence, and it stays on
-    the phone.
+  - ✓ **A weekly line** on Now: "This week: 12 stops, all woken in time · 41 s before your stop on average". This is
+    evidence, and it stays on the phone.
 
 ## Build order (product owner's call)
 
