@@ -927,6 +927,25 @@ Service Specific Terms §18 Roads, §20 Routes):
 - [ ] **G5. Before going public** (with F13 step 5): Routes and Roads go through the relay with a server key. The
   relay keeps one 30-day cache for everyone, so 10,000 users cost about what one does for Roads (BACKLOG F41 Cost).
 
+The rest of Run 16, ordered in `docs/ROADMAP.md` (the rider's needs first). Each step is its own PR:
+- [ ] **G6. The right sections.** On the trip map, the bus's road behind you is grey and the road ahead is route blue,
+  split where `Course` places you. Every stop of the bus you're on is a small dot, and your stop is the red pin. The
+  split is pure code, tested; the map only draws it.
+- [ ] **G7. You as the pūkeko.** The "me" marker is the pūkeko on foot and the pūkeko on a bus once you've boarded
+  (`MapModel.meKind`). The heading beam stays. The "pūkeko only in the brand" check in `ArchitectureTest` changes in
+  its own commit, because Tae asked for it (2026-12-01).
+- [ ] **G8. The coming bus and the traffic.** While you wait, AT's vehicle for your departure moves on the map (F13
+  step 2). On the trip map, Google's traffic layer shows on your bus's road.
+- [ ] **G9. Drag where it wakes you.** The distance-wake mark can be dragged along the road. Pure code snaps it to the
+  road and turns it into metres before the stop, and `Wake.Distance` keeps its limits.
+- [ ] **G10. Traffic for the time left**, only when AT's live feed is missing and only in the last 10 minutes, at
+  about 5 calls a trip. A car's time is a lower bound on the bus's, so it may only make the alarm earlier (rule 6):
+  `LiveTest`-style property tests, with traffic wrong both ways. Needs the caps on (G0 step 4).
+- [ ] **G11. Google's places** in Plan a trip and Home and work: Places Autocomplete (New). Keep the place ID and
+  refresh its position within 30 days (Service Terms caching).
+- [ ] **G12. Plan a trip checked by Google:** Google's transit route for the same trip, shown when it beats ours, and
+  logged on the phone when ours looks wrong.
+
 **Test on phone (Run 16, G1):**
 1. Every map loads Google's map: the trip, Plan a trip, picking a stop, and Coverage.
 2. Night mode at night.

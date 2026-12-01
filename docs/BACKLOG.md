@@ -1,7 +1,8 @@
 # Backlog
 
 Everything Tae wants that isn't built yet, as a feature list with **his** priorities (2026-11-23). `docs/PLAN.md`
-holds the runs planned in detail; this list is the queue they come from. Tick a feature when its PR merges and move
+holds the runs planned in detail; this list is the queue they come from. `docs/ROADMAP.md` puts both in the rider's
+order: what someone asleep on the bus needs, moment by moment. Tick a feature when its PR merges and move
 it to Done at the bottom. Add every new ask as he makes it, with his priority if he gave one.
 
 **Running a feature from the phone:** `/goal Build F10 in docs/BACKLOG.md and merge it`. The session follows
@@ -65,6 +66,15 @@ Steps only he can do, the plain answer to "is there no approval?", and the secre
   - [x] The steps only Tae can do are listed, one line each (`docs/play/README.md`): developer account, identity
         check, and the 12 testers for 14 days a new personal account needs before production.
 - **Name and ID decided** (2026-11-28): **Sleepers**, `app.sleepers`. Play developer account: verified.
+
+### F43. [ ] "Leave in 4 min for the 7:42"
+A nudge timed by the walk to the stop (Google's walking route) and AT's live departure, for a route you take at
+this time. Notification only; it never changes an alarm. `docs/ROADMAP.md` moment 1.
+
+### F44. [ ] The wake screen says where you are
+"Your stop next · Smales Farm, 300 m", a small map of you and the stop, and a photo of the stop (Street View, or a free
+map snapshot), so a groggy brain recognises it. The ring path doesn't change: the screen only shows more. `docs/ROADMAP.md`
+moment 6.
 
 ### F41. [ ] Google Maps Platform for the map, the bus's road and walks
 "Let's use the map API, roads API, etc, and not care about the cost for now. I am the sole tester mostly." (2026-11-29)
