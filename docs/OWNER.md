@@ -184,6 +184,11 @@ new, or repeats something, add it here in the same PR.
 - 2026-12-01: "aight let's migrate to google maps." The plan is PLAN Run 16. It waits on his Cloud setup (G0): a
   billing account, three APIs, a capped key and the GitHub secret. Google's terms forbid mixing its content with
   OpenStreetMap's map, and keeping its points past 30 days.
+- 2026-12-01: "fully utilize the capabilities of the Google maps API… 100% accurate bus routes, timing, walk routes…
+  highlighting correct sections… distance or time… showing me as Pukeko on the icon." Then: "think in terms of the
+  product owner lens… what the people sleeping on the bus will need." `docs/ROADMAP.md` is that, ordered by the
+  rider's needs. He wants features judged by what a sleeper needs, not by which API exists. He asked for the pūkeko as
+  his map icon himself, which changes the brand rule for that marker only.
 - 2026-12-01: G0 done, but the free trial refuses quota changes. The trial can't charge him, so the caps go on when
   he upgrades the account; remind him then, before walks or Roads call Google.
 
