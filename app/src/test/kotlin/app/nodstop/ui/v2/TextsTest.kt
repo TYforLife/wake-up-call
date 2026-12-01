@@ -271,4 +271,13 @@ class TextsTest {
         val goes = trip(status()).copy(otherBus = app.nodstop.data.LiveMatch.OtherBus("82", reachesStop = true))
         assertEquals("On the 82 · it stops at too", TripSheetText.of(goes, clock, bus = "866").eyebrow)
     }
+
+    @Test
+    fun `this week's alarms - all in time, or how many, and how early on average (roadmap moment 9)`() {
+        fun o(inTime: Boolean, s: Long?) = app.nodstop.alarm.TripVerdict.Outcome(inTime, s?.let { it * 1000 })
+        assertEquals(SleepUi("This week: 3 stops, all woken in time", "41 s before your stop on average"), RingWeekText.of(listOf(o(true, 38), o(true, 44), o(true, 41))))
+        assertEquals(SleepUi("This week: 2 of 3 stops woken in time", "40 s before your stop on average"), RingWeekText.of(listOf(o(true, 40), o(true, null), o(false, null))))
+        assertEquals("This week: 1 stop, woken in time", RingWeekText.of(listOf(o(true, null)))?.title)
+        assertEquals(null, RingWeekText.of(emptyList()))
+    }
 }

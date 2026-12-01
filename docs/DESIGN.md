@@ -396,7 +396,10 @@ and whenever it changes, real trips only, for sleep on the bus, BACKLOG F30). `w
 `stop`, trip done or the log's last line. Time using the phone never counts. A trip resumed in the same log counts
 nothing for the gap before it, so the count errs short. Now shows "You slept 14 h on the bus this month" / "3 h 20 min
 this week · last ride 25 min" (`SleepText`), from the logs on the phone: each log is read once and its count kept
-with its length. Counts only, no positions; nothing leaves the phone. Input kinds also include
+with its length. Counts only, no positions; nothing leaves the phone. Above it, the week's alarms, the proof it works
+(roadmap moment 9): "This week: 9 stops, all woken in time" / "41 s before your stop on average" (`RingWeekText`, from
+`TripVerdict.outcomes`: a stop rang before the bus reached it, or passed without a ring; a stop you ended yourself
+isn't counted), read and kept the same way. Input kinds also include
 `urgent` (§10), `legs` (a stop's wake changed, or its bus's road worked out, mid-trip, §2.6, §2.7) and `live` (AT's predicted arrival, `at`, as AT saw it at `ft`, for `leg`, §2.8).
 
 Replaying the inputs of a recorded trace must reproduce the recorded `out` lines exactly.

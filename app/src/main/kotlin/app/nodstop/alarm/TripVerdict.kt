@@ -15,7 +15,42 @@ object TripVerdict {
 
     private class Ring(var reason: String?, var report: RingReport?, val atMs: Long)
 
+    /** What one trip log says, per stop. */
+    private class Scan(
+        val names: List<String>, val alarms: List<Boolean>, val rings: Map<Int, List<Ring>>, val ended: Map<Int, End>,
+        val done: Boolean, val arrived: Map<Int, Long>, val last: Int,
+    ) {
+        /** The stops that wake you, up to the last one reached, with their rings (an urgent message's ring isn't the stop's). */
+        fun stops(): List<Int> = (0..minOf(last, names.lastIndex)).filter { alarms.getOrElse(it) { false } }
+        fun ringsAt(leg: Int): List<Ring> = rings[leg].orEmpty().filter { it.reason != "URGENT" }
+    }
+
     fun of(events: List<TraceEvent>): List<VerdictLine> {
+        val s = scan(events) ?: return emptyList()
+        return s.stops().mapNotNull { leg -> line(s.names[leg], s.ringsAt(leg), s.ended[leg], s.done, s.arrived[leg]) }
+    }
+
+    /** One stop's alarm, for the week's count (roadmap moment 9): woken before reaching it, and how long before. */
+    data class Outcome(val inTime: Boolean, val leadMs: Long?)
+
+    /**
+     * Each stop of a trip log that counts: rang (in time when before the bus reached it, or when that isn't known), or
+     * passed without a ring. A stop you ended yourself, or a trip cut off, isn't counted: nothing to say either way.
+     */
+    fun outcomes(events: List<TraceEvent>): List<Outcome> {
+        val s = scan(events) ?: return emptyList()
+        return s.stops().mapNotNull { leg ->
+            val ring = s.ringsAt(leg).firstOrNull()
+            val lead = s.arrived[leg]?.let { a -> ring?.let { a - it.atMs } }
+            when {
+                ring != null -> Outcome(lead == null || lead >= 0, lead)
+                s.ended[leg] == End.PASSED -> Outcome(false, null)
+                else -> null
+            }
+        }
+    }
+
+    private fun scan(events: List<TraceEvent>): Scan? {
         var names: List<String> = emptyList()
         var alarms: List<Boolean> = emptyList()
         var offset = 0
@@ -62,10 +97,8 @@ object TripVerdict {
             "stop" -> current?.let { ended.putIfAbsent(it, End.STOPPED); done = true }
         }
 
-        val last = current ?: return emptyList()
-        return (0..minOf(last, names.lastIndex)).filter { alarms.getOrElse(it) { false } }.mapNotNull { leg ->
-            line(names[leg], rings[leg].orEmpty().filter { it.reason != "URGENT" }, ended[leg], done, arrived[leg])
-        }
+        val last = current ?: return null
+        return Scan(names, alarms, rings, ended, done, arrived, last)
     }
 
     /** "42 s", "2 min". */

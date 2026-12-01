@@ -81,4 +81,16 @@ class TripVerdictTest {
         val late = TripVerdict.of(listOf(start(), out(1, 0), arrived(10_000, 0), rang(25_000), ringd(25_500, good)))
         assertEquals("Rang 15 s after reaching Central Station", late[0].title)
     }
+
+    @Test
+    fun `the week's count - each stop rang in time, late or passed, and stops you ended aren't counted (roadmap moment 9)`() {
+        val ok = TripVerdict.outcomes(listOf(start(), out(1, 0), rang(10_000), ringd(10_500, good), arrived(52_000, 0), out(53_000, 1)))
+        assertEquals(TripVerdict.Outcome(true, 42_000), ok.first())
+        val late = TripVerdict.outcomes(listOf(start(), out(1, 0), arrived(10_000, 0), rang(25_000), ringd(25_500, good)))
+        assertEquals(TripVerdict.Outcome(false, -15_000), late.single())
+        val passed = TripVerdict.outcomes(listOf(start(), out(1, 0), out(2, 1), out(3, 2), out(4, 2, "DONE", null)))
+        assertEquals(TripVerdict.Outcome(false, null), passed.first(), "passed without a ring")
+        val stopped = TripVerdict.outcomes(listOf(start(), out(1, 0), TraceEvent(2, "stop")))
+        assertEquals(emptyList<TripVerdict.Outcome>(), stopped, "you stopped the trip first")
+    }
 }

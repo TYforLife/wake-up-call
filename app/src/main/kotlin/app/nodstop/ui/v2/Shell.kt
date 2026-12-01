@@ -129,6 +129,7 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
     }
     // Every trip log, read once each (BACKLOG F30): off the main thread.
     val sleep by produceState<SleepUi?>(null, resumeTick) { value = withContext(Dispatchers.IO) { sleepOnTheBus() } }
+    val rings by produceState<SleepUi?>(null, resumeTick) { value = withContext(Dispatchers.IO) { ringsThisWeek() } }
     val startNow: (String) -> Unit = { id ->
         if (Readiness.canStartTrip(ctx)) TripService.startRoute(ctx, id) else go(Screen.Setup)
     }
@@ -141,6 +142,7 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
         rate = rating?.legs?.map { (leg, name) -> RateLeg(leg, name) }.orEmpty(),
         lastTrip = lastTrip?.second.orEmpty(),
         sleep = sleep,
+        rings = rings,
     )
     NowIdle(
         ui,
@@ -205,6 +207,13 @@ private fun sleepOnTheBus(): SleepUi? {
     val month = from(today.withDayOfMonth(1))
     val week = from(today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)))
     return SleepText.of(Sleep.since(rides, month), Sleep.since(rides, week), rides.maxByOrNull { it.startMs }?.sleptMs)
+}
+
+/** This week's alarms (from Monday), from the trip logs (roadmap moment 9). */
+private fun ringsThisWeek(): SleepUi? {
+    val zone = java.time.ZoneId.systemDefault()
+    val monday = java.time.LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+    return RingWeekText.of(App.instance.traces.ringOutcomes(monday.atStartOfDay(zone).toInstant().toEpochMilli()))
 }
 
 /** The last trip's log and what it says about each alarm, unless dismissed or a trip is still saved (PLAN A0). */
