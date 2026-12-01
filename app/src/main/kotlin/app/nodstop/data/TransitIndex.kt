@@ -111,6 +111,9 @@ class TransitIndex(val stops: List<Stop>, val patterns: List<Pattern>, private v
 
     private fun cell(lat: Double, lng: Double): Long = (Math.floor(lat / CELL) .toLong() shl 32) xor (Math.floor(lng / CELL).toLong() and 0xffffffffL)
 
+    /** Whether [route] calls at stop [stop] (an index into [stops]) on any of its patterns. */
+    fun calls(route: String, stop: Int): Boolean = patterns.any { it.route == route && stop in it.stops }
+
     /** The stop nearest [p] within [radiusM], if any. */
     fun nearestStop(p: LatLng, radiusM: Double): Stop? = near(p, radiusM).minByOrNull { it.second }?.let { stops[it.first] }
 

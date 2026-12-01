@@ -555,9 +555,9 @@ class TripService : Service() {
         val count = LiveMatch.countOther(otherSeen?.takeIf { it.first == leg }?.second, seen)
         otherSeen = count?.let { leg to it }
         if (count == null || count.second < LiveMatch.OTHER_POLLS) return
-        val route = tt.routeOfTrip(count.first)?.takeIf { it != bus } ?: return
+        val route = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { tt.routeOfTrip(count.first) }?.takeIf { it != bus } ?: return
         val dest = ix.nearestStop(alight, StopText.TAP_M)?.let { s -> ix.stops.indexOf(s) }
-        val reaches = dest != null && ix.direct(here, dest, LiveMatch.NEAR_M).any { it.route == route }
+        val reaches = dest != null && ix.calls(route, dest)
         otherBus = leg to LiveMatch.OtherBus(route, reaches)
     }
 
