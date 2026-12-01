@@ -102,6 +102,8 @@ class TextsTest {
     @Test
     fun `awake for the stop, an early ring, an urgent ring, and a test ring`() {
         assertEquals(AwakeUi("Get off at Harbour St", "About 45 s away. It's your last bus. Tag off your HOP card."), AwakeText.of(trip(status(phase = Phase.AWAKE, eta = 45.0))))
+        // What comes after the last bus: the walk Plan a trip found.
+        assertEquals("About 45 s away. It's your last bus. Tag off your HOP card. Then a 6 min walk.", AwakeText.of(trip(status(phase = Phase.AWAKE, eta = 45.0)), walkAfterS = 350).line)
         val three = trip(status(phase = Phase.AWAKE, eta = 45.0, leg = 0), leg = 0, legs = listOf("A", "B", "C"))
         assertEquals("About 45 s away. Then bus 2 to B. Tag off your HOP card.", AwakeText.of(three).line)
         val early = AwakeText.of(trip(status(phase = Phase.RIDING, ring = AlarmReason.FAILSAFE)))

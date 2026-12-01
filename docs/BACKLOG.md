@@ -310,6 +310,23 @@ Dropped, and why:
 - A trip history screen: the last trip, the week's line and the sleep stats cover it; revisit if Tae asks.
 - Smart wake by sleep stage: no sensor to read it from, and it could only make waking less sure.
 
+### Round 2 (2026-12-01)
+Kept and built:
+- **Tap the trip sheet's alarm line** ("Wakes you 400 m before · about 7:45") to change when this stop wakes you: the
+  same sheet as tapping the stop on the map, which few people would find (OWNER: "one tap from where he already is").
+- **What's after the last bus**, on "You're awake": "Tag off your HOP card. Then a 6 min walk." (Plan a trip's walk).
+
+Kept for later:
+- **F49. A pretend ride on first run** (for the public release, with F34): "See how it works: a 1-minute ride that
+  rings", the simulated trip Debug already has, so a stranger believes it before trusting it with a real stop.
+
+Dropped:
+- Merging Now's week and sleep rows into one: loses the "how early" and "this month" lines for one row saved.
+- Auto-texting someone when you're near (F16 is share-on-a-tap, on purpose): sends something without a tap.
+- Tuning the lead from "too early / too late" ratings: Tae chose explicit time or distance (F40); a hidden shift
+  would undo his setting.
+- Tapping the coming bus for its ETA: the sheet already says "NX2 due 8:09 · live".
+
 ## Wish list (not planned; Tae may pick one up later)
 - **A Street View photo of your stop on the wake screen** (Tae, 2026-12-01: "keep it out of scope. Put it in wish
   list"). F44's map is there instead. Free for one rider; about $3,500–7,000 a month at 10,000, or $200–700 if only shown

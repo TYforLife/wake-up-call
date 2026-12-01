@@ -320,6 +320,8 @@ private fun NowRidingTab(t: TripService.TripUi) {
             ShareArrival.share(ctx, ShareArrivalText.of(t, bus, ::hm, System.currentTimeMillis()))
         },
         onSkipped = { TripService.instance?.restartAt(t.legIndex - t.status.pickedPast) },
+        // The stop you're heading for, from the sheet's alarm line: the same sheet as tapping it on the map.
+        onAlarm = { wakeLeg = t.legIndex },
         journey = journey, full = full, onFullChange = { full = it },
         map = { m ->
             RideMap(
