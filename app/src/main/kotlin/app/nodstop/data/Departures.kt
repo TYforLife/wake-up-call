@@ -89,6 +89,22 @@ object Departures {
     }
 
     /**
+     * Another bus that gets you there sooner (BACKLOG F22): of the routes other than [route] that leave [board] at or
+     * after [fromS] and call later at [alight], the one arriving first, if it arrives before [route]'s next ride does
+     * (or [route] has none left). Its route and when it leaves. Timetable times; for the words only, never the alarm.
+     */
+    fun sooner(ix: TransitIndex, tt: Timetable, route: String, board: LatLng, alight: LatLng, date: LocalDate, fromS: Int): Pair<String, Int>? {
+        val mine = ride(ix, tt, route, board, alight, date, fromS)?.second
+        val on = stopsAt(ix, board)
+        val off = stopsAt(ix, alight)
+        if (on.isEmpty() || off.isEmpty()) return null
+        return tt.patterns.map { it.route }.distinct().filter { it != route }
+            .mapNotNull { r -> ride(ix, tt, r, board, alight, date, fromS)?.let { (dep, arr) -> Triple(r, dep, arr) } }
+            .filter { mine == null || it.third < mine }
+            .minByOrNull { it.third }?.let { it.first to it.second }
+    }
+
+    /**
      * The road of the bus that most likely takes you from near [from] to [to], for a route that doesn't know its bus
      * (set by hand, or made before routes kept it): any pattern that calls within [fromM] of [from] and later within
      * 150 m of [to], the nearest boarding first, then the fewest stops. Its road when the feed has one, else stop to

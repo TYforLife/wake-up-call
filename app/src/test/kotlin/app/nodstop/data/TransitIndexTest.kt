@@ -13,7 +13,7 @@ class TransitIndexTest {
     @Test
     fun `the index reads - stops with numbers and positions, route patterns in order`() {
         assertEquals(10, ix.stops.size)
-        assertEquals(6, ix.patterns.size)
+        assertEquals(7, ix.patterns.size)
         val museum = ix.patterns.first { it.route == "100" && it.headsign == "Test Museum" }
         assertEquals(listOf("Test Harbour Station A", "Test Queen St", "Test Museum", "Test Park Rd"), museum.stops.map { ix.stops[it].name })
     }
@@ -79,8 +79,7 @@ class TransitIndexTest {
         val museum = ix.stops.indexOfFirst { it.name == "Test Museum" }
         val atQueen = LatLng(-36.84850, 174.76220)
         val opts = ix.direct(atQueen, museum)
-        assertEquals(1, opts.size)
-        assertEquals("100", opts[0].route)
+        assertEquals(listOf("100", "82"), opts.map { it.route }, "both call at Queen St, then the museum")
         assertEquals("Test Museum", opts[0].headsign)
         assertEquals("Test Queen St", opts[0].board.stop.name)
         assertEquals(1, opts[0].stopsToGo)

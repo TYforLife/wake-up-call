@@ -1,10 +1,10 @@
 Stop and route data: Auckland Transport, CC BY 4.0
 stops=10
-patterns=6
-timetable_patterns=7
-profiles=6
-trips=12
+patterns=7
+timetable_patterns=8
+profiles=7
+trips=13
 services=2
-trip_id_templates=11
+trip_id_templates=12
 shapes=1
 modes=1
