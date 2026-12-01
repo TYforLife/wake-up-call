@@ -78,6 +78,8 @@ internal class MapIcons(c: MapPalette.Colors, private val density: Float) {
     val stop: BitmapDescriptor = disc(5f, Color.WHITE, c.otherStop.toInt(), 2.5f)
     val onOff: BitmapDescriptor = disc(6f, Color.WHITE, c.routeCasing.toInt(), 3f)
     val wake: BitmapDescriptor = disc(6f, Color.WHITE, blue, 3f)
+    /** A stop the bus calls at on the way: Google's small white dot on the route. */
+    val busStop: BitmapDescriptor = disc(3f, Color.WHITE, c.routeCasing.toInt(), 1.5f)
     val me: BitmapDescriptor = dot()
     val beam: BitmapDescriptor = BitmapDescriptorFactory.fromBitmap(beamBitmap())
 
@@ -178,6 +180,14 @@ internal fun Road(points: List<LatLng>, c: MapPalette.Colors, current: Boolean, 
     } else {
         Line(pts, c.otherStop, 4.5f * density, 0.5f, alpha = 0.7f)
     }
+}
+
+/** The road already ridden on the leg you're on: Google's travelled grey, under the road ahead. */
+@Composable
+@GoogleMapComposable
+internal fun Ridden(points: List<LatLng>, c: MapPalette.Colors, density: Float) {
+    if (points.size < 2) return
+    Line(points.map { it.g() }, c.otherStop, 5.5f * density, 1.5f, alpha = 0.45f)
 }
 
 /** A walk: Google's grey dots, lighter when only estimated (a straight line, BACKLOG F39). */

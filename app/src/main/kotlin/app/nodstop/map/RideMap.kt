@@ -67,7 +67,14 @@ fun RideMap(
             },
         ) {
             layers.walks.forEach { Walk(it.points, it.estimated, pal, density) }
-            layers.legPaths.forEach { Road(it.points, pal, it.current, density) }
+            val progress = layers.progress
+            layers.legPaths.forEach { if (!(it.current && progress != null)) Road(it.points, pal, it.current, density) }
+            // The leg you're on (G6): ridden faded, ahead in route blue, a dot for each stop still to come.
+            progress?.let { g ->
+                Ridden(g.ridden, pal, density)
+                Road(g.ahead, pal, current = true, density)
+                g.stopsAhead.forEach { Mark(it, icons.busStop, "A stop on the way", z = 2.5f) }
+            }
             // The learned route: route blue, like the leg you're on.
             layers.tracks.forEach { Road(it, pal, current = true, density) }
             // Where a distance wake rings, on the road; fainter for later stops.

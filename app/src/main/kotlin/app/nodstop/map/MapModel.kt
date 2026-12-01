@@ -38,7 +38,27 @@ object MapModel {
         val wakeMarks: List<WakeMark> = emptyList(),
         /** During a trip: the walks Plan a trip found, along the footpaths. */
         val walks: List<WalkDraft> = emptyList(),
+        /** On the bus: the leg you're on, split where you are (PLAN Run 16 G6). */
+        val progress: Progress? = null,
     )
+
+    /**
+     * The leg you're on, as Google's directions show it (PLAN Run 16 G6): the road already ridden fades, the road ahead
+     * stays route blue, and each stop the bus still calls at before yours is a small dot on it.
+     */
+    data class Progress(val ridden: List<LatLng>, val ahead: List<LatLng>, val stopsAhead: List<LatLng>)
+
+    /**
+     * The leg on [course] split at [alongM] (where the trip places you on the road). Before you're on the road, the whole
+     * road is ahead. The stop you got on at and your own stop (the pin) aren't dots.
+     */
+    fun progress(course: Course?, alongM: Double?): Progress? {
+        course ?: return null
+        if (course.points.size < 2) return null
+        val at = (alongM ?: 0.0).coerceIn(0.0, course.lengthM)
+        val stops = course.stops.drop(1).dropLast(1).filter { it.atM > at + Course.PASSED_M }.mapNotNull { course.pointAt(it.atM) }
+        return Progress(if (alongM == null) emptyList() else course.behind(at), course.ahead(at), stops)
+    }
 
     data class LegPath(val points: List<LatLng>, val current: Boolean)
 

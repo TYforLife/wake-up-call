@@ -261,10 +261,13 @@ private fun NowRidingTab(t: TripService.TripUi) {
             learned = { i -> learned[Route.stopKey(t.legStops[i])]?.tracks?.firstOrNull()?.points?.map { it.pos } },
         )
     }
-    val layers = remember(all, learned, t.routeName, t.legIndex, paths, t.legCourses, t.legWakes, ownRoute) {
+    val layers = remember(all, learned, t.routeName, t.legIndex, paths, t.legCourses, t.legWakes, ownRoute, t.status.alongM) {
         // On a trip the map shows the trip's legs (blue now, grey the rest), not every learned ride in blue.
         MapModel.layers(MapModel.visibleRoutes(all, t.routeName, null, null), { learned[Route.stopKey(it)] }, t.routeName, t.legIndex)
-            .copy(tracks = emptyList(), legPaths = paths, wakeMarks = MapModel.wakeMarks(t.legCourses, t.legWakes, t.legIndex), walks = MapModel.walks(ownRoute))
+            .copy(
+                tracks = emptyList(), legPaths = paths, wakeMarks = MapModel.wakeMarks(t.legCourses, t.legWakes, t.legIndex), walks = MapModel.walks(ownRoute),
+                progress = MapModel.progress(t.legCourses.getOrNull(t.legIndex), t.status.alongM),
+            )
     }
     var full by rememberSaveable { mutableStateOf(false) }
     val journey = JourneyText.of(t, drafts, java.time.LocalTime.now().toSecondOfDay(), ownRoute?.walkAfter) { i, from ->

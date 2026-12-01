@@ -655,6 +655,9 @@ screen of a first run opens with the icon and the name instead of Back, and one 
 - **Now, riding** (`riding`, `riding-night`, `gps-lost`, `transfer`):
   - A full-bleed Google map (PLAN Run 16; `SleepersMap`, `MapPalette`):
     - Google's own map, with its streets, places and bus stops. At night it uses Google's night map.
+    - On the bus, the leg you're on is split where you are, like Google's directions: the road ridden fades to grey,
+      the road ahead is route blue, and each stop still to come is a small white dot on it (`MapModel.progress`,
+      `Course.behind`; PLAN Run 16 G6).
     - It shows only this trip's stops: your stop as Google's red pin, the others as small white discs, and you as the
       blue dot with a heading beam. No circles (Run 14).
     - Where a stop woken at a distance rings: a blue-ringed disc on its bus's road with the distance ("400 m"), fainter
