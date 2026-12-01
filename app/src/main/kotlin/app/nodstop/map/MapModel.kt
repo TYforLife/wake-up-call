@@ -63,7 +63,7 @@ object MapModel {
     data class LegPath(val points: List<LatLng>, val current: Boolean)
 
     /** Where a stop's distance wake rings: [metres] before it along its bus's road. */
-    data class WakeMark(val pos: LatLng, val metres: Double, val current: Boolean)
+    data class WakeMark(val pos: LatLng, val metres: Double, val current: Boolean, val legIndex: Int = 0)
 
     /**
      * Where each stop from [current] on rings, for those woken at a distance whose bus's road is known (DESIGN §2.6):
@@ -74,7 +74,7 @@ object MapModel {
         courses.indices.filter { it >= current }.mapNotNull { i ->
             val c = courses[i] ?: return@mapNotNull null
             val w = wakes.getOrNull(i) as? Wake.Distance ?: return@mapNotNull null
-            c.pointAt(c.lengthM - w.metres)?.let { WakeMark(it, w.metres, i == current) }
+            c.pointAt(c.lengthM - w.metres)?.let { WakeMark(it, w.metres, i == current, i) }
         }
 
     /** The walks of a route made by Plan a trip that have a way to draw: to each bus, and from the last one. */

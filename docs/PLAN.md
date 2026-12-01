@@ -936,7 +936,7 @@ The rest of Run 16, ordered in `docs/ROADMAP.md` (the rider's needs first). Each
   its own commit, because Tae asked for it (2026-12-01).
 - [x] **G8. The coming bus and the traffic.** While you wait, AT's vehicle for your departure moves on the map (F13
   step 2). On the trip map, Google's traffic layer shows on your bus's road.
-- [ ] **G9. Drag where it wakes you.** The distance-wake mark can be dragged along the road. Pure code snaps it to the
+- [x] **G9. Drag where it wakes you.** The distance-wake mark can be dragged along the road. Pure code snaps it to the
   road and turns it into metres before the stop, and `Wake.Distance` keeps its limits.
 - [ ] **G10. Traffic for the time left**, only when AT's live feed is missing and only in the last 10 minutes, at
   about 5 calls a trip. A car's time is a lower bound on the bus's, so it may only make the alarm earlier (rule 6):
