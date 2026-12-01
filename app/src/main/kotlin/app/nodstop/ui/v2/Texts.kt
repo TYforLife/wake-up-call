@@ -96,9 +96,13 @@ object TripSheetText {
                 alarm = "Alarm set until you're on it", alarmDanger = false, action = "I'm off this $v",
             )
             else -> TripSheetUi(
-                eyebrow = if (s.phase == Phase.RIDING && bus != null && stopsLeft != null) {
-                    "On the $bus · $stopsLeft stop${if (stopsLeft == 1) "" else "s"} to"
-                } else "Get off at",
+                // "On the 866 ✓": AT sees your bus riding with you (roadmap moment 3).
+                eyebrow = when {
+                    s.phase == Phase.RIDING && bus != null && stopsLeft != null ->
+                        "On the $bus${if (t.onYourBus) " ✓" else ""} · $stopsLeft stop${if (stopsLeft == 1) "" else "s"} to"
+                    s.phase == Phase.RIDING && bus != null && t.onYourBus -> "On the $bus ✓ · get off at"
+                    else -> "Get off at"
+                },
                 stop = stop,
                 // AT's live prediction for your bus (DESIGN §2.8) says so.
                 figure = listOfNotNull(s.etaS?.let(::minutes), distance, "live".takeIf { s.etaLive && s.etaS != null }).joinToString(" · ").ifEmpty { "Finding you…" },

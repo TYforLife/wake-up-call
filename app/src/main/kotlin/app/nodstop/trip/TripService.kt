@@ -95,6 +95,8 @@ class TripService : Service() {
         val waitLine: String? = null,
         /** While you wait: where AT last saw the bus you're waiting for, for the map (PLAN Run 16 G8). Display only. */
         val comingBus: LatLng? = null,
+        /** On the bus: AT sees one of your bus's runs riding with you (DESIGN §2.8), so the sheet can say you're on it. */
+        val onYourBus: Boolean = false,
     ) {
         val legName: String? get() = legNames.getOrNull(legIndex)
 
@@ -376,6 +378,7 @@ class TripService : Service() {
             updated.startedMs, updated.legs.map { it.wake }, updated.legs.map { it.course }, updated.legs.map { it.mode },
             waitLine(updated, out.status, now),
             comingBus?.takeIf { it.first == updated.legOffset + out.status.legIndex && out.status.phase == Phase.WAITING && now - it.second <= LIVE_FRESH_MS }?.third,
+            onYourBus = out.status.phase == Phase.RIDING && yourTrip?.first == updated.legOffset + out.status.legIndex,
         )
         _status.value = ui
         if (changed || now - lastNotifyMs >= 2_000) {

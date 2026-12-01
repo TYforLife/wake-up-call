@@ -261,5 +261,8 @@ class TextsTest {
         assertEquals("On the 866 · 1 stop to", TripSheetText.of(trip(status().copy(stopsLeft = 1)), clock, bus = "866").eyebrow)
         assertEquals("Get off at", TripSheetText.of(trip(status()), clock).eyebrow, "not known: as before")
         assertEquals("Get off at", TripSheetText.of(trip(status(phase = Phase.AWAKE).copy(stopsLeft = 1)), clock, bus = "866").eyebrow)
+        // AT sees your bus riding with you: a tick.
+        assertEquals("On the 866 ✓ · 4 stops to", TripSheetText.of(trip(status().copy(stopsLeft = 4)).copy(onYourBus = true), clock, bus = "866").eyebrow)
+        assertEquals("On the 866 ✓ · get off at", TripSheetText.of(trip(status()).copy(onYourBus = true), clock, bus = "866").eyebrow)
     }
 }
