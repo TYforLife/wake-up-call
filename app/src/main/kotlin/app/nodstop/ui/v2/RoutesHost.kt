@@ -28,6 +28,8 @@ import app.nodstop.data.MapsLink
 import app.nodstop.data.ShortLinks
 import app.nodstop.data.TransitData
 import app.nodstop.data.TransitIndex
+import app.nodstop.data.Timetable
+import app.nodstop.data.Departures
 import app.nodstop.data.Route
 import app.nodstop.engine.CoordParser
 import app.nodstop.engine.LatLng
@@ -194,6 +196,15 @@ fun StopHost(routeId: String, leg: Int, fresh: Boolean, back: () -> Unit) {
     // Stop search (PLAN Run 12, C2): plain words or a stop number, nearest to you (or the map) first.
     var index by remember { mutableStateOf<TransitIndex?>(null) }
     LaunchedEffect(Unit) { index = TransitData.get(ctx) }
+    // "1 stop" (BACKLOG F6): the bus's road to where the pin is, when Plan a trip knows the bus.
+    var timetable by remember { mutableStateOf<Timetable?>(null) }
+    LaunchedEffect(Unit) { timetable = TransitData.timetable(ctx) }
+    val stopBeforeM = remember(index, timetable, centre) {
+        val ix = index; val tt = timetable
+        val bus = draft0.bus; val board = draft0.boardCoords?.let { CoordParser.parse(it) }
+        if (ix == null || tt == null || bus == null || board == null) null
+        else WakeChoice.stopBefore(Departures.course(ix, tt, bus, board, centre, java.time.LocalDate.now(), java.time.LocalTime.now().toSecondOfDay())?.course)
+    }
     val hits = remember(paste, index, me) {
         if ("://" in paste || MapsLink.parse(paste) != MapsLink.Result.None) emptyList()
         else index?.search(paste, me ?: centre, limit = 6).orEmpty()
@@ -227,7 +238,7 @@ fun StopHost(routeId: String, leg: Int, fresh: Boolean, back: () -> Unit) {
     StopPicker(
         StopPickerUi(
             eyebrow = if (alarm) StopText.eyebrow(stopName, wake) else "$stopName · no alarm",
-            wake = wake, alarm = alarm,
+            wake = wake, alarm = alarm, stopBeforeM = stopBeforeM,
             paste = paste, pasteError = linkError ?: StopText.pasteError(paste), busy = busy,
             results = hits.map { h ->
                 StopResultUi(h.stop.name, listOfNotNull(h.stop.code.takeIf { it.isNotEmpty() }?.let { "Stop $it" }, h.distanceM?.let { TripService.distance(it) }).joinToString(" · "))

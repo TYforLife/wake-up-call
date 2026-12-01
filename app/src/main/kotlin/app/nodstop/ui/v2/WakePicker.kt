@@ -23,15 +23,15 @@ import app.nodstop.engine.Wake
  * The one place it's chosen, on Set a stop and from the riding map. Each change is reported as it's made.
  */
 @Composable
-fun WakePicker(wake: Wake, onChange: (Wake) -> Unit, modifier: Modifier = Modifier, startWithSlider: Boolean = false) {
+fun WakePicker(wake: Wake, onChange: (Wake) -> Unit, modifier: Modifier = Modifier, startWithSlider: Boolean = false, stopBeforeM: Double? = null) {
     val c = LocalN.current
     val kind = WakeChoice.kind(wake)
-    var slider by remember { mutableStateOf(startWithSlider || WakeChoice.index(wake) < 0) }
+    var slider by remember { mutableStateOf(startWithSlider || WakeChoice.index(wake, stopBeforeM) < 0) }
     var draft by remember(wake) { mutableFloatStateOf(WakeChoice.toPos(wake)) }
     Column(modifier) {
         Segmented(WakeChoice.KINDS, kind) { k -> slider = false; onChange(WakeChoice.switchTo(k, wake)) }
         Spacer(Modifier.height(8.dp))
-        Segmented(WakeChoice.labels(kind), if (slider) -1 else WakeChoice.index(wake)) { i -> slider = false; onChange(WakeChoice.pick(kind, i)) }
+        Segmented(WakeChoice.labels(kind, stopBeforeM), if (slider) -1 else WakeChoice.index(wake, stopBeforeM)) { i -> slider = false; onChange(WakeChoice.pick(kind, i, stopBeforeM)) }
         if (slider) {
             Slider(
                 draft, { draft = it }, onValueChangeFinished = { onChange(WakeChoice.fromPos(kind, draft)) },

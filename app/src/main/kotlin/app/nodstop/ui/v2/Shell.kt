@@ -321,7 +321,10 @@ private fun NowRidingTab(t: TripService.TripUi) {
         overlay = wakePin?.let { p ->
             {
                 WakeSheet(
-                    WakeSheetUi(p.label, all.firstOrNull { it.id == p.routeId }?.legs?.getOrNull(p.legIndex)?.wake ?: Wake.DEFAULT),
+                    WakeSheetUi(
+                        p.label, all.firstOrNull { it.id == p.routeId }?.legs?.getOrNull(p.legIndex)?.wake ?: Wake.DEFAULT,
+                        WakeChoice.stopBefore(t.legCourses.getOrNull(p.legIndex)),
+                    ),
                     onChange = { saveWake(p, it) }, onDone = { wakeLeg = null },
                 )
             }

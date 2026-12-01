@@ -187,6 +187,8 @@ data class StopPickerUi(
     val results: List<StopResultUi> = emptyList(),
     /** Screenshots: open on the slider. */
     val slider: Boolean = false,
+    /** The road from the stop before this one, for "1 stop" (BACKLOG F6), when the bus is known. */
+    val stopBeforeM: Double? = null,
     val canRemove: Boolean = false,
     val canForget: Boolean = false,
     val locating: Boolean = false,
@@ -243,7 +245,7 @@ fun StopPicker(ui: StopPickerUi, a: StopPickerActions, map: @Composable (Modifie
             Box(Modifier.clickable(onClickLabel = "Rename stop", onClick = a.rename)) { Eyebrow(ui.eyebrow) }
             if (ui.alarm) {
                 Spacer(Modifier.height(2.dp))
-                WakePicker(ui.wake, a.wake, startWithSlider = ui.slider)
+                WakePicker(ui.wake, a.wake, startWithSlider = ui.slider, stopBeforeM = ui.stopBeforeM)
             } else {
                 Hint("No alarm for this stop: it only marks where this bus ends.", Modifier.padding(vertical = 12.dp))
             }

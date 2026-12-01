@@ -72,8 +72,8 @@ A nudge timed by the walk to the stop (Google's walking route) and AT's live dep
 this time. Notification only; it never changes an alarm. `docs/ROADMAP.md` moment 1.
 
 ### F44. [ ] The wake screen says where you are
-Done (2026-12-01): "300 m · your stop is next" and a still Google map of you and your stop. Not yet: the photo of the
-stop (Street View costs per view; Tae picks).
+Done (2026-12-01): "300 m · your stop is next" and a still Google map of you and your stop. The photo of the stop is
+on the wish list (Tae, 2026-12-01).
 "Your stop next · Smales Farm, 300 m", a small map of you and the stop, and a photo of the stop (Street View, or a free
 map snapshot), so a groggy brain recognises it. The ring path doesn't change: the screen only shows more. `docs/ROADMAP.md`
 moment 6.
@@ -167,7 +167,10 @@ project (`sleepers`, the same one as the Play upload account) with free-trial cr
 `docs/LEARN.md` L0–L5, and Tae has now said go.
 - **Done when:** LEARN.md's milestones, in order, each its own PR. Next: L0's report from one recorded ride.
 
-### F6 (+F5). [ ] "Wake me 1 stop before", and the circle by default (superseded by F40, 2026-11-28)
+### F6 (+F5). [x] "Wake me 1 stop before", and the circle by default (superseded by F40, 2026-11-28)
+**2026-12-01, kept by the ideas round:** "1 stop before" as a third Distance choice where the bus's road is known:
+the road distance from the stop before yours, stored as `Wake.Distance`. Done 2026-12-01: "1 stop" is the first
+Distance choice on Set a stop and the trip map's wake sheet, where the bus is known.
 Tae replaced this with F40: "x minutes before the stop, or x m before. Just those two. (no more circle)". What's left of
 it: a "1 stop before" choice would be a distance along the bus's road (F40's road knows each stop's), only if he asks.
 "that'd be nice. If we can know. this beats 5." And for 5: "wake when inside the radius, not time."
@@ -211,6 +214,14 @@ it: a "1 stop before" choice would be a distance along the bus's road (F40's roa
 its own kind welcome joke (Product direction). Don't start until Tae says the MVP is there.
 
 ## Medium
+
+- [ ] **F45. "You're off your bus's road."** On a bus Plan a trip knows, when your fixes stay well off its road (or the
+  stop keeps getting further) while you move at bus speed, the sheet says so, so you notice the wrong bus or direction
+  before you sleep. Without an AT key too. Words only; pure detection, tested against loops and GPS jitter.
+- [ ] **F46. "Tag off your HOP card"** on the get-off nudge and "You're awake" at your last stop, and "wave it down" on
+  F19's buzz (P2, P3). Auckland's words from `Regions`.
+- [ ] **F47. The sleep card** (P5): Now's sleep line → Share: an image, "I slept 14 h on the bus in November ·
+  Sleepers", in the app's black and white with the pūkeko. Counts only: no map, stops or times.
 
 - [ ] **F13. Your bus, live, from AT.** "when AT server isn't down": live when it's up, the timetable and GPS when it
   isn't, and it never makes an alarm later (rule 6). **Waiting on Tae:** a free AT API key, entered in Settings,
@@ -265,6 +276,39 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
   "Walk 2 min to Queen St · NX2 due 8:09" (`PlanText.walkFirst`, Plan a trip's walk scaled by how far you still are).
 - [ ] **F31. Weather at your stop** on "You're awake", if a free source fits: Open-Meteo or MET Norway need no key.
   Only the stop's rough area (rounded to about 1 km) may be sent, like map tiles (DESIGN §5 privacy).
+
+## Ideas weighed (2026-12-01)
+Tae: "spend time ideating the next idea. If the idea fails don't do it. If good, put it in the to-do list. The next
+feature should improve app engagement or usability or sharpen the app." Each idea was tested against the goal (wake
+30–60 s before the stop, believe it, no effort), Tae's rules (one ring path, nothing later, no typing, privacy) and his
+past answers. What competitors do: a "get off in 2 stops" alert and a "leave now" nudge (Moovit, Transit GO, Citymapper
+GO); dedicated alarm apps are judged on "hasn't failed me yet".
+
+Kept, in the order they get built:
+1. **F6 "1 stop before"** as a distance choice: the sleeper's own words for a wake ("as the bus leaves the stop
+   before mine"), now that the bus's road knows every stop. Stored as a distance, so the engine doesn't change.
+2. **F45 "You're off your bus's road"**: without an AT key (every user until the relay), GPS alone can catch the
+   wrong bus or the wrong direction before you fall asleep. Words only.
+3. **F46 "Tag off your HOP card"** on the last get-off, and "wave it down" on the bus-close buzz (P2, P3): a sleepy
+   rider who forgets to tag off pays the default fare. Auckland's words live with Auckland (`Regions`).
+4. **F47 The sleep card** (P5): "I slept 14 h on the bus in November" as an image to share. No map, no stops. The
+   thing people post, and how Sleepers spreads.
+5. **F17 Battery saver** (already in the backlog): a flat phone is a missed stop.
+
+Dropped, and why:
+- A pre-alarm buzz before the ring: two wake-ups; Tae turned down re-doze checks and countdowns ("let me sleep").
+- "Get off in 2 stops" notifications: the same as F14, which Tae declined. The sheet already counts stops.
+- Streaks: the week's line ("9 stops, all woken in time") already does this without a game.
+- A "Going to work? Start" reminder at the usual time or place: needs background location or a second alarm (rule 1,
+  DESIGN §5). F9 by activity recognition is the way, once LEARN.md L0 has data.
+- A weekly digest notification: another scheduled wake-up for something Now already shows.
+- A trip history screen: the last trip, the week's line and the sleep stats cover it; revisit if Tae asks.
+- Smart wake by sleep stage: no sensor to read it from, and it could only make waking less sure.
+
+## Wish list (not planned; Tae may pick one up later)
+- **A Street View photo of your stop on the wake screen** (Tae, 2026-12-01: "keep it out of scope. Put it in wish
+  list"). F44's map is there instead. Free for one rider; about $3,500–7,000 a month at 10,000, or $200–700 if only shown
+  for stops you've ridden fewer than about 5 times. Daytime photos only, 1–5 years old, a second or two to load.
 
 ## Not doing (Tae, 2026-11-23)
 - F7 re-doze check ("nah"), F14 stop countdown ("let me sleep"), F24 "Got everything?", F32 calendar on wake.
