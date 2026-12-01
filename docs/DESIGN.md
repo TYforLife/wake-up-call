@@ -406,7 +406,10 @@ with its length. Counts only, no positions; nothing leaves the phone. Above it, 
 `TripVerdict.outcomes`: a stop rang before the bus reached it, or passed without a ring; a stop you ended yourself
 isn't counted), read and kept the same way. The sleep line has **Share** (BACKLOG F47): this month's sleep as a 4:5
 image in the app's black and white, "I slept / 14 h / on the bus in November / 3 h 20 min this week / Sleepers"
-(`SleepCardText`, `SleepCard`). Counts only, through the share sheet on a tap (`NotifyIsolationTest`). Input kinds also include
+(`SleepCardText`, `SleepCard`). Counts only, through the share sheet on a tap (`NotifyIsolationTest`). **Battery**
+(`bat`, BACKLOG F48): the level when a trip's log opens and ends ("87", "87,c" charging), kept in location-hidden
+exports; the last trip on Now ends with "Used 4% battery · in 38 min" (`TripVerdict.battery`), not when it charged.
+Input kinds also include
 `urgent` (§10), `legs` (a stop's wake changed, or its bus's road worked out, mid-trip, §2.6, §2.7) and `live` (AT's predicted arrival, `at`, as AT saw it at `ft`, for `leg`, §2.8).
 
 Replaying the inputs of a recorded trace must reproduce the recorded `out` lines exactly.

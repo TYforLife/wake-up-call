@@ -220,6 +220,9 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
   before you sleep. Without an AT key too. Words only; pure detection, tested against loops and GPS jitter.
 - [x] **F46. "Tag off your HOP card"** (2026-12-01; on every get-off, as AT's fares need) on the get-off nudge and "You're awake" at your last stop, and "wave it down" on
   F19's buzz (P2, P3). Auckland's words from `Regions`.
+- [x] **F48. Battery per trip, measured** (2026-12-01): the trip log records the battery when it opens and ends, and
+  Now's last trip says "Used 4% battery · in 38 min" (not when it charged on the way). The goal's "under 5% per
+  40-minute trip", measured on every ride; F17 waits for these numbers.
 - [x] **F47. The sleep card** (P5; 2026-12-01, black and white type, no bird yet: the design session's call): Now's sleep line → Share: an image, "I slept 14 h on the bus in November ·
   Sleepers", in the app's black and white with the pūkeko. Counts only: no map, stops or times.
 
@@ -293,7 +296,9 @@ Kept, in the order they get built:
    rider who forgets to tag off pays the default fare. Auckland's words live with Auckland (`Regions`).
 4. **F47 The sleep card** (P5): "I slept 14 h on the bus in November" as an image to share. No map, no stops. The
    thing people post, and how Sleepers spreads.
-5. **F17 Battery saver** (already in the backlog): a flat phone is a missed stop.
+5. **F17 Battery saver** (already in the backlog): a flat phone is a missed stop. **Failed the evidence test** when
+   it came to building: no measurement and no complaint from Tae, and a slower GPS rate meets the engine's 10 s
+   "GPS lost" limit near the ring. Measure first instead: **F48**, below. F17 waits for its numbers.
 
 Dropped, and why:
 - A pre-alarm buzz before the ring: two wake-ups; Tae turned down re-doze checks and countdowns ("let me sleep").

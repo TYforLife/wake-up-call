@@ -23,9 +23,11 @@ class TraceAnnotationTest {
             Trace.encode(TraceEvent(5_000, "ringd", msg = "screen=off fullScreen=allowed woke=true shown=900ms audio=earbuds ack=hold@12s")),
             Trace.encode(TraceEvent(6_000, "zone", msg = "leg=0 zone=400m boarded=false alarm=0s")),
             Trace.encode(TraceEvent(7_000, "gps", msg = "gaps>10s=1 longest=42s")),
+            Trace.encode(TraceEvent(8_000, Trace.BATTERY, msg = "83")),
         )
         val out = Trace.anonymize(lines, 1.0, 1.0).map(Trace::decode)
-        assertEquals(listOf("start", "out", "wys", "rate", "ringd", "zone", "gps"), out.map { it.k })
+        assertEquals(listOf("start", "out", "wys", "rate", "ringd", "zone", "gps", "bat"), out.map { it.k })
+        assertNull(Trace.toInput(TraceEvent(1, Trace.BATTERY, msg = "83")), "the battery isn't an engine input")
         assertTrue(out.first { it.k == "wys" }.msg!!.startsWith("chats=3"))
     }
 }

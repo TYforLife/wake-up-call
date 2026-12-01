@@ -48,7 +48,20 @@ class TraceLogger(private val context: Context) {
         File(dir, fileName).takeIf { it.exists() }?.appendText(Trace.encode(TraceEvent(tMs, "rate", leg = leg, msg = value)) + "\n")
     }
 
-    fun endTrip() { current = null }
+    /**
+     * The battery's level now, in the trip log (BACKLOG F48: the goal's "under 5% per 40-minute trip", measured):
+     * "87", or "87,c" while charging. Written when a trip's log opens and when it ends.
+     */
+    fun battery(tMs: Long) {
+        val bm = context.getSystemService(android.os.BatteryManager::class.java) ?: return
+        val pct = bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY).takeIf { it in 0..100 } ?: return
+        write(listOf(TraceEvent(tMs, TripVerdict.BATTERY, msg = if (bm.isCharging) "$pct,c" else "$pct")))
+    }
+
+    fun endTrip() {
+        battery(System.currentTimeMillis())
+        current = null
+    }
 
     /**
      * Every trip's sleep on the bus (BACKLOG F30), counts only. A log is read once and its count kept with its

@@ -39,6 +39,9 @@ data class TraceEvent(
 )
 
 object Trace {
+    /** The battery's level when a trip's log opens and ends (BACKLOG F48): "87", or "87,c" while charging. */
+    const val BATTERY = "bat"
+
     @OptIn(ExperimentalSerializationApi::class)
     val json = Json {
         explicitNulls = false
@@ -128,7 +131,7 @@ object Trace {
             when (e.k) {
                 "out", "note" -> continue
                 // Counts and words only, never positions: kept in a location-hidden export.
-                "rate", "wys", "ringd", "gps", "zone", Sleep.KIND -> { out += encode(e); continue }
+                "rate", "wys", "ringd", "gps", "zone", Sleep.KIND, BATTERY -> { out += encode(e); continue }
             }
             val moved = e.copy(
                 lat = e.lat?.plus(dLat),

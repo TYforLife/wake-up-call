@@ -239,7 +239,8 @@ private fun lastTripVerdict(): Pair<String, List<VerdictLine>>? {
     val lines = try { f.readLines() } catch (_: java.io.IOException) { return null }
     // A line cut short by a crash mid-write is skipped; the rest of the log still counts.
     val events = lines.mapNotNull { l -> try { Trace.decode(l) } catch (_: IllegalArgumentException) { null } }
-    return f.name to TripVerdict.of(events).takeIf { it.isNotEmpty() }.orEmpty()
+    // Each stop's alarm, then what the trip used of the battery (BACKLOG F48).
+    return f.name to TripVerdict.of(events).takeIf { it.isNotEmpty() }?.let { it + listOfNotNull(TripVerdict.battery(events)) }.orEmpty()
 }
 
 @Composable
