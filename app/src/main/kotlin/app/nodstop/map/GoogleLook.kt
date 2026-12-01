@@ -27,6 +27,7 @@ import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.GoogleMapComposable
+import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.Polyline
@@ -50,6 +51,8 @@ internal fun SleepersMap(
     colors: NColors,
     modifier: Modifier = Modifier,
     rotate: Boolean = false,
+    /** Google's live traffic on the roads (PLAN Run 16 G8). */
+    traffic: Boolean = false,
     padding: PaddingValues = PaddingValues(),
     onMapClick: ((GLatLng) -> Unit)? = null,
     onPOIClick: ((PointOfInterest) -> Unit)? = null,
@@ -63,6 +66,7 @@ internal fun SleepersMap(
             compassEnabled = rotate, mapToolbarEnabled = false, myLocationButtonEnabled = false, zoomControlsEnabled = false,
             rotationGesturesEnabled = rotate, tiltGesturesEnabled = false, indoorLevelPickerEnabled = false,
         ),
+        properties = MapProperties(isTrafficEnabled = traffic),
         contentPadding = padding,
         mapColorScheme = if (colors.dark) ComposeMapColorScheme.DARK else ComposeMapColorScheme.LIGHT,
         onMapClick = onMapClick,
@@ -81,6 +85,8 @@ internal class MapIcons(c: MapPalette.Colors, private val density: Float) {
     /** A stop the bus calls at on the way: Google's small white dot on the route. */
     val busStop: BitmapDescriptor = disc(3f, Color.WHITE, c.routeCasing.toInt(), 1.5f)
     val me: BitmapDescriptor = dot()
+    /** The bus coming for you (G8): a route-blue disc with a white bus. */
+    val bus: BitmapDescriptor = busIcon(c.route.toInt())
     val beam: BitmapDescriptor = BitmapDescriptorFactory.fromBitmap(beamBitmap())
 
     private fun px(dp: Float) = dp * density
@@ -112,6 +118,28 @@ internal class MapIcons(c: MapPalette.Colors, private val density: Float) {
         cv.drawCircle(mid, mid, px(11f), p)
         p.color = blue
         cv.drawCircle(mid, mid, px(8f), p)
+        return BitmapDescriptorFactory.fromBitmap(b)
+    }
+
+    private fun busIcon(fill: Int): BitmapDescriptor {
+        val size = (2 * px(13f)).toInt()
+        val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val cv = Canvas(b)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val mid = size / 2f
+        p.color = Color.WHITE
+        cv.drawCircle(mid, mid, mid, p)
+        p.color = fill
+        cv.drawCircle(mid, mid, mid - px(2f), p)
+        // A bus face: the body, its windscreen and two wheels.
+        p.color = Color.WHITE
+        val body = RectF(mid - px(6f), mid - px(7f), mid + px(6f), mid + px(5f))
+        cv.drawRoundRect(body, px(2f), px(2f), p)
+        p.color = fill
+        cv.drawRect(mid - px(4.5f), mid - px(5f), mid + px(4.5f), mid - px(0.5f), p)
+        p.color = Color.WHITE
+        cv.drawCircle(mid - px(3.5f), mid + px(6.5f), px(1.6f), p)
+        cv.drawCircle(mid + px(3.5f), mid + px(6.5f), px(1.6f), p)
         return BitmapDescriptorFactory.fromBitmap(b)
     }
 

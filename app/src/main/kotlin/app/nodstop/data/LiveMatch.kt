@@ -51,4 +51,16 @@ object LiveMatch {
 
     /** AT heard from [trip]'s bus within [maxAgeS] of [nowS]. */
     fun fresh(trip: GtfsRt.Trip, nowS: Long, maxAgeS: Long = 120): Boolean = trip.timestampS?.let { nowS - it <= maxAgeS } == true
+
+    /**
+     * The run you're waiting for (BACKLOG F13 step 2, PLAN Run 16 G8): of [departsS] (timetabled departures from your
+     * stop, seconds after midnight, earliest first), the first not yet gone by [nowS], by AT's time in [liveS] when it
+     * has one. A minute's grace: a bus a little late from AT's last word may still be at the stop. Null when all are gone.
+     */
+    fun nextRun(departsS: List<Int>, liveS: Map<Int, Int>, nowS: Int): Int? =
+        departsS.indices.firstOrNull { (liveS[departsS[it]] ?: departsS[it]) >= nowS - 60 }
+
+    /** Where AT last saw the bus of [tripId], if within [SEEN_S] of [nowS]: the bus coming for you, for the map. */
+    fun coming(vehicles: List<GtfsRt.Vehicle>, tripId: String, nowS: Long): LatLng? =
+        vehicles.firstOrNull { it.tripId == tripId && it.timestampS?.let { t -> nowS - t <= SEEN_S } == true }?.pos
 }
