@@ -57,4 +57,20 @@ class LiveMatchTest {
         assertNull(LiveMatch.coming(listOf(bus), id, seen + 600), "seen 10 min ago: not shown")
         assertNull(LiveMatch.coming(listOf(bus), "another run", seen + 30))
     }
+
+    @Test
+    fun `another bus riding with you - the same one two polls in a row, and its route from the timetable`() {
+        val one = LiveMatch.countOther(null, "a")
+        assertEquals("a" to 1, one)
+        assertEquals("a" to 2, LiveMatch.countOther(one, "a"))
+        assertEquals("b" to 1, LiveMatch.countOther("a" to 1, "b"), "a different bus starts again")
+        assertNull(LiveMatch.countOther("a" to 1, null), "none with you: forget it")
+        val tt = Timetable.parse(
+            gtfs("patterns.tsv"), gtfs("profiles.tsv"), gtfs("trips.tsv"), gtfs("services.tsv"), gtfs("shapes.tsv"), gtfs("tripids.tsv"),
+        )
+        assertEquals("866", tt.routeOfTrip("1395-866-25200-0-ab12cd34"))
+        assertNull(tt.routeOfTrip("not-in-the-timetable"))
+    }
+
+    private fun gtfs(n: String) = requireNotNull(javaClass.getResource("/gtfs/$n")).readText()
 }

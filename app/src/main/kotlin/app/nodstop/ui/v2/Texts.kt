@@ -98,6 +98,9 @@ object TripSheetText {
             else -> TripSheetUi(
                 // "On the 866 ✓": AT sees your bus riding with you (roadmap moment 3).
                 eyebrow = when {
+                    // On a different bus (roadmap moment 3): say which, and whether it goes your way.
+                    s.phase == Phase.RIDING && t.otherBus != null ->
+                        if (t.otherBus.reachesStop) "On the ${t.otherBus.route} · it stops at too" else "You're on the ${t.otherBus.route}. It doesn't stop at"
                     s.phase == Phase.RIDING && bus != null && stopsLeft != null ->
                         "On the $bus${if (t.onYourBus) " ✓" else ""} · $stopsLeft stop${if (stopsLeft == 1) "" else "s"} to"
                     s.phase == Phase.RIDING && bus != null && t.onYourBus -> "On the $bus ✓ · get off at"

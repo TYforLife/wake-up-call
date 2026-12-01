@@ -49,11 +49,20 @@ object AtLive {
     /** Where the buses of the trips [tripIds] are; null when AT doesn't answer. */
     suspend fun vehicles(key: String, tripIds: List<String>): GtfsRt.Feed? = feed(VEHICLES, key, tripIds)
 
+    /**
+     * Where every bus AT tracks is, about 1,200 of them: for which bus you got on when none of yours rides with you
+     * (roadmap moment 3). Nothing about you is sent. Null when AT doesn't answer.
+     */
+    suspend fun allVehicles(key: String): GtfsRt.Feed? = withContext(Dispatchers.IO) { get(VEHICLES, key) }
+
     private suspend fun feed(url: String, key: String, tripIds: List<String>): GtfsRt.Feed? = withContext(Dispatchers.IO) {
         if (tripIds.isEmpty()) return@withContext null
-        val ids = URLEncoder.encode(tripIds.take(MAX_TRIPS).joinToString(","), "UTF-8")
-        val r = Http.get("$url?tripid=$ids", mapOf(KEY_HEADER to key.trim(), "Accept" to "application/x-protobuf"))
-        r.bytes?.takeIf { r.code == 200 }?.let(GtfsRt::parse)
+        get("$url?tripid=" + URLEncoder.encode(tripIds.take(MAX_TRIPS).joinToString(","), "UTF-8"), key)
+    }
+
+    private fun get(url: String, key: String): GtfsRt.Feed? {
+        val r = Http.get(url, mapOf(KEY_HEADER to key.trim(), "Accept" to "application/x-protobuf"))
+        return r.bytes?.takeIf { r.code == 200 }?.let(GtfsRt::parse)
     }
 
     /** How many vehicles a vehicle-positions reply lists (`{"status":"OK","response":{"entity":[...]}}`); null if it isn't one. */

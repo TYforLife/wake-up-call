@@ -63,4 +63,21 @@ object LiveMatch {
     /** Where AT last saw the bus of [tripId], if within [SEEN_S] of [nowS]: the bus coming for you, for the map. */
     fun coming(vehicles: List<GtfsRt.Vehicle>, tripId: String, nowS: Long): LatLng? =
         vehicles.firstOrNull { it.tripId == tripId && it.timestampS?.let { t -> nowS - t <= SEEN_S } == true }?.pos
+
+    /** The bus you're on when it isn't one of yours (roadmap moment 3): its route, and whether it calls at your stop too. */
+    data class OtherBus(val route: String, val reachesStop: Boolean)
+
+    /** How many polls in a row the same other bus must ride with you before the sheet says so: one could be passing. */
+    const val OTHER_POLLS = 2
+
+    /**
+     * Counting another bus riding with you (one of AT's whole feed, by [yourTrip]'s rule) poll by poll: [prev] is the
+     * trip seen before and how many polls in a row, [seen] the one now (null: none). Shown once the count reaches
+     * [OTHER_POLLS].
+     */
+    fun countOther(prev: Pair<String, Int>?, seen: String?): Pair<String, Int>? = when {
+        seen == null -> null
+        prev?.first == seen -> seen to prev.second + 1
+        else -> seen to 1
+    }
 }

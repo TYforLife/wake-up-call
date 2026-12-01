@@ -24,6 +24,7 @@ import app.nodstop.alarm.vibrateAsAlarm
 import app.nodstop.isolated
 import app.nodstop.widget.TripWidget
 import app.nodstop.ui.v2.PlanText
+import app.nodstop.ui.v2.StopText
 import app.nodstop.brief.BriefingCoordinator
 import kotlinx.coroutines.launch
 import app.nodstop.data.LiveMatch
@@ -97,6 +98,8 @@ class TripService : Service() {
         val comingBus: LatLng? = null,
         /** On the bus: AT sees one of your bus's runs riding with you (DESIGN §2.8), so the sheet can say you're on it. */
         val onYourBus: Boolean = false,
+        /** On the bus: AT sees a different route riding with you (roadmap moment 3). Words only. */
+        val otherBus: LiveMatch.OtherBus? = null,
     ) {
         val legName: String? get() = legNames.getOrNull(legIndex)
 
@@ -134,6 +137,9 @@ class TripService : Service() {
     private var liveDeps: Triple<Int, Long, Map<Int, Int>>? = null
     /** Where the bus you're waiting for was (leg, when, where), from AT. */
     private var comingBus: Triple<Int, Long, LatLng>? = null
+    /** Another bus riding with you: the one seen (leg, its trip and polls in a row), and once sure, which (leg, bus). */
+    private var otherSeen: Pair<Int, Pair<String, Int>>? = null
+    private var otherBus: Pair<Int, LiveMatch.OtherBus>? = null
 
     /** Quiet trip follows the screen (PLAN Run 10, A4): quiet while it's off, your notifications while it's on. */
     private val screen = object : android.content.BroadcastReceiver() {
@@ -309,7 +315,7 @@ class TripService : Service() {
         notes = RideNotes()
         src.start { fix -> notes.onFix(fix.tMs); input(Input.FixIn(fix.tMs, fix)) }
         handler.postDelayed(tick, TICK_MS)
-        yourTrip = null; liveDeps = null; comingBus = null
+        yourTrip = null; liveDeps = null; comingBus = null; otherSeen = null; otherBus = null
         liveJob?.cancel()
         liveJob = routesScope.launch {
             while (isActive) {
@@ -379,6 +385,7 @@ class TripService : Service() {
             waitLine(updated, out.status, now),
             comingBus?.takeIf { it.first == updated.legOffset + out.status.legIndex && out.status.phase == Phase.WAITING && now - it.second <= LIVE_FRESH_MS }?.third,
             onYourBus = out.status.phase == Phase.RIDING && yourTrip?.first == updated.legOffset + out.status.legIndex,
+            otherBus = otherBus?.takeIf { out.status.phase == Phase.RIDING && it.first == updated.legOffset + out.status.legIndex }?.second,
         )
         _status.value = ui
         if (changed || now - lastNotifyMs >= 2_000) {
@@ -465,8 +472,11 @@ class TripService : Service() {
                 val runs = Departures.runs(ix, tt, bus, board, alight, today, nowS - 7_200, nowS + 300)
                     .filter { it.tripId != null && it.arriveS >= nowS - 900 }.sortedByDescending { it.departS }.take(AtLive.MAX_TRIPS)
                 val ids = runs.mapNotNull { it.tripId }
-                val mine = AtLive.vehicles(key, ids)?.let { LiveMatch.yourTrip(it.vehicles, here, nowMs / 1000) }
-                    ?: yourTrip?.takeIf { it.first == leg }?.second ?: return
+                val matched = AtLive.vehicles(key, ids)?.let { LiveMatch.yourTrip(it.vehicles, here, nowMs / 1000) }
+                if (matched != null) otherBus = null
+                // None of yours with you, on the bus: which one is? Asked of AT's whole feed until it's sure.
+                else if (s.phase == Phase.RIDING && s.boarded && otherBus?.first != leg) checkOtherBus(key, leg, bus, here, alight, ix, tt, nowMs)
+                val mine = matched ?: yourTrip?.takeIf { it.first == leg }?.second ?: return
                 yourTrip = leg to mine
                 val run = runs.firstOrNull { it.tripId == mine } ?: return
                 val lt = AtLive.trips(key, listOf(mine))?.trips?.firstOrNull { it.tripId == mine }?.takeIf { LiveMatch.fresh(it, nowMs / 1000) } ?: return
@@ -477,6 +487,22 @@ class TripService : Service() {
             }
             else -> Unit
         }
+    }
+
+    /**
+     * Another bus riding with you (roadmap moment 3): from AT's whole feed (nothing about you is sent), the nearest bus
+     * seen with you, [LiveMatch.OTHER_POLLS] polls in a row, then its route from the timetable and whether it calls at
+     * your stop too. For the words only: the alarm is GPS's and the engine's, as ever.
+     */
+    private suspend fun checkOtherBus(key: String, leg: Int, bus: String, here: LatLng, alight: LatLng, ix: TransitIndex, tt: Timetable, nowMs: Long) {
+        val seen = AtLive.allVehicles(key)?.let { LiveMatch.yourTrip(it.vehicles, here, nowMs / 1000) }
+        val count = LiveMatch.countOther(otherSeen?.takeIf { it.first == leg }?.second, seen)
+        otherSeen = count?.let { leg to it }
+        if (count == null || count.second < LiveMatch.OTHER_POLLS) return
+        val route = tt.routeOfTrip(count.first)?.takeIf { it != bus } ?: return
+        val dest = ix.nearestStop(alight, StopText.TAP_M)?.let { s -> ix.stops.indexOf(s) }
+        val reaches = dest != null && ix.direct(here, dest, LiveMatch.NEAR_M).any { it.route == route }
+        otherBus = leg to LiveMatch.OtherBus(route, reaches)
     }
 
     /** One light buzz and a notification: the bus is at your stop. Not the alarm: no sound. */

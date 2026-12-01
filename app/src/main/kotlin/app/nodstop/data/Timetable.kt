@@ -21,6 +21,9 @@ class Timetable(
     /** [trip]'s AT trip id, for AT's realtime API (DESIGN §2.8); null in a build whose index doesn't keep them. */
     fun tripId(trip: Trip): String? = tripIds.getOrNull(trip.idTemplate)?.replace("*", trip.departS.toString())
 
+    /** The route of the trip AT calls [id] (by [tripId]), or null when the timetable doesn't have it. */
+    fun routeOfTrip(id: String): String? = patterns.firstOrNull { p -> p.trips.any { tripId(it) == id } }?.route
+
     /** A pattern's road: its points, and for each of its stops the index of the point at it. */
     class Shape(val points: List<LatLng>, val stopAt: IntArray)
 
