@@ -177,9 +177,25 @@ fun AlarmAwakeHost(
     NodstopV2Theme(dark = true) {
         val t = trip
         val routes by App.instance.routes.routes.collectAsState()
-        val walkAfter = t?.let { tr -> routes.firstOrNull { it.name == tr.routeName }?.walkAfter?.seconds }
+        val route = t?.let { tr -> routes.firstOrNull { it.name == tr.routeName } }
+        val walkAfter = route?.walkAfter?.seconds
+        // The bus after this one, when Plan a trip knows it: where you get on, the walk, its next departure (ideas round 5).
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val nextLeg by androidx.compose.runtime.produceState<NextLegUi?>(null, route, t?.legIndex) {
+            val d = t?.let { route?.legs?.getOrNull(it.legIndex + 1) } ?: return@produceState
+            val bus = d.bus ?: return@produceState
+            val board = d.boardCoords?.let { app.nodstop.engine.CoordParser.parse(it) }
+            val walkS = d.walk?.seconds
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val ix = app.nodstop.data.TransitData.get(ctx)
+                val tt = app.nodstop.data.TransitData.timetable(ctx)
+                val from = java.time.LocalTime.now().toSecondOfDay() + (t.status.etaS ?: 0.0).toInt() + (walkS ?: 0)
+                val dep = if (ix != null && tt != null && board != null) app.nodstop.data.Departures.next(ix, tt, board, bus, java.time.LocalDate.now(), from, count = 1).firstOrNull() else null
+                NextLegUi(bus, d.boardName ?: "the next stop", walkS, dep)
+            }
+        }
         AlarmAwake(
-            AwakeText.of(t, test, walkAfter), kind, lines, digest.otherNotifications, onShare, onFix, onDone,
+            AwakeText.of(t, test, walkAfter, nextLeg), kind, lines, digest.otherNotifications, onShare, onFix, onDone,
             onBack = { t?.let { tr -> tr.legStops.getOrNull(tr.legIndex)?.let { onBack(tr.legName ?: "your stop", it) } } },
         )
     }

@@ -187,12 +187,22 @@ object HeadsUpText {
         "Time to stand${region.hail?.let { " and $it" }.orEmpty()} · ${if (live) "live" else "timetable"}"
 }
 
+/** The next bus of a trip with a change, for "You're awake" (ideas round 5): its route, where you get on, the walk, when. */
+data class NextLegUi(val bus: String, val board: String, val walkS: Int?, val departS: Int?)
+
 object AwakeText {
+    /** "Then walk 2 min to Queen St for the NX2 at 8:12." / "Then the NX2 from Queen St at 8:12." (ideas round 5). */
+    fun change(n: NextLegUi): String {
+        val at = n.departS?.let { " at ${PlanText.clock(it)}" }.orEmpty()
+        val walk = n.walkS?.takeIf { it >= 60 }?.let { (it + 30) / 60 }
+        return if (walk != null) "Then walk $walk min to ${n.board} for the ${n.bus}$at." else "Then the ${n.bus} from ${n.board}$at."
+    }
+
     /**
      * [test]: the ring was Debug's test ring. No trip and not a test: the app was restarted by the ring. [walkAfterS]:
      * Plan a trip's walk from the last stop, said after it ("Then a 6 min walk").
      */
-    fun of(t: TripService.TripUi?, test: Boolean = t == null, walkAfterS: Int? = null): AwakeUi {
+    fun of(t: TripService.TripUi?, test: Boolean = t == null, walkAfterS: Int? = null, nextLeg: NextLegUi? = null): AwakeUi {
         if (t == null) return if (test) AwakeUi("You're awake", "That was a test. No trip is running.")
         else AwakeUi("You're awake", "Tracking carries on from here.")
         val s = t.status
@@ -205,7 +215,11 @@ object AwakeText {
                 "Get off at $stop",
                 listOfNotNull(
                     s.etaS?.takeIf { it < 600 }?.let { "About ${if (it < 90) "${it.roundToInt()} s" else TripSheetText.minutes(it)} away." },
-                    if (next != null) "Then ${t.vehicle(t.legIndex + 1)} ${t.legIndex + 2} to $next." else "It's your last ${t.vehicle()}.",
+                    when {
+                        next != null && nextLeg != null -> change(nextLeg)
+                        next != null -> "Then ${t.vehicle(t.legIndex + 1)} ${t.legIndex + 2} to $next."
+                        else -> "It's your last ${t.vehicle()}."
+                    },
                     HeadsUpText.tagOff()?.let { "$it." },
                     walkAfterS?.takeIf { next == null && it >= 60 }?.let { "Then a ${(it + 30) / 60} min walk." },
                 ).joinToString(" "),
