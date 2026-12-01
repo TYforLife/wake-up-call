@@ -298,4 +298,12 @@ class TextsTest {
         assertEquals("Time to stand · timetable", HeadsUpText.busClose(live = false, region = elsewhere))
         assertEquals(null, HeadsUpText.tagOff(elsewhere))
     }
+
+    @Test
+    fun `the sleep card - this month big, this week small, counts only (F47)`() {
+        val h = 3_600_000L
+        assertEquals(SleepCardUi("I slept", "14 h", "on the bus in November", "3 h 20 min this week"), SleepCardText.of(14 * h, 3 * h + 20 * 60_000, java.time.Month.NOVEMBER))
+        assertEquals(null, SleepCardText.of(30_000, 0, java.time.Month.NOVEMBER), "nothing slept yet")
+        assertEquals(null, SleepCardText.of(2 * h, 0, java.time.Month.DECEMBER)?.small, "nothing this week")
+    }
 }

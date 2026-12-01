@@ -72,6 +72,8 @@ class NowActions(
     val dismissLastTrip: () -> Unit = {},
     /** "Where to?": a one-off trip from one search (BACKLOG F25). */
     val whereTo: () -> Unit = {},
+    /** Share this month's sleep as a card (BACKLOG F47). */
+    val shareSleep: () -> Unit = {},
 )
 
 /** Now, idle: your likely route already picked, one Start (PLAN Run 8, M3). */
@@ -123,7 +125,7 @@ fun NowIdle(ui: NowIdleUi, a: NowActions, modifier: Modifier = Modifier) {
             }
             ui.sleep?.let { z ->
                 Spacer(Modifier.height(if (ui.rings == null) 16.dp else 0.dp))
-                ListRow(z.title, z.line, divider = false)
+                ListRow(z.title, z.line, divider = false, onClick = a.shareSleep, trailing = { Pill("Share", a.shareSleep) })
             }
             if (ui.rate.isNotEmpty()) {
                 Spacer(Modifier.height(24.dp))
