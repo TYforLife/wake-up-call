@@ -153,8 +153,9 @@ project (`sleepers`, the same one as the Play upload account) with free-trial cr
   trip also says "Walk instead · 9 min · 750 m" when it's a walk away, along the footpaths. Missed a connection,
   first step: waiting for a bus Plan a trip knows, once one was due while you were there and left over 3 min ago,
   the sheet and notification say "Missed the 8:04? Next NX2 8:12" (`PlanText.waitLine`). And another bus that gets
-  you there first: "…, or the 82 at 8:05" (`Departures.sooner`, 2026-12-01; by arrival, not departure). Next: "you're
-  on a different bus".
+  you there first: "…, or the 82 at 8:05" (`Departures.sooner`, 2026-12-01; by arrival, not departure). And on a
+  different bus: "You're on the 82. It doesn't stop at / Symonds St", or "On the 82 · it stops at too" (2026-12-01;
+  from AT's whole vehicle feed, nothing about you sent, the same bus two polls in a row).
 - **Done when:**
   - [ ] Detection is pure and tested: on time; the bus left without you; you're on a different bus; no timetable.
   - [ ] Re-planning uses the existing planner (`Planner`), one way to plan.

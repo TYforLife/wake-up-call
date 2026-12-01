@@ -264,5 +264,11 @@ class TextsTest {
         // AT sees your bus riding with you: a tick.
         assertEquals("On the 866 ✓ · 4 stops to", TripSheetText.of(trip(status().copy(stopsLeft = 4)).copy(onYourBus = true), clock, bus = "866").eyebrow)
         assertEquals("On the 866 ✓ · get off at", TripSheetText.of(trip(status()).copy(onYourBus = true), clock, bus = "866").eyebrow)
+        // A different bus with you: which, and whether it goes your way.
+        val other = trip(status().copy(stopsLeft = 4)).copy(otherBus = app.nodstop.data.LiveMatch.OtherBus("82", reachesStop = false))
+        assertEquals("You're on the 82. It doesn't stop at", TripSheetText.of(other, clock, bus = "866").eyebrow)
+        assertEquals("Harbour St", TripSheetText.of(other, clock, bus = "866").stop)
+        val goes = trip(status()).copy(otherBus = app.nodstop.data.LiveMatch.OtherBus("82", reachesStop = true))
+        assertEquals("On the 82 · it stops at too", TripSheetText.of(goes, clock, bus = "866").eyebrow)
     }
 }
