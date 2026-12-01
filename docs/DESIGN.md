@@ -673,7 +673,9 @@ screen of a first run opens with the icon and the name instead of Back, and one 
       last saw it (a route-blue disc with a white bus; `LiveMatch.nextRun`, `LiveMatch.coming`; PLAN Run 16 G8). Only
       that run's AT trip id is sent, never where you are.
     - It shows only this trip's stops: your stop as Google's red pin, the others as small white discs, and you as the
-      blue dot with a heading beam. No circles (Run 14).
+      pūkeko on Google's blue halo with a heading beam: awake on foot, asleep in the bus's window once you're on it
+      (`ic_marker_foot`, `ic_marker_bus`, `MapModel.meKind`; PLAN Run 16 G7). Other maps keep Google's blue dot. No
+      circles (Run 14).
     - Where a stop woken at a distance rings: a blue-ringed disc on its bus's road with the distance ("400 m"), fainter
       for stops still to come (`MapModel.wakeMarks`, §2.6). A stop you may change: hold its disc and drag it along the
       road; "Wakes you 650 m before Smales Farm" shows as you drag, and letting go saves it (to 50 m, within the

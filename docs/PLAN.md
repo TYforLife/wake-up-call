@@ -931,7 +931,7 @@ The rest of Run 16, ordered in `docs/ROADMAP.md` (the rider's needs first). Each
 - [x] **G6. The right sections.** On the trip map, the bus's road behind you is grey and the road ahead is route blue,
   split where `Course` places you. Every stop of the bus you're on is a small dot, and your stop is the red pin. The
   split is pure code, tested; the map only draws it.
-- [ ] **G7. You as the pūkeko.** The "me" marker is the pūkeko on foot and the pūkeko on a bus once you've boarded
+- [x] **G7. You as the pūkeko.** The "me" marker is the pūkeko on foot and the pūkeko on a bus once you've boarded
   (`MapModel.meKind`). The heading beam stays. The "pūkeko only in the brand" check in `ArchitectureTest` changes in
   its own commit, because Tae asked for it (2026-12-01).
 - [x] **G8. The coming bus and the traffic.** While you wait, AT's vehicle for your departure moves on the map (F13

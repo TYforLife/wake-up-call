@@ -1,5 +1,6 @@
 package app.nodstop.map
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -12,7 +13,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import app.nodstop.R
 import app.nodstop.engine.LatLng
 import app.nodstop.ui.v2.NColors
 import com.google.android.gms.maps.GoogleMapOptions
@@ -81,7 +84,7 @@ internal fun SleepersMap(
 }
 
 /** Sleepers' marks as Google draws its own: discs, the blue dot and its heading beam. Made once per colours. */
-internal class MapIcons(c: MapPalette.Colors, private val density: Float) {
+internal class MapIcons(ctx: Context, c: MapPalette.Colors, private val density: Float) {
     private val blue = c.me.toInt()
     val stop: BitmapDescriptor = disc(5f, Color.WHITE, c.otherStop.toInt(), 2.5f)
     val onOff: BitmapDescriptor = disc(6f, Color.WHITE, c.routeCasing.toInt(), 3f)
@@ -89,6 +92,9 @@ internal class MapIcons(c: MapPalette.Colors, private val density: Float) {
     /** A stop the bus calls at on the way: Google's small white dot on the route. */
     val busStop: BitmapDescriptor = disc(3f, Color.WHITE, c.routeCasing.toInt(), 1.5f)
     val me: BitmapDescriptor = dot()
+    /** You on the trip map (PLAN Run 16 G7): the pūkeko awake on foot, asleep in the bus's window, on the blue halo. */
+    val pukekoFoot: BitmapDescriptor = bird(ctx, R.drawable.ic_marker_foot)
+    val pukekoBus: BitmapDescriptor = bird(ctx, R.drawable.ic_marker_bus)
     /** The bus coming for you (G8): a route-blue disc with a white bus. */
     val bus: BitmapDescriptor = busIcon(c.route.toInt())
     val beam: BitmapDescriptor = BitmapDescriptorFactory.fromBitmap(beamBitmap())
@@ -106,6 +112,22 @@ internal class MapIcons(c: MapPalette.Colors, private val density: Float) {
         cv.drawCircle(mid, mid, px(rDp + strokeDp), p)
         p.color = fill
         cv.drawCircle(mid, mid, px(rDp), p)
+        return BitmapDescriptorFactory.fromBitmap(b)
+    }
+
+    /** A 36 dp marker drawable centred on Google's faint blue halo. */
+    private fun bird(ctx: Context, id: Int): BitmapDescriptor {
+        val size = (2 * px(24f)).toInt()
+        val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val cv = Canvas(b)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val mid = size / 2f
+        p.color = Color.argb(38, Color.red(blue), Color.green(blue), Color.blue(blue))
+        cv.drawCircle(mid, mid, mid, p)
+        val half = px(18f).toInt()
+        val d = requireNotNull(ctx.getDrawable(id)) { "marker drawable $id" }
+        d.setBounds(mid.toInt() - half, mid.toInt() - half, mid.toInt() + half, mid.toInt() + half)
+        d.draw(cv)
         return BitmapDescriptorFactory.fromBitmap(b)
     }
 
@@ -167,7 +189,8 @@ internal class MapIcons(c: MapPalette.Colors, private val density: Float) {
 @Composable
 internal fun rememberMapIcons(colors: NColors): MapIcons {
     val density = LocalDensity.current.density
-    return remember(colors.dark, density) { MapIcons(MapPalette.colors(colors.dark), density) }
+    val ctx = LocalContext.current
+    return remember(colors.dark, density) { MapIcons(ctx, MapPalette.colors(colors.dark), density) }
 }
 
 private val CENTRE = Offset(0.5f, 0.5f)
@@ -189,15 +212,23 @@ internal fun Pin(pos: LatLng, label: String, onClick: (() -> Unit)? = null) {
     Marker(state = rememberUpdatedMarkerState(pos.g()), contentDescription = label, zIndex = 3f, onClick = { onClick?.invoke(); true })
 }
 
-/** You: the blue dot, with the beam turned to [bearing] when known (it turns with the map). */
+/**
+ * You, with the beam turned to [bearing] when known (it turns with the map). [pukeko]: on the trip map, the pūkeko on
+ * foot or on the bus (PLAN Run 16 G7; the brand rules keep it to the trip map); else Google's blue dot.
+ */
 @Composable
 @GoogleMapComposable
-internal fun Me(pos: LatLng, bearing: Double?, icons: MapIcons) {
+internal fun Me(pos: LatLng, bearing: Double?, icons: MapIcons, pukeko: MapModel.Me? = null) {
     if (bearing != null) Marker(
         state = rememberUpdatedMarkerState(pos.g()), icon = icons.beam, anchor = CENTRE, flat = true,
         rotation = bearing.toFloat(), zIndex = 4f, contentDescription = null, onClick = { true },
     )
-    Mark(pos, icons.me, "You", z = 5f)
+    val icon = when (pukeko) {
+        MapModel.Me.PERSON -> icons.pukekoFoot
+        MapModel.Me.BUS -> icons.pukekoBus
+        null -> icons.me
+    }
+    Mark(pos, icon, if (pukeko == MapModel.Me.BUS) "You, on the bus" else "You", z = 5f)
 }
 
 /** A bus's road: route blue on a darker edge when [current], else grey under it. Widths in dp. */

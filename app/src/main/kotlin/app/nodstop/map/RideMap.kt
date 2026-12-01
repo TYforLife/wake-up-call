@@ -53,6 +53,8 @@ fun RideMap(
     onStopTap: (MapModel.Pin) -> Unit = {},
     /** While you wait: the bus coming for you, where AT last saw it (PLAN Run 16 G8). */
     comingBus: LatLng? = null,
+    /** You as the pūkeko: on foot, or on the bus (PLAN Run 16 G7, [MapModel.meKind]). */
+    meKind: MapModel.Me = MapModel.Me.PERSON,
     /** What a stop's wake mark dragged to a place means (G9): leg, place → that far before the stop, or null (off the road). */
     dragWake: (Int, LatLng) -> Wake.Distance? = { _, _ -> null },
     /** A wake mark dropped on the road: save it for that stop (G9). */
@@ -111,7 +113,7 @@ fun RideMap(
                 if (p.current) Pin(p.pos, p.label, onTap) else Mark(p.pos, icons.stop, p.label, onClick = onTap)
             }
             comingBus?.let { Mark(it, icons.bus, "Your bus, coming", z = 4.5f) }
-            me?.let { Me(it, rememberHeading(it), icons) }
+            me?.let { Me(it, rememberHeading(it), icons, meKind) }
         }
         // Dragging a wake mark (G9): what it would mean, as you drag.
         dragLabel?.let {
