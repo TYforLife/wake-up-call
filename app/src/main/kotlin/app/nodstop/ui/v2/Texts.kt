@@ -179,6 +179,9 @@ object HeadsUpText {
     fun atStop(region: app.nodstop.data.Regions.Region = app.nodstop.data.Regions.here): String =
         listOfNotNull("Get off now", region.tagOff?.replaceFirstChar { it.lowercase() }).joinToString(" · ")
 
+    /** On the ring, on a bus: "Press the bell" where the region's buses stop only when asked; null on a train or ferry. */
+    fun bell(onBus: Boolean, region: app.nodstop.data.Regions.Region = app.nodstop.data.Regions.here): String? = region.bell?.takeIf { onBus }
+
     /** Doze at the stop's line (BACKLOG F19): "Time to stand and wave it down · live", or "· timetable". */
     fun busClose(live: Boolean, region: app.nodstop.data.Regions.Region = app.nodstop.data.Regions.here): String =
         "Time to stand${region.hail?.let { " and $it" }.orEmpty()} · ${if (live) "live" else "timetable"}"
@@ -238,6 +241,8 @@ object RingText {
     fun of(
         stop: String?, reason: AlarmReason?, overshoot: Boolean, test: Boolean, etaS: Double?,
         distanceM: Double? = null, stopsLeft: Int? = null,
+        /** "Press the bell" ([HeadsUpText.bell]): on an ordinary wake, after where you are. */
+        bell: String? = null,
     ): RingTextUi {
         val where = stop ?: "Your stop"
         return when {
@@ -246,10 +251,12 @@ object RingText {
             reason == AlarmReason.URGENT -> RingTextUi("Urgent message", "Your stop alarm is still on.")
             reason == AlarmReason.NO_GPS -> RingTextUi("Wake up", "No GPS yet. Check where you are.")
             reason == AlarmReason.FAILSAFE || reason == AlarmReason.NEXT_LEG -> RingTextUi("Wake up", "GPS stopped. $where may be close.")
-            etaS != null && etaS < 180 -> RingTextUi("Wake up", "$where in about ${if (etaS < 90) "${etaS.roundToInt()} s" else TripSheetText.minutes(etaS)}", where = where(distanceM, stopsLeft))
-            else -> RingTextUi("Wake up", "$where is close", where = where(distanceM, stopsLeft))
+            etaS != null && etaS < 180 -> RingTextUi("Wake up", "$where in about ${if (etaS < 90) "${etaS.roundToInt()} s" else TripSheetText.minutes(etaS)}", where = withBell(where(distanceM, stopsLeft), bell))
+            else -> RingTextUi("Wake up", "$where is close", where = withBell(where(distanceM, stopsLeft), bell))
         }
     }
+
+    private fun withBell(where: String?, bell: String?): String? = listOfNotNull(where, bell).joinToString(" · ").ifEmpty { null }
 
     /**
      * Where you are, for a groggy glance (BACKLOG F44): "300 m · your stop is next", "1.2 km · 3 stops to go". Only on
