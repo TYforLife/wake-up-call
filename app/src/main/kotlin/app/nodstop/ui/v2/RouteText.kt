@@ -93,16 +93,34 @@ object WakeChoice {
 
     fun kind(w: Wake): Int = if (w is Wake.Distance) 1 else 0
 
-    /** The choices of a kind, as the sheet writes them: "45 s", "1 min" / "400 m", "1.5 km". */
-    fun labels(kind: Int): List<String> = if (kind == 1) DISTANCES.map(::metres) else TIMES.map(::time)
+    /**
+     * The distance choices: "1 stop" first where the stop before yours is known ([stopBeforeM], BACKLOG F6), then the
+     * usual ones.
+     */
+    fun distances(stopBeforeM: Double? = null): List<Double> = listOfNotNull(stopBeforeM) + DISTANCES.filter { it != stopBeforeM }
+
+    /** The choices of a kind, as the sheet writes them: "45 s", "1 min" / "1 stop", "400 m", "1.5 km". */
+    fun labels(kind: Int, stopBeforeM: Double? = null): List<String> =
+        if (kind == 1) distances(stopBeforeM).map { if (it == stopBeforeM) "1 stop" else metres(it) } else TIMES.map(::time)
 
     /** Which choice [w] is, or -1 when it's set with the slider. */
-    fun index(w: Wake): Int = when (w) {
+    fun index(w: Wake, stopBeforeM: Double? = null): Int = when (w) {
         is Wake.Time -> TIMES.indexOf(w.leadS)
-        is Wake.Distance -> DISTANCES.indexOf(w.metres)
+        is Wake.Distance -> distances(stopBeforeM).indexOf(w.metres)
     }
 
-    fun pick(kind: Int, index: Int): Wake = if (kind == 1) Wake.Distance(DISTANCES[index]) else Wake.Time(TIMES[index])
+    fun pick(kind: Int, index: Int, stopBeforeM: Double? = null): Wake =
+        if (kind == 1) Wake.Distance(distances(stopBeforeM)[index]) else Wake.Time(TIMES[index])
+
+    /**
+     * "1 stop before" (BACKLOG F6): the road distance from the stop before yours on [course], so it rings as the bus
+     * reaches that stop. Rounded up to 10 m (earlier, rule 4). Null without a stop between where you get on and yours.
+     */
+    fun stopBefore(course: app.nodstop.engine.Course?): Double? {
+        val stops = course?.stops?.takeIf { it.size >= 3 } ?: return null
+        val m = course.lengthM - stops[stops.size - 2].atM
+        return if (m > 0) kotlin.math.ceil(m / 10) * 10 else null
+    }
 
     /** Switching kind starts from that kind's usual choice: the default time, or 400 m. */
     fun switchTo(kind: Int, w: Wake): Wake = when {

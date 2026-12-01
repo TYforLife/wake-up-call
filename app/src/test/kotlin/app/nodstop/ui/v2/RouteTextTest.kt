@@ -78,6 +78,22 @@ class RouteTextTest {
     }
 
     @Test
+    fun `1 stop before - the road from the stop before yours, rounded up, first of the distances (F6)`() {
+        val stops = listOf(0.0, 600.0, 1_350.0, 2_000.0).map { app.nodstop.engine.CourseStop(it) }
+        val road = app.nodstop.engine.Course((0..20).map { app.nodstop.engine.LatLng(-36.80 + it * 100.0 / 111_195.0, 174.75) }, stops)
+        val m = WakeChoice.stopBefore(road)!!
+        assertEquals(650.0, m, 0.5)
+        assertEquals(listOf("1 stop", "200 m", "400 m", "800 m", "1.5 km"), WakeChoice.labels(1, m))
+        assertEquals(0, WakeChoice.index(Wake.Distance(m), m))
+        assertEquals(Wake.Distance(m), WakeChoice.pick(1, 0, m))
+        assertEquals(2, WakeChoice.index(Wake.Distance(400.0), m), "the usual ones still pick")
+        assertEquals(listOf("200 m", "400 m", "800 m", "1.5 km"), WakeChoice.labels(1), "no road known: as before")
+        // Only where you get on and yours: no stop between, no choice.
+        assertNull(WakeChoice.stopBefore(road.copy(stops = listOf(stops.first(), stops.last()))))
+        assertNull(WakeChoice.stopBefore(null))
+    }
+
+    @Test
     fun `dragging the wake mark along the road - that far before the stop, rounded, within the slider, off the road ignored (G9)`() {
         // 2 km north to the stop; one metre north is 1/111,195 of a degree.
         fun at(m: Double, eastM: Double = 0.0) = app.nodstop.engine.LatLng(-36.80 + m / 111_195.0, 174.75 + eastM / 89_000.0)

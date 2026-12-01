@@ -221,7 +221,9 @@ station and per trip", owner 2026-11-24):
 - **Time** (`Wake.Time`): ring this long before the bus reaches the stop, by §2's early estimate. 45 s by default
   (unset stops), 1, 2, 3 or 5 min to pick, or the slider (30 s–10 min). Never under 30 s (`Config.minLeadS`).
 - **Distance** (`Wake.Distance`): ring when the bus is this far from the stop **along its road**: 200, 400, 800 m or
-  1.5 km, or the slider (100 m–3 km).
+  1.5 km, or the slider (100 m–3 km). Where the bus's road is known and has a stop between where you get on and
+  yours, **1 stop** comes first: the road from the stop before yours, rounded up to 10 m, so it rings as the bus
+  reaches that stop (`WakeChoice.stopBefore`, BACKLOG F6). It's stored as that distance: the engine sees a distance.
   - It rings from a **fix** that close (the road distance left, × 0.95), never from an estimate of when the bus will
     get there (owner, 2026-11-24: "don't wake me up early"; an estimate once rang ~4 km out).
   - Off the road, or with no road known, the distance is the straight line, which is shorter: it rings sooner.

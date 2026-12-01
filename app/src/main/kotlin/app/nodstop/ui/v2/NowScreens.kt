@@ -249,7 +249,8 @@ internal fun Modifier.offsetUp(dp: Int): Modifier = this.layout { measurable, co
 }
 
 /** When a stop of the trip wakes you, from the riding map (PLAN Run 11, B4): tap the stop. */
-data class WakeSheetUi(val stop: String, val wake: Wake)
+/** [stopBeforeM]: the road from the stop before this one, for "1 stop" (BACKLOG F6), when the bus's road is known. */
+data class WakeSheetUi(val stop: String, val wake: Wake, val stopBeforeM: Double? = null)
 
 /** Tap a stop on the map: when it wakes you, saved as you pick (Time or Distance). */
 @Composable
@@ -257,7 +258,7 @@ fun WakeSheet(ui: WakeSheetUi, onChange: (Wake) -> Unit, onDone: () -> Unit, mod
     Sheet(modifier) {
         Eyebrow(StopText.eyebrow(ui.stop, ui.wake))
         Spacer(Modifier.height(2.dp))
-        WakePicker(ui.wake, onChange)
+        WakePicker(ui.wake, onChange, stopBeforeM = ui.stopBeforeM)
         Hint(WakeText.hint(ui.wake), Modifier.padding(bottom = 8.dp))
         PrimaryButton("Done", onDone)
     }
