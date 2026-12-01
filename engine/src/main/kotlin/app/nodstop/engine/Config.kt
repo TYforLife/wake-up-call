@@ -76,6 +76,9 @@ data class Config(
     val courseNearM: Double = 60.0,
     /** How far past where the bus could have got (at its V_MAX since the last fix) a fix may still land on the road. */
     val courseSlackM: Double = 150.0,
+    /** How long every fix must be off the bus's road, at bus speed, before the sheet says so (BACKLOG F45). */
+    val offRoadWarnS: Double = 90.0,
+    val offRoadMinKmh: Double = 15.0,
     /** AT's live prediction (DESIGN §2.8) counts while AT saw it this recently. */
     val liveMaxAgeS: Double = 120.0,
     /**

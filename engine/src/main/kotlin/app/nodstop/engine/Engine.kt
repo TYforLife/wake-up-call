@@ -40,6 +40,8 @@ data class EngineState(
     /** On the leg's bus road (DESIGN §2.7): metres along it at the last fix on it, and when that was. */
     val courseAtM: Double? = null,
     val courseFixMs: Long? = null,
+    /** On the bus with a road known: since when every fix has been off it (BACKLOG F45); null while on it. */
+    val offCourseSinceMs: Long? = null,
     /** (fix time, the timetable's time left from that point) on the road: today's pace against the timetable. */
     val schedSamples: List<Pair<Long, Double>> = emptyList(),
     val schedPace: Double? = null,
@@ -568,6 +570,7 @@ class Engine(val cfg: Config = Config()) {
             displayEtaS = displayEta, dwellSinceMs = dwellSince, dwellStartPos = dwellPos,
             paceSamples = paceSamples, pace = pace,
             courseAtM = located?.atM ?: s.courseAtM, courseFixMs = if (located != null) ft else s.courseFixMs,
+            offCourseSinceMs = if (course == null || !boarded || located != null) null else s.offCourseSinceMs ?: ft,
             schedSamples = schedSamples, schedPace = schedPace, etaLive = liveLeft != null,
         )
         // The alarm's ETA only means something for the leg you might sleep on.
@@ -717,6 +720,18 @@ class Engine(val cfg: Config = Config()) {
 
     // ---- status ----
 
+    /**
+     * Off your bus's road (BACKLOG F45): on the bus, with fresh GPS, moving at bus speed, and every fix off its road
+     * for [Config.offRoadWarnS]. The wrong bus or the wrong way, before you fall asleep. Words only: the alarm doesn't
+     * read it.
+     */
+    private fun offRoad(s: EngineState, fixAgeS: Double?): Boolean {
+        val since = s.offCourseSinceMs ?: return false
+        val last = s.lastFixMs ?: return false
+        return s.phase == Phase.RIDING && fixAgeS != null && fixAgeS <= cfg.maxFixAgeS &&
+            (s.lastSpeed ?: 0.0) * 3.6 >= cfg.offRoadMinKmh && (last - since) / 1000.0 >= cfg.offRoadWarnS
+    }
+
     fun status(s: EngineState, nowMs: Long): Status {
         val age = s.lastFixMs?.let { (nowMs - it) / 1000.0 }
         val eta = s.displayEtaS?.let { e -> s.lastFixMs?.let { max(0.0, e - (nowMs - it) / 1000.0) } }
@@ -743,6 +758,7 @@ class Engine(val cfg: Config = Config()) {
             alongM = s.courseAtM,
             etaLive = s.etaLive,
             stopsLeft = s.courseAtM?.let { at -> s.leg?.course?.stopsLeft(at) },
+            offRoad = offRoad(s, age),
             pickedPast = s.pickedPast,
         )
     }

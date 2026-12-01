@@ -175,6 +175,8 @@ data class Status(
     val stopsLeft: Int? = null,
     /** The time shown is from AT's live prediction for your bus (DESIGN §2.8). */
     val etaLive: Boolean = false,
+    /** Off your bus's road for a while at bus speed (BACKLOG F45): the wrong bus or way. Words only. */
+    val offRoad: Boolean = false,
 )
 
 data class Output(
