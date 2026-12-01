@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import app.nodstop.engine.Geo
 import app.nodstop.engine.LatLng
 import app.nodstop.engine.Wake
 import androidx.compose.foundation.background
@@ -191,8 +190,10 @@ private fun rememberHeading(me: LatLng): Double? {
     var bearing by remember { mutableStateOf<Double?>(null) }
     LaunchedEffect(me) {
         val prev = last
-        if (prev == null) last = me
-        else if (Geo.distanceM(prev, me) >= Heading.MIN_MOVE_M) { bearing = Heading.bearing(prev, me); last = me }
+        val next = Heading.update(prev, me, bearing)
+        // A new heading means you moved enough: measure the next one from here.
+        if (prev == null || next != bearing) last = me
+        bearing = next
     }
     return bearing
 }
