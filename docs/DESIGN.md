@@ -664,7 +664,9 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     - It shows only this trip's stops: your stop as Google's red pin, the others as small white discs, and you as the
       blue dot with a heading beam. No circles (Run 14).
     - Where a stop woken at a distance rings: a blue-ringed disc on its bus's road with the distance ("400 m"), fainter
-      for stops still to come (`MapModel.wakeMarks`, §2.6).
+      for stops still to come (`MapModel.wakeMarks`, §2.6). A stop you may change: hold its disc and drag it along the
+      road; "Wakes you 650 m before Smales Farm" shows as you drag, and letting go saves it (to 50 m, within the
+      slider's 100 m–3 km; dropped off the road, it goes back; `WakeChoice.dragged`, PLAN Run 16 G9).
     - The walks Plan a trip found, dotted grey along the footpaths, as on its ride map (`MapModel.walks`,
       `Walk`; lighter where estimated).
     - A scale bar, top left (owner, 2026-11-24: "fixed length, change units"). It's always 72 dp long, and its label says

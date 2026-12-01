@@ -76,6 +76,17 @@ class RouteTextTest {
             assertEquals(w, WakeChoice.fromPos(WakeChoice.kind(w), WakeChoice.toPos(w)), "round trip of $w")
         }
     }
+
+    @Test
+    fun `dragging the wake mark along the road - that far before the stop, rounded, within the slider, off the road ignored (G9)`() {
+        // 2 km north to the stop; one metre north is 1/111,195 of a degree.
+        fun at(m: Double, eastM: Double = 0.0) = app.nodstop.engine.LatLng(-36.80 + m / 111_195.0, 174.75 + eastM / 89_000.0)
+        val road = app.nodstop.engine.Course((0..20).map { at(it * 100.0) }, listOf(app.nodstop.engine.CourseStop(0.0), app.nodstop.engine.CourseStop(2_000.0)))
+        assertEquals(Wake.Distance(650.0), WakeChoice.dragged(road, at(1_340.0, eastM = 20.0)), "660 m before, to the nearest 50")
+        assertEquals(Wake.Distance(100.0), WakeChoice.dragged(road, at(1_990.0)), "at the stop: the slider's 100 m")
+        assertEquals(Wake.Distance(1_900.0), WakeChoice.dragged(road, at(100.0)))
+        assertNull(WakeChoice.dragged(road, at(1_000.0, eastM = 400.0)), "dropped 400 m off the road")
+    }
 }
 
 class StopTextTest {

@@ -111,6 +111,21 @@ object WakeChoice {
         else -> Wake.DEFAULT
     }
 
+    /** Distances as the sheet offers them: to 50 m, and to 100 m past 1 km. */
+    private fun roundM(m: Double): Double = if (m < 1_000) (m / 50).roundToInt() * 50.0 else (m / 100).roundToInt() * 100.0
+
+    /**
+     * The wake mark dragged to [to] on the trip map (PLAN Run 16 G9): that far before the stop along [course], within
+     * the slider's ends and rounded as it rounds. Null when dropped off the road (more than [DRAG_NEAR_M] from it).
+     */
+    fun dragged(course: app.nodstop.engine.Course, to: app.nodstop.engine.LatLng): Wake.Distance? {
+        val at = course.locate(to, null, 0.0, DRAG_NEAR_M) ?: return null
+        return Wake.Distance(roundM(course.leftM(at.atM).coerceIn(MIN_M, MAX_M)))
+    }
+
+    /** How far from the road a dragged wake mark may land and still count. */
+    const val DRAG_NEAR_M = 150.0
+
     /** Slider position 0..1 for [w], on a square-root scale so most of the track is the short end people use. */
     fun toPos(w: Wake): Float = when (w) {
         is Wake.Time -> kotlin.math.sqrt((w.leadS.coerceIn(MIN_S, MAX_S) - MIN_S) / (MAX_S - MIN_S)).toFloat()
@@ -121,8 +136,7 @@ object WakeChoice {
     fun fromPos(kind: Int, pos: Float): Wake {
         val p = pos.coerceIn(0f, 1f).toDouble().let { it * it }
         return if (kind == 1) {
-            val m = MIN_M + (MAX_M - MIN_M) * p
-            Wake.Distance(if (m < 1_000) (m / 50).roundToInt() * 50.0 else (m / 100).roundToInt() * 100.0)
+            Wake.Distance(roundM(MIN_M + (MAX_M - MIN_M) * p))
         } else {
             val s = MIN_S + (MAX_S - MIN_S) * p
             Wake.Time(if (s < 180) (s / 15).roundToInt() * 15.0 else (s / 30).roundToInt() * 30.0)
