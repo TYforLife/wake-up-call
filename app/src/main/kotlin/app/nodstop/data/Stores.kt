@@ -222,6 +222,11 @@ class Settings(context: Context) {
 
     fun setTestOnSpeaker(on: Boolean) { prefs.edit().putBoolean("test_on_speaker", on).apply(); _testOnSpeaker.value = on }
 
+    private val _dozeBuzzMin = MutableStateFlow(prefs.getInt("doze_buzz_min", DozeAtStop.DEFAULT_MIN))
+    /** Doze at the stop (BACKLOG F19): buzz when your bus is this many minutes away; 0 is off. */
+    val dozeBuzzMin: StateFlow<Int> = _dozeBuzzMin
+    fun setDozeBuzzMin(min: Int) { prefs.edit().putInt("doze_buzz_min", min).apply(); _dozeBuzzMin.value = min }
+
     private val _alarmVolume = MutableStateFlow(prefs.getInt("alarm_volume", 100))
     /** Your alarm volume, 10-100 % of the ring ladder's (100: as designed). */
     val alarmVolume: StateFlow<Int> = _alarmVolume

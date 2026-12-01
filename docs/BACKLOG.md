@@ -239,8 +239,10 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
      so this step is still needed before going public. When it resumes, Tae picks how much data
      to trade for privacy: (a) whole feeds every 60 s, about 10–15 MB a ride; (b) his route plus 2 decoy routes, about
      10 KB a poll (recommended); (c) whole feeds only in the last 10 min. And AT's terms must allow relaying the feed.
-- [ ] **F19. Doze at the stop.** Rings (the one ring path) when your bus is **about 2 min away**, so you can stand
-  and hail it. Live with F13; without it, the timetable minus 2 min, labelled "timetable". With both, the earlier.
+- [x] **F19. Doze at the stop.** One **buzz** (not the alarm; Tae, 2026-12-01: "Not a ring but a buzz maybe. Make it
+  customizable to 1 minute") when your bus is about 2 min away, so you can stand and hail it: "NX2 in about 2 min /
+  Time to stand · live". AT's time when fresh, else the timetable's, labelled. Settings → Alarm sound → Buzz when my
+  bus is close: Off, 1, 2 (default), 3 or 5 min (`DozeAtStop`, 2026-12-01).
 - [ ] **F20. Late or cancelled bus alerts**, with the next option, from AT's alerts and trip updates (needs F13's
   key). Notifications only; never changes an alarm.
 - [ ] **F17. Battery saver.** Slower GPS far from your stop, back to 1–2 s near it. A slower rate may only make the

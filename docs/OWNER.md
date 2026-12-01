@@ -189,6 +189,8 @@ new, or repeats something, add it here in the same PR.
   product owner lens… what the people sleeping on the bus will need." `docs/ROADMAP.md` is that, ordered by the
   rider's needs. He wants features judged by what a sleeper needs, not by which API exists. He asked for the pūkeko as
   his map icon himself, which changes the brand rule for that marker only.
+- 2026-12-01: doze at the stop (F19) is "not a ring but a buzz maybe. Make it customizable to 1 minute". Only the
+  stop's alarm rings; other heads-ups buzz.
 - 2026-12-01: G0 done, but the free trial refuses quota changes. The trial can't charge him, so the caps go on when
   he upgrades the account; remind him then, before walks or Roads call Google.
 

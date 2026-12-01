@@ -39,6 +39,8 @@ object Notifications {
     const val ID_WATCH = 8
     /** Debug → Learn spike recording (docs/LEARN.md L0). */
     const val ID_LEARN_SPIKE = 7
+    /** Doze at the stop: your bus is close (BACKLOG F19). */
+    const val ID_BUS_CLOSE = 9
 
     /** Android 16 Live Updates: promoted to the lock screen and status bar. */
     private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
@@ -62,7 +64,7 @@ object Notifications {
         )
         nm.createNotificationChannel(
             NotificationChannel(CH_AT_STOP, "At your stop", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "One light buzz when the bus is at your stop"
+                description = "One light buzz when the bus is at your stop, or when your bus is close while you wait"
                 setSound(null, null)
                 enableVibration(false) // the app buzzes once itself, through Do Not Disturb
             },
@@ -219,6 +221,19 @@ object Notifications {
             .setContentIntent(openApp(ctx))
             .build()
         post(ctx, ID_AT_STOP, n)
+    }
+
+    /** Doze at the stop (BACKLOG F19): "NX2 in about 2 min" / "Time to stand · live". Gone after 5 min. */
+    fun busClose(ctx: Context, title: String, text: String) {
+        val n = Notification.Builder(ctx, CH_AT_STOP)
+            .setSmallIcon(R.drawable.ic_tile)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setAutoCancel(true)
+            .setTimeoutAfter(5 * 60_000L)
+            .setContentIntent(openApp(ctx))
+            .build()
+        post(ctx, ID_BUS_CLOSE, n)
     }
 
     /** After "I'm awake" on a stop's ring: optional, silent, gone after 15 min (PLAN U3 feedback). */

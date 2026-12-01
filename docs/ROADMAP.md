@@ -58,7 +58,7 @@ step is in brackets.
 - **Today:** "NX2 due 8:09, then 8:12 · live" from AT.
 - **Next:**
   - **G8. The coming bus on the map**, moving towards you (F13 step 2) [AT].
-  - **F19. Doze at the stop:** it rings when your bus is about 2 min away [AT, timetable].
+  - ✓ **F19. Doze at the stop:** one buzz when your bus is about 2 min away (1–5 min, or off) [AT, timetable].
   - **F20. "Your bus is cancelled"**, with the next option [AT].
 
 ### 3. Getting on: "Did it notice? Did I get on the right one?"

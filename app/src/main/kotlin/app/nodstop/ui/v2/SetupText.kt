@@ -23,6 +23,9 @@ object FirstRun {
 }
 
 object SetupText {
+    /** Doze at the stop's choices (BACKLOG F19): "Off", "1 min", "2 min"… */
+    val dozeLabels: List<String> = app.nodstop.data.DozeAtStop.CHOICES.map { if (it == 0) "Off" else "$it min" }
+
     /** Settings' about line, before the build (docs/design/system/README.md "Brand": Kiwi, lightly). */
     const val MADE_IN = "Made in Tāmaki Makaurau"
     /** The first screen's promise, under the name and above "Where's home?": what the app does, then what to do. */

@@ -183,6 +183,8 @@ data class SoundsUi(
     val testOnSpeaker: Boolean = false,
     /** The ring keeps buzzing your watch (BACKLOG F3). */
     val watch: Boolean = false,
+    /** Doze at the stop (BACKLOG F19): which of [DozeAtStop.CHOICES][app.nodstop.data.DozeAtStop.CHOICES] is on. */
+    val dozeBuzz: Int = app.nodstop.data.DozeAtStop.CHOICES.indexOf(app.nodstop.data.DozeAtStop.DEFAULT_MIN),
 )
 
 class SoundsActions(
@@ -193,6 +195,7 @@ class SoundsActions(
     val volume: (Int) -> Unit = {},
     val testOnSpeaker: (Boolean) -> Unit = {},
     val watch: (Boolean) -> Unit = {},
+    val dozeBuzz: (Int) -> Unit = {},
 )
 
 /** The alarm's sound: four built in, or your own file. "Try it" is a real test ring through the alarm. */
@@ -219,7 +222,13 @@ fun SoundsScreen(ui: SoundsUi, a: SoundsActions, modifier: Modifier = Modifier) 
                 colors = SliderDefaults.colors(thumbColor = c.fg, activeTrackColor = c.fg, inactiveTrackColor = c.line),
             )
             SwitchRow("Test on the phone speaker", "Try it plays out loud. Only tests, never a trip's alarm.", ui.testOnSpeaker, a.testOnSpeaker)
-            SwitchRow("Buzz my watch", SetupText.WATCH_STEPS, ui.watch, a.watch, divider = false)
+            SwitchRow("Buzz my watch", SetupText.WATCH_STEPS, ui.watch, a.watch)
+            // Doze at the stop (BACKLOG F19): a buzz, not the alarm.
+            Spacer(Modifier.height(16.dp))
+            Text("Buzz when my bus is close", style = NType.row, color = c.fg)
+            Text("While you wait at the stop, one buzz so you can stand. Uses AT's live time when it has one.", style = NType.secondary, color = c.muted)
+            Spacer(Modifier.height(8.dp))
+            Segmented(SetupText.dozeLabels, ui.dozeBuzz, a.dozeBuzz)
             ui.note?.let { Hint(it, Modifier.fillMaxWidth().padding(top = 12.dp)) }
         }
         if (ui.canTry) {
