@@ -15,6 +15,7 @@ import android.os.VibratorManager
 import android.util.Log
 import app.nodstop.data.Route
 import app.nodstop.engine.LatLng
+import app.nodstop.engine.Geo
 import app.nodstop.engine.CoordParser
 import app.nodstop.engine.Course
 import app.nodstop.App
@@ -414,7 +415,14 @@ class TripService : Service() {
         val clock = java.time.LocalTime.now().toSecondOfDay()
         // AT's times for it, while fresh (DESIGN §2.8).
         val live = liveDeps?.takeIf { it.first == leg && nowMs - it.second <= LIVE_FRESH_MS }?.third.orEmpty()
-        val key = "$leg|${clock / 60}|${live.hashCode()}"
+        // The walk still to do to where you get on (BACKLOG F21): Plan a trip's walk, scaled by how far you still are.
+        val draft0 = t.routeId?.let { app.routes.get(it) }?.legs?.getOrNull(leg)
+        val walkLeftS = draft0?.walk?.takeIf { it.metres > 0 }?.let { w ->
+            val board = draft0.boardCoords?.let { CoordParser.parse(it) } ?: return@let null
+            val left = s.position?.let { Geo.distanceM(it, board) } ?: return@let null
+            w.seconds * minOf(1.0, left / w.metres)
+        }
+        val key = "$leg|${clock / 60}|${live.hashCode()}|${walkLeftS?.let { (it / 30).toInt() }}"
         waitCache?.takeIf { it.first == key }?.let { return it.second }
         val line = run {
             val ix = index ?: return@run null
@@ -426,7 +434,7 @@ class TripService : Service() {
             val alight = t.legs.getOrNull(leg)?.stop
             val sooner = alight?.let { Departures.sooner(ix, tt, bus, board, it, java.time.LocalDate.now(), clock - 60) }
             PlanText.liveWaitLine(bus, Departures.next(ix, tt, board, bus, java.time.LocalDate.now(), sinceS - 60, count = 12), live, sinceS, clock, sooner)
-        }
+        }.let { PlanText.walkFirst(walkLeftS, draft0?.boardName, it) }
         waitCache = key to line
         return line
     }

@@ -140,7 +140,7 @@ The order comes from the promise first (never miss, believe it), then effort, th
 | --- | --- | --- | --- |
 | 1 | **G6** right sections ✓, **G7** pūkeko, **G8** coming bus and traffic ✓ | Cheap, visible, and the map is what makes people trust the app | $0 → $0 |
 | 2 | **F44** wake screen ✓ (the photo waits for Tae): "where am I", with a photo of the stop | The moment the whole app exists for | Street View is billed per view: $0 → several thousand dollars a month at 10,000 riders (a map snapshot is the free option) |
-| 3 | **G2** Google walks, then **F21** transfer guide | Off the bus without thinking | $0 → about $1,100 a month |
+| 3 | **G2** Google walks, then **F21** transfer guide (F21 ✓ on today's walks) | Off the bus without thinking | $0 → about $1,100 a month |
 | 4 | **F22 + F23** missed stop: the way back (started: "or the 82 at 8:05" ✓) | Turns the worst case into a 5-minute detour | $0 → about $100 a month (rare) |
 | 5 | **F9** auto start, and **"You're on the NX2 ✓"** (the tick ✓, the wrong-bus warning ✓) | Zero taps | $0 → $0 |
 | 6 | **G9** drag the wake ✓, **G10** traffic, **G3** Roads | Fine-tuning accuracy | $0 → capped |
