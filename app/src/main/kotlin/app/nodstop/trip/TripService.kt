@@ -139,6 +139,10 @@ class TripService : Service() {
     private var yourTrip: Pair<Int, String>? = null
     /** AT's departures of the bus you're waiting for: leg, when fetched, timetabled → AT's time (s after midnight). */
     private var liveDeps: Triple<Int, Long, Map<Int, Int>>? = null
+    /** Runs AT cancelled (leg, when, timetabled departures), and the ones already buzzed for (BACKLOG F20). */
+    private var cancelledDeps: Triple<Int, Long, Set<Int>>? = null
+    private val cancelBuzzed = HashSet<Pair<Int, Int>>()
+
     /** Where the bus you're waiting for was (leg, when, where), from AT. */
     private var comingBus: Triple<Int, Long, LatLng>? = null
     /** Another bus riding with you: the one seen (leg, its trip and polls in a row), and once sure, which (leg, bus). */
@@ -321,6 +325,7 @@ class TripService : Service() {
         src.start { fix -> notes.onFix(fix.tMs); input(Input.FixIn(fix.tMs, fix)) }
         handler.postDelayed(tick, TICK_MS)
         yourTrip = null; liveDeps = null; comingBus = null; otherSeen = null; otherBus = null; dozeDeps = null; dozeBuzzed = null
+        cancelledDeps = null; cancelBuzzed.clear()
         staleFor = null
         liveJob?.cancel()
         liveJob = routesScope.launch {
@@ -425,8 +430,15 @@ class TripService : Service() {
         val clock = java.time.LocalTime.now().toSecondOfDay()
         val sinceS = clock - ((nowMs - since) / 1000).toInt()
         val live = liveDeps?.takeIf { it.first == leg && nowMs - it.second <= LIVE_FRESH_MS }?.third.orEmpty()
+        val cancelled = cancelledDeps?.takeIf { it.first == leg && nowMs - it.second <= LIVE_FRESH_MS }?.third.orEmpty()
+        // The bus you're waiting for won't come (BACKLOG F20): one buzz, with the next option in words.
+        PlanText.nextCancelled(departs, live, clock, cancelled)?.takeIf { cancelBuzzed.add(leg to it) }?.let { c ->
+            val nextRunning = departs.filter { it !in cancelled }.map { live[it] ?: it }.filter { it >= clock - 60 }.minOrNull()
+            Notifications.busClose(this, "The ${PlanText.clock(c)} $bus is cancelled", nextRunning?.let { "Next $bus ${PlanText.clock(it)}" } ?: "No more $bus in the timetable soon")
+            buzz()
+        }
         val done = dozeBuzzed?.takeIf { it.first == leg }?.second ?: mutableSetOf<Int>().also { dozeBuzzed = leg to it }
-        val d = DozeAtStop.due(departs, live, leadS, sinceS, clock, done) ?: return
+        val d = DozeAtStop.due(departs.filter { it !in cancelled }, live, leadS, sinceS, clock, done) ?: return
         done += d
         val inMin = maxOf(1, ((live[d] ?: d) - clock + 30) / 60)
         Notifications.busClose(this, "$bus in about $inMin min", HeadsUpText.busClose(live.containsKey(d)))
@@ -468,7 +480,8 @@ class TripService : Service() {
             val left = s.position?.let { Geo.distanceM(it, board) } ?: return@let null
             w.seconds * minOf(1.0, left / w.metres)
         }
-        val key = "$leg|${clock / 60}|${live.hashCode()}|${walkLeftS?.let { (it / 30).toInt() }}"
+        val cancelled = cancelledDeps?.takeIf { it.first == leg && nowMs - it.second <= LIVE_FRESH_MS }?.third.orEmpty()
+        val key = "$leg|${clock / 60}|${live.hashCode()}|${cancelled.hashCode()}|${walkLeftS?.let { (it / 30).toInt() }}"
         waitCache?.takeIf { it.first == key }?.let { return it.second }
         val line = run {
             val ix = index ?: return@run null
@@ -481,7 +494,7 @@ class TripService : Service() {
             val sooner = alight?.let { Departures.sooner(ix, tt, bus, board, it, java.time.LocalDate.now(), clock - 60) }
             val departs = Departures.next(ix, tt, board, bus, java.time.LocalDate.now(), sinceS - 60, count = 12)
             dozeDeps = Triple(leg, bus, departs)
-            PlanText.liveWaitLine(bus, departs, live, sinceS, clock, sooner)
+            PlanText.liveWaitLine(bus, departs, live, sinceS, clock, sooner, cancelled)
         }.let { PlanText.walkFirst(walkLeftS, draft0?.boardName, it) }
         waitCache = key to line
         return line
@@ -517,6 +530,8 @@ class TripService : Service() {
                     LiveMatch.departureS(lt, r.boardCode, midnightS + r.departS)?.let { r.departS to (it - midnightS).toInt() }
                 }.toMap()
                 liveDeps = Triple(leg, nowMs, live)
+                // Runs AT cancelled (BACKLOG F20): not due, and one buzz when it's the next one.
+                cancelledDeps = Triple(leg, nowMs, runs.filter { r -> feed.trips.any { it.tripId == r.tripId && it.cancelled } }.map { it.departS }.toSet())
                 // The bus coming for you, on the map (G8): only that run's trip id is sent.
                 val next = LiveMatch.nextRun(runs.map { it.departS }, live, nowS)?.let { runs[it] }
                 val id = next?.tripId ?: return

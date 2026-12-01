@@ -568,7 +568,9 @@ The words come from pure, tested functions in `ui/v2/Texts.kt`, so the notificat
   "You're awake" says it too. On the same channel, doze at the stop
   (BACKLOG F19): while you wait for a bus Plan a trip knows, one buzz when it's the chosen minutes away (Off, 1, 2, 3
   or 5; 2 unless changed): "NX2 in about 2 min" / "Time to stand and wave it down · live" (or "· timetable"; Auckland's `hail`). Once per bus, and not
-  when you started waiting with it already that close (`DozeAtStop`). A buzz, never the alarm. Also on it: a trip
+  when you started waiting with it already that close (`DozeAtStop`). A buzz, never the alarm. A run AT cancelled
+  (GTFS Realtime's CANCELED or DELETED, BACKLOG F20) isn't due: the wait line starts "The 8:04 is cancelled · NX2 due
+  8:12" and, when it's the next one, one buzz, "The 8:04 NX2 is cancelled" / "Next NX2 8:12" (`PlanText.nextCancelled`). Also on it: a trip
   that has waited an hour without getting on a bus gets one quiet "Still waiting for your bus?" with Stop trip
   (after unlocking), so a forgotten trip doesn't drain the battery (`TripNoteText.stillWaiting`). Never a stop by itself.
 - **Wake-up alarm**: full-screen intent, colourised (accent; red when you passed your stop), insistent, on a

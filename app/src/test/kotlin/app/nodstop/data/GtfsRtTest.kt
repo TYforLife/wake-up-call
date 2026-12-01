@@ -59,4 +59,28 @@ class GtfsRtTest {
         assertNull(GtfsRt.parse("{ \"statusCode\": 401 }".toByteArray()))
         assertEquals(0, GtfsRt.parse(ByteArray(0))!!.trips.size)
     }
+
+    /** Protobuf by hand: a field's key, a varint, a length-delimited part. */
+    private fun varint(v: Long): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        var x = v
+        while (x >= 0x80) { out.write(((x and 0x7f) or 0x80).toInt()); x = x ushr 7 }
+        out.write(x.toInt())
+        return out.toByteArray()
+    }
+    private fun len(field: Int, body: ByteArray) = varint((field shl 3 or 2).toLong()) + varint(body.size.toLong()) + body
+    private fun num(field: Int, v: Long) = varint((field shl 3).toLong()) + varint(v)
+
+    @Test
+    fun `a cancelled run says so (F20) - CANCELED or DELETED, and a scheduled one doesn't`() {
+        fun feed(relationship: Long?) = GtfsRt.parse(
+            len(1, num(3, 1_795_912_445)) +
+                len(2, len(1, "e1".toByteArray()) + len(3, len(1, len(1, "t1".toByteArray()) + (relationship?.let { num(4, it) } ?: ByteArray(0))))),
+        )!!.trips.single()
+        assertTrue(feed(3).cancelled, "CANCELED")
+        assertTrue(feed(7).cancelled, "DELETED")
+        assertTrue(!feed(0).cancelled && !feed(null).cancelled)
+        assertEquals("t1", feed(3).tripId)
+        assertTrue(!GtfsRt.parse(res("trip-195.pb"))!!.trips.single().cancelled, "the recorded 195 was running")
+    }
 }
