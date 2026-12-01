@@ -173,8 +173,10 @@ fun AlarmAwakeHost(
     val kind = PanelText.afterWake(snap.active, accessOk, digest)
     NodstopV2Theme(dark = true) {
         val t = trip
+        val routes by App.instance.routes.routes.collectAsState()
+        val walkAfter = t?.let { tr -> routes.firstOrNull { it.name == tr.routeName }?.walkAfter?.seconds }
         AlarmAwake(
-            AwakeText.of(t, test), kind, lines, digest.otherNotifications, onShare, onFix, onDone,
+            AwakeText.of(t, test, walkAfter), kind, lines, digest.otherNotifications, onShare, onFix, onDone,
             onBack = { t?.let { tr -> tr.legStops.getOrNull(tr.legIndex)?.let { onBack(tr.legName ?: "your stop", it) } } },
         )
     }

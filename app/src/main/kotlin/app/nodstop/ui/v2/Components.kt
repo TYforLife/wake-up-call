@@ -287,6 +287,8 @@ fun TripSheet(
     ui: TripSheetUi, onAction: () -> Unit, modifier: Modifier = Modifier, onSkipped: () -> Unit = {},
     /** Pulled all the way up: the whole journey under the sheet (owner, 2026-11-24). */
     journey: List<JourneyRowUi>? = null,
+    /** Tapping the alarm line: change when this stop wakes you, one tap from where you are (ideas round 2). */
+    onAlarm: (() -> Unit)? = null,
 ) {
     val c = LocalN.current
     Sheet(modifier) {
@@ -305,15 +307,20 @@ fun TripSheet(
             style = if (ui.figureMuted) NType.body.copy(fontWeight = NType.eyebrow.fontWeight) else NType.figure,
             color = if (ui.figureMuted) c.muted else c.fg,
         )
-        if (ui.alarm != null) Row(
-            Modifier.padding(top = 6.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(if (ui.alarmDanger) NIcons.Warn else NIcons.Bell, null, tint = if (ui.alarmDanger) c.danger else c.muted, modifier = Modifier.size(18.dp))
-            Text(
-                ui.alarm, style = if (ui.alarmDanger) NType.secondary.copy(fontWeight = NType.button.fontWeight) else NType.secondary,
-                color = if (ui.alarmDanger) c.danger else c.muted,
-            )
+        if (ui.alarm != null) {
+            val change = onAlarm?.takeIf { !ui.alarmDanger }
+            Row(
+                (if (change != null) Modifier.clickable(onClickLabel = "Change when it wakes you", onClick = change) else Modifier)
+                    .padding(top = 6.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(if (ui.alarmDanger) NIcons.Warn else NIcons.Bell, null, tint = if (ui.alarmDanger) c.danger else c.muted, modifier = Modifier.size(18.dp))
+                Text(
+                    ui.alarm, style = if (ui.alarmDanger) NType.secondary.copy(fontWeight = NType.button.fontWeight) else NType.secondary,
+                    color = if (ui.alarmDanger) c.danger else c.muted, modifier = Modifier.weight(1f, fill = false),
+                )
+                if (change != null) Chevron()
+            }
         } else Spacer(Modifier.height(12.dp))
         ui.arrival?.let { Text(it, style = NType.secondary, color = c.muted, modifier = Modifier.padding(bottom = 12.dp)) }
         GhostButton(ui.action, onAction)

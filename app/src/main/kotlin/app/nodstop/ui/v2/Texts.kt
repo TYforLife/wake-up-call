@@ -185,8 +185,11 @@ object HeadsUpText {
 }
 
 object AwakeText {
-    /** [test]: the ring was Debug's test ring. No trip and not a test: the app was restarted by the ring. */
-    fun of(t: TripService.TripUi?, test: Boolean = t == null): AwakeUi {
+    /**
+     * [test]: the ring was Debug's test ring. No trip and not a test: the app was restarted by the ring. [walkAfterS]:
+     * Plan a trip's walk from the last stop, said after it ("Then a 6 min walk").
+     */
+    fun of(t: TripService.TripUi?, test: Boolean = t == null, walkAfterS: Int? = null): AwakeUi {
         if (t == null) return if (test) AwakeUi("You're awake", "That was a test. No trip is running.")
         else AwakeUi("You're awake", "Tracking carries on from here.")
         val s = t.status
@@ -201,6 +204,7 @@ object AwakeText {
                     s.etaS?.takeIf { it < 600 }?.let { "About ${if (it < 90) "${it.roundToInt()} s" else TripSheetText.minutes(it)} away." },
                     if (next != null) "Then ${t.vehicle(t.legIndex + 1)} ${t.legIndex + 2} to $next." else "It's your last ${t.vehicle()}.",
                     HeadsUpText.tagOff()?.let { "$it." },
+                    walkAfterS?.takeIf { next == null && it >= 60 }?.let { "Then a ${(it + 30) / 60} min walk." },
                 ).joinToString(" "),
             )
             s.ringReason == AlarmReason.URGENT -> AwakeUi("Still riding to $stop", "It rang for an urgent message. Your stop alarm is still on.")
