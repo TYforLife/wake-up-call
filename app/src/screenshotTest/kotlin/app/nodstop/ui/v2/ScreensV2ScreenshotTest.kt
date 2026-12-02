@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import app.nodstop.brief.BriefedLine
 import app.nodstop.brief.Digests
 import app.nodstop.brief.PanelLines
@@ -54,6 +55,16 @@ class ScreensV2ScreenshotTest {
     private val riding = TripSheetUi("Get off at", "Harbour St", "6 min · 2.3 km", false, "Alarm about 7:45", false, "I'm off this bus")
 
     @Test fun now() = shot("now") { withTabs(false) { NowIdle(NowIdleUi("Good morning", routes, "work"), NowActions()) } }
+
+    /** The sleep card as it's shared (BACKLOG F47): the pūkeko asleep above this month's sleep. */
+    @Test fun sleep_card() = shot("sleep-card") {
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val card = SleepCardText.of(14 * 3_600_000L, 3 * 3_600_000L + 20 * 60_000L, java.time.Month.NOVEMBER)!!
+        androidx.compose.foundation.Image(
+            SleepCard.draw(ctx, card).asImageBitmap(), "The sleep card",
+            Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+        )
+    }
 
     @Test fun now_sleep() = shot("now-sleep") {
         withTabs(false) {

@@ -193,6 +193,11 @@ class ArchitectureTest {
         // You on the map (ROADMAP G7) is the map's; the awake bird goes through BrandMark.
         val markers = users("R.drawable.ic_marker_").filterNot { n -> kt(File(app, "map")).any { it.name == n } }
         assertTrue(markers.isEmpty(), "the map markers are for the trip map only, not $markers")
+        val foreground = users("R.drawable.ic_launcher_foreground")
+        assertTrue(
+            setOf("Components.kt", "SleepCard.kt").containsAll(foreground),
+            "the icon's bird inside the app is BrandMark's and the sleep card's only, not $foreground",
+        )
         val awake = users("R.drawable.ic_brand_awake")
         assertTrue(awake.isEmpty() || awake == setOf("Components.kt"), "the awake bird is drawn through BrandMark, not in $awake")
         val row = users("BrandRow(")
