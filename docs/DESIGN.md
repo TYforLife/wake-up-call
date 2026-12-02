@@ -829,6 +829,9 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - Rename and Delete route (confirmed) are in the ⋯ menu. **No times.**
 - **Set a stop** (`stop`):
   - The map (the same Google look) moves under a fixed red pin. Tap the stop's name to rename it.
+    A stop set by hand (no bus from Plan a trip) offers "Which bus?": the routes that go from the stop before (or where
+    you are, for the first) to the stop under the pin, up to 4 (`TransitIndex.direct`). One tap gives it what a planned
+    stop has: live times, the wait line, "1 stop", its road and the wrong-bus checks (review list #25).
   - The field at the top (PLAN Run 12) searches stops, or takes a link:
     - **Search:** a stop number ("3353") or name ("Smales Farm"), nearest first, from the bundled Auckland
       Transport index (`TransitIndex.search`). Pick one and the map goes there; the stop takes its name.

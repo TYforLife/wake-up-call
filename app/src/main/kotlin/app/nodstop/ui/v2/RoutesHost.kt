@@ -199,9 +199,20 @@ fun StopHost(routeId: String, leg: Int, fresh: Boolean, back: () -> Unit) {
     // "1 stop" (BACKLOG F6): the bus's road to where the pin is, when Plan a trip knows the bus.
     var timetable by remember { mutableStateOf<Timetable?>(null) }
     LaunchedEffect(Unit) { timetable = TransitData.timetable(ctx) }
-    val stopBeforeM = remember(index, timetable, centre) {
+    // A stop set by hand doesn't know its bus (review list #25): offer the ones that go from the stop before (or where
+    // you are, for the first) to here. One tap gives it what a planned stop has: live times, "1 stop", its road.
+    var picked by remember { mutableStateOf<TransitIndex.Direct?>(null) }
+    val buses = remember(index, centre, me) {
+        val ix = index
+        val from = if (leg > 0) CoordParser.parse(route.legs[leg - 1].coords) else me
+        val dest = ix?.near(centre, StopText.TAP_M)?.minByOrNull { it.second }?.first
+        if (draft0.bus != null || ix == null || from == null || dest == null) emptyList()
+        else ix.direct(from, dest).distinctBy { it.route }.take(StopText.MAX_BUSES)
+    }
+    val stopBeforeM = remember(index, timetable, centre, picked) {
         val ix = index; val tt = timetable
-        val bus = draft0.bus; val board = draft0.boardCoords?.let { CoordParser.parse(it) }
+        val bus = draft0.bus ?: picked?.route
+        val board = draft0.boardCoords?.let { CoordParser.parse(it) } ?: picked?.board?.stop?.pos
         if (ix == null || tt == null || bus == null || board == null) null
         else WakeChoice.stopBefore(Departures.course(ix, tt, bus, board, centre, java.time.LocalDate.now(), java.time.LocalTime.now().toSecondOfDay())?.course)
     }
@@ -239,6 +250,7 @@ fun StopHost(routeId: String, leg: Int, fresh: Boolean, back: () -> Unit) {
         StopPickerUi(
             eyebrow = if (alarm) StopText.eyebrow(stopName, wake) else "$stopName · no alarm",
             wake = wake, alarm = alarm, stopBeforeM = stopBeforeM,
+            buses = buses.map { it.route }, bus = buses.indexOf(picked),
             paste = paste, pasteError = linkError ?: StopText.pasteError(paste), busy = busy,
             results = hits.map { h ->
                 StopResultUi(h.stop.name, listOfNotNull(h.stop.code.takeIf { it.isNotEmpty() }?.let { "Stop $it" }, h.distanceM?.let { TripService.distance(it) }).joinToString(" · "))
@@ -250,6 +262,7 @@ fun StopHost(routeId: String, leg: Int, fresh: Boolean, back: () -> Unit) {
             paste = { t -> paste = t; read(t) },
             pickResult = { i -> hits.getOrNull(i)?.let { h -> place(MapsLink.Place(h.stop.name, h.stop.pos)); paste = "" } },
             wake = { wake = it },
+            bus = { i -> picked = buses.getOrNull(i)?.takeIf { it != picked } },
             locate = { locate(move = true) },
             save = save@{
                 val now = app.routes.get(routeId) ?: return@save back()
@@ -258,7 +271,14 @@ fun StopHost(routeId: String, leg: Int, fresh: Boolean, back: () -> Unit) {
                     val d = legs[leg]
                     // A stop set by hand at a station is a train leg (BACKLOG F29); Plan a trip's legs know their own.
                     val mode = if (d.bus == null) index?.modeNear(centre) ?: d.mode else d.mode
+                    val chosen = picked?.takeIf { d.bus == null }
                     legs[leg] = d.copy(name = name.trim(), coords = StopText.saved(draft0.coords, centre), alarmEnabled = alarm, wake = wake, mode = mode)
+                        .let { l ->
+                            if (chosen == null) l else l.copy(
+                                bus = chosen.route, boardName = chosen.board.stop.name, boardCoords = StopText.coords(chosen.board.stop.pos),
+                                mode = index?.modeOf(chosen.route) ?: l.mode,
+                            )
+                        }
                     app.routes.upsert(now.copy(legs = legs))
                 }
                 back()

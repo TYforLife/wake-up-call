@@ -190,6 +190,9 @@ object StopText {
     /** Where the picker opens when nothing better is known: central Auckland (a public place, not a stop). */
     val FALLBACK = LatLng(-36.8485, 174.7633)
 
+    /** How many buses Set a stop offers for a stop set by hand (review list #25). */
+    const val MAX_BUSES = 4
+
     /** A place tapped on the map is the bus stop within this of it (Google draws its stop icons on the stop). */
     const val TAP_M = 40.0
 
