@@ -89,7 +89,7 @@ fun SettingsTab(resumeTick: Int, go: (Screen) -> Unit) {
         SettingsUi(quiet, speaker, ask, SetupText.contacts(vips), "Build ${BuildConfig.BUILD_NUMBER} · ${BuildConfig.GIT_SHA}", live?.ok == false,
             credits = remember { app.nodstop.data.TransitData.attribution(ctx) },
             homeWork = remember(resumeTick) { PlanText.homeWork(s.home?.title, s.work?.title) },
-            sound = SetupText.sound(s.alarmSound.collectAsState().value, s.customSoundName),
+            sound = SetupText.alarmAndBuzzes(SetupText.sound(s.alarmSound.collectAsState().value, s.customSoundName), s.dozeBuzzMin.collectAsState().value),
             liveBuses = SetupText.liveBuses(s.atKey.collectAsState().value != null)),
         SettingsActions(
             quiet = { on ->

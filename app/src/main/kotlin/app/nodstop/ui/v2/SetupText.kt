@@ -23,6 +23,9 @@ object FirstRun {
 }
 
 object SetupText {
+    /** Settings' line for the alarm screen (review list #8): "Pūkeko · buzz 2 min before your bus", or "· no bus buzz". */
+    fun alarmAndBuzzes(sound: String, dozeMin: Int): String = "$sound · ${if (dozeMin > 0) "buzz $dozeMin min before your bus" else "no bus buzz"}"
+
     /** Doze at the stop's choices (BACKLOG F19): "Off", "1 min", "2 min"… */
     val dozeLabels: List<String> = app.nodstop.data.DozeAtStop.CHOICES.map { if (it == 0) "Off" else "$it min" }
 
