@@ -191,6 +191,9 @@ new, or repeats something, add it here in the same PR.
   his map icon himself, which changes the brand rule for that marker only.
 - 2026-12-01: doze at the stop (F19) is "not a ring but a buzz maybe. Make it customizable to 1 minute". Only the
   stop's alarm rings; other heads-ups buzz.
+- 2026-12-02: a stop set on Set a stop between #100 (the Google map) and this fix was saved about 100 m south of
+  the pin: the map's top-only padding moved Google's camera centre. Fixed, with a check (`ArchitectureTest`). Tell him
+  to look at stops he set since 2026-12-01 and drag any that are off.
 - 2026-12-01: G0 done, but the free trial refuses quota changes. The trial can't charge him, so the caps go on when
   he upgrades the account; remind him then, before walks or Roads call Google.
 

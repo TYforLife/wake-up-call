@@ -75,7 +75,8 @@ fun RideMap(
     Box(modifier) {
         SleepersMap(
             camera, colors, Modifier.fillMaxSize(), rotate = true, traffic = true,
-            padding = PaddingValues(top = 56.dp),
+            // Bottom: the sheet overlaps the map by its rounded top (28 dp); Google's logo must stay above it.
+            padding = PaddingValues(top = 56.dp, bottom = 36.dp),
             onMapLoaded = { loaded = true },
             // A tap near a stop (within a finger's width) selects it, as a tap on its mark does.
             onMapClick = { ll ->

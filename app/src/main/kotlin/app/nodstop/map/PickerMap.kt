@@ -36,7 +36,9 @@ fun PickerMap(
     val place by rememberUpdatedState(onPlaceTap)
 
     SleepersMap(
-        camera, colors, modifier, rotate = true, padding = PaddingValues(top = 116.dp),
+        // The same padding top and bottom: Google centres the camera in the padded area, and the place saved is the
+        // camera's centre, which must stay under the screen's pin. Top: the compass clears the search bar.
+        camera, colors, modifier, rotate = true, padding = PaddingValues(vertical = 116.dp),
         onPOIClick = { poi -> place(poi.name, LatLng(poi.latLng.latitude, poi.latLng.longitude)) },
     ) {
         me?.let { Me(it, null, icons) }
