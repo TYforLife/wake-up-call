@@ -799,6 +799,9 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     - Each search keeps every way to arrive within 20 minutes of the fastest (another bus, another last stop). The
       list then drops a ride when another leaves about as late (within 3 minutes) and costs less, where a change
       costs 5 minutes and each walking minute counts half again (Google's habits). Sorted by when you leave.
+      With nothing leaving at the time asked, the first rides after it, up to 6 hours on: "No buses at this time.
+      These are the first after it." A week before the bundled timetable's last day: "This version's timetable ends
+      14 Dec: update Sleepers soon" (`Timetable.lastDate`, `PlanText.timetableEnds`; review list #14, #21).
     - Arrive by: the rides that get there in time, leaving latest, none more than 45 minutes before the last.
       Going to work or home, the Arrive by you set is remembered for next time (Settings, on the phone); Leave now
       or Leave at forgets it. The owner never wants to type times.

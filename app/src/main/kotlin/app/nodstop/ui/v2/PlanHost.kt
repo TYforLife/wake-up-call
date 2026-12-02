@@ -42,6 +42,9 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalTime
 
+/** How far ahead Plan a trip looks when nothing leaves at the time asked (review list #21). */
+private const val LATER_HOURS = 6
+
 private val HERE = PlaceUi("Your location", "", null, PlaceUi.Kind.HERE)
 
 private fun Settings.Place.ui(kind: PlaceUi.Kind) = PlaceUi(if (kind == PlaceUi.Kind.HOME) "Home" else "Work", title, LatLng(lat, lng), kind)
@@ -165,6 +168,8 @@ fun PlanHost(
     var walkTo by remember { mutableStateOf<Planner.Walks?>(null) }
     // Stops you change buses at, with their walks (null: no footpaths could be had there).
     var changeWalks by remember { mutableStateOf<Map<Int, Planner.Walks?>>(emptyMap()) }
+    // The rides shown are the first after a time with none (review list #21).
+    var laterRides by remember { mutableStateOf(false) }
     LaunchedEffect(fromPos, ix) {
         walkFrom = null
         val i = ix ?: return@LaunchedEffect
@@ -181,10 +186,16 @@ fun PlanHost(
         if (fromPos == null || toPos == null) { rides = null; return@LaunchedEffect }
         val at = time.atS ?: LocalTime.now().toSecondOfDay()
         val changes = changeWalks
+        var later = false
         rides = withContext(Dispatchers.Default) {
             if (time.arrive) Planner.arriveBy(i, t, fromPos, toPos, LocalDate.now(), at, walkFrom = walkFrom, walkTo = walkTo, changeWalks = changes::get)
-            else Planner.plan(i, t, fromPos, toPos, LocalDate.now(), at, walkFrom = walkFrom, walkTo = walkTo, changeWalks = changes::get)
+            else {
+                fun planAt(s: Int) = Planner.plan(i, t, fromPos, toPos, LocalDate.now(), s, walkFrom = walkFrom, walkTo = walkTo, changeWalks = changes::get)
+                // Nothing now (late at night): the first rides after it, up to 6 hours on (review list #21).
+                planAt(at).ifEmpty { (1..LATER_HOURS).asSequence().map { h -> planAt(at + h * 3_600) }.firstOrNull { it.isNotEmpty() }?.also { later = true }.orEmpty() }
+            }
         }
+        laterRides = later
     }
     // A change walk still estimated: fetch the footpaths there, and the rides are planned again with the real walk.
     LaunchedEffect(rides) {
@@ -248,6 +259,7 @@ fun PlanHost(
     }
     BackHandler(enabled = editing != null && to != null) { editing = null; query = "" }
     val rs = rides
+    val ends = remember(tt) { PlanText.timetableEnds(tt?.lastDate, LocalDate.now()) }
     PlanTripScreen(
         PlanUi(
             title, from.title, to?.title.orEmpty(), editing, query,
@@ -259,10 +271,12 @@ fun PlanHost(
                 to == null -> null
                 fromPos == null && located == false -> "Couldn't find where you are. Check Location, or choose where you start."
                 fromPos == null || rs == null -> "Finding rides…"
+                rs.isEmpty() && ends != null -> ends
                 rs.isEmpty() && time.arrive -> "No buses get there by then (up to 3 buses). Try a later time."
-                rs.isEmpty() -> "No buses at this time (up to 3 buses). Try a later time."
+                rs.isEmpty() -> "No buses in the next $LATER_HOURS hours (up to 3 buses)."
+                laterRides -> "No buses at this time. These are the first after it."
                 tapUses -> "Tap the ride you usually take."
-                else -> null
+                else -> ends
             },
             canSwap = !fixed,
             canSkip = skip != null,

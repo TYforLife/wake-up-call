@@ -218,6 +218,21 @@ object PlanText {
         else -> "$route due ${clock(departures[0])}, then ${clock(departures[1])}"
     }
 
+    /**
+     * The bundled timetable running out (review list #14): "This version's timetable ends 14 Dec: update Sleepers"
+     * from a week before its [lastDate] (yyyymmdd), "ended" after it; null otherwise.
+     */
+    fun timetableEnds(lastDate: Int?, today: java.time.LocalDate): String? {
+        val d = lastDate ?: return null
+        val end = java.time.LocalDate.of(d / 10_000, d / 100 % 100, d % 100)
+        val day = "${end.dayOfMonth} ${end.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH)}"
+        return when {
+            today.isAfter(end) -> "This version's timetable ended $day: update Sleepers to see buses."
+            !today.isBefore(end.minusDays(7)) -> "This version's timetable ends $day: update Sleepers soon."
+            else -> null
+        }
+    }
+
     /** Settings' "Home and work" line. */
     fun homeWork(home: String?, work: String?): String = when {
         home == null && work == null -> "Set them to plan your commute"
