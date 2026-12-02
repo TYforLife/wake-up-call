@@ -325,6 +325,10 @@ class TextsTest {
         assertEquals(false, TripNoteText.stillWaiting(0L, 59 * 60_000L))
         assertEquals(true, TripNoteText.stillWaiting(0L, 60 * 60_000L))
         assertEquals(false, TripNoteText.stillWaiting(null, 120 * 60_000L), "not waiting")
+        // Walked away from the stop instead (review list #24): 500 m further than when you started waiting.
+        assertEquals(false, TripNoteText.walkedAway(800.0, 1_200.0), "a long walk to the stop isn't walking away")
+        assertEquals(true, TripNoteText.walkedAway(100.0, 650.0))
+        assertEquals(false, TripNoteText.walkedAway(null, 900.0))
     }
 
     @Test
@@ -338,5 +342,11 @@ class TextsTest {
         val off = trip(status().copy(offRoad = true))
         assertEquals("Harbour St · off your bus's road?", CompactSheetText.of(off, clock).line)
         assertEquals(false, CompactSheetText.of(off.copy(onYourBus = true), clock).danger, "AT sees you on yours")
+    }
+
+    @Test
+    fun `the first days of a month - last month's sleep, to share (review list 12)`() {
+        assertEquals(SleepUi("November: you slept 14 h on the bus", "Share it"), SleepText.monthEnd(java.time.Month.NOVEMBER, 14 * 3_600_000L))
+        assertEquals(null, SleepText.monthEnd(java.time.Month.NOVEMBER, 0))
     }
 }

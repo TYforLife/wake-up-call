@@ -206,7 +206,12 @@ private fun shareSleepCard(ctx: android.content.Context) {
     val today = java.time.LocalDate.now()
     fun from(d: java.time.LocalDate) = d.atStartOfDay(zone).toInstant().toEpochMilli()
     val week = from(today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)))
-    val card = SleepCardText.of(Sleep.since(rides, from(today.withDayOfMonth(1))), Sleep.since(rides, week), today.month) ?: return
+    // The first days of a month: last month's card (review list #12).
+    val thisMonth = Sleep.since(rides, from(today.withDayOfMonth(1)))
+    val last = today.minusMonths(1).withDayOfMonth(1)
+    val lastMs = Sleep.since(rides, from(last)) - thisMonth
+    val card = (if (today.dayOfMonth <= SleepText.MONTH_END_DAYS) SleepCardText.of(lastMs, 0, last.month) else null)
+        ?: SleepCardText.of(thisMonth, Sleep.since(rides, week), today.month) ?: return
     SleepCard.shareIntent(ctx, card)?.let { i ->
         try { ctx.startActivity(i) } catch (e: android.content.ActivityNotFoundException) { android.util.Log.w("Sleepers", "no app to share with", e) }
     }
@@ -220,6 +225,11 @@ private fun sleepOnTheBus(): SleepUi? {
     fun from(d: java.time.LocalDate) = d.atStartOfDay(zone).toInstant().toEpochMilli()
     val month = from(today.withDayOfMonth(1))
     val week = from(today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)))
+    // The first days of a month: last month's total, to share (review list #12).
+    if (today.dayOfMonth <= SleepText.MONTH_END_DAYS) {
+        val last = today.minusMonths(1).withDayOfMonth(1)
+        SleepText.monthEnd(last.month, Sleep.since(rides, from(last)) - Sleep.since(rides, month))?.let { return it }
+    }
     return SleepText.of(Sleep.since(rides, month), Sleep.since(rides, week), rides.maxByOrNull { it.startMs }?.sleptMs)
 }
 

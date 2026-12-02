@@ -406,7 +406,8 @@ with its length. Counts only, no positions; nothing leaves the phone. Above it, 
 (roadmap moment 9): "This week: 9 stops, all woken in time" / "8 of 9 rang 30–60 s before your stop" (BACKLOG's
 own measure) (`RingWeekText`, from
 `TripVerdict.outcomes`: a stop rang before the bus reached it, or passed without a ring; a stop you ended yourself
-isn't counted), read and kept the same way. The sleep line has **Share** (BACKLOG F47): this month's sleep as a 4:5
+isn't counted), read and kept the same way. In a month's first 2 days it's last month's instead, "November: you slept 14 h on the bus · Share it", and Share
+makes that month's card (review list #12). The sleep line has **Share** (BACKLOG F47): this month's sleep as a 4:5
 image in the app's black and white, "I slept / 14 h / on the bus in November / 3 h 20 min this week / Sleepers"
 (`SleepCardText`, `SleepCard`). Counts only, through the share sheet on a tap (`NotifyIsolationTest`). **Battery**
 (`exit`, review list #22): on a fresh start with a saved trip, why Android closed the app during it, from its own
@@ -577,7 +578,9 @@ The words come from pure, tested functions in `ui/v2/Texts.kt`, so the notificat
   (GTFS Realtime's CANCELED or DELETED, BACKLOG F20) isn't due: the wait line starts "The 8:04 is cancelled · NX2 due
   8:12" and, when it's the next one, one buzz, "The 8:04 NX2 is cancelled" / "Next NX2 8:12" (`PlanText.nextCancelled`). Also on it: a trip
   that has waited an hour without getting on a bus gets one quiet "Still waiting for your bus?" with Stop trip
-  (after unlocking), so a forgotten trip doesn't drain the battery (`TripNoteText.stillWaiting`). Never a stop by itself.
+  (after unlocking), so a forgotten trip doesn't drain the battery (`TripNoteText.stillWaiting`); at once, "Not taking the
+  bus?", when you've walked 500 m further from where you get on than when you started waiting, at walking pace
+  (`TripNoteText.walkedAway`, review list #24). Never a stop by itself.
 - **Wake-up alarm**: full-screen intent, colourised (accent; red when you passed your stop), insistent, on a
   channel that vibrates by itself, with an **I'm awake** action. Posted by `AlarmReceiver` first. Its two lines are the ring screen's (`RingText`): "Wake up" / "Harbour St is close".
 - **Wake-up on your watch** (BACKLOG F3, Alarm sound → Buzz my watch, off by default): while the ring rings,

@@ -321,13 +321,16 @@ object Notifications {
     }
 
     /** A trip waiting an hour without a bus (ideas round 3): stop it, after unlocking, or tap to keep it. */
-    fun stillWaiting(ctx: Context, legName: String?) {
+    fun stillWaiting(ctx: Context, legName: String?, walkedAway: Boolean = false) {
         val stop = Notification.Action.Builder(Icon.createWithResource(ctx, R.drawable.ic_tile), TRIP_STOP_LABEL, tripAction(ctx, TripActionUi.Kind.STOP))
             .setAuthenticationRequired(true).build()
         val n = Notification.Builder(ctx, CH_AT_STOP)
             .setSmallIcon(R.drawable.ic_tile)
-            .setContentTitle("Still waiting for your bus?")
-            .setContentText("Your trip${legName?.let { " to $it" } ?: ""} has waited an hour. Stop it to save your battery.")
+            .setContentTitle(if (walkedAway) "Not taking the bus?" else "Still waiting for your bus?")
+            .setContentText(
+                if (walkedAway) "You've walked away from the stop. Stop the trip${legName?.let { " to $it" } ?: ""} to save your battery."
+                else "Your trip${legName?.let { " to $it" } ?: ""} has waited an hour. Stop it to save your battery.",
+            )
             .setContentIntent(openApp(ctx))
             .addAction(stop)
             .setAutoCancel(true)
