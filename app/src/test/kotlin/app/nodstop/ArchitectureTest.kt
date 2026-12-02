@@ -135,6 +135,10 @@ class ArchitectureTest {
             Regex("""android:name="com\.google\.android\.geo\.API_KEY"\s+android:value="\$\{mapsApiKey\}"""").containsMatchIn(manifest),
             "the manifest's Maps key must be the \${mapsApiKey} placeholder, filled from the MAPS_API_KEY secret at build time.",
         )
+        // Set a stop saves the camera's centre, which Google puts in the middle of the padded area: the padding must
+        // be the same top and bottom, or the stop is saved away from the pin (found 2026-12-02, about 100 m off).
+        val picker = code(File(app, "map/PickerMap.kt")).map { it.value }.filter { "padding = PaddingValues(" in it }
+        assertTrue(picker.isNotEmpty() && picker.all { "PaddingValues(vertical = " in it }, "PickerMap's padding must be symmetric: $picker")
         val maps = kt(app).filter { f -> code(f).any { (_, l) -> "GoogleMap(" in l } }.map(::rel)
         assertTrue(maps == listOf("app/src/main/kotlin/app/nodstop/map/GoogleLook.kt"), "GoogleMap is made only in SleepersMap, found in $maps")
     }
