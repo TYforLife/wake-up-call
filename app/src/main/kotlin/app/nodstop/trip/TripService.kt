@@ -148,6 +148,8 @@ class TripService : Service() {
     /** Another bus riding with you: the one seen (leg, its trip and polls in a row), and once sure, which (leg, bus). */
     private var otherSeen: Pair<Int, Pair<String, Int>>? = null
     private var otherBus: Pair<Int, LiveMatch.OtherBus>? = null
+    /** How many looks at AT's whole vehicle feed on this leg (leg, count): capped, [LiveMatch.OTHER_MAX_CHECKS]. */
+    private var otherChecks: Pair<Int, Int> = -1 to 0
 
     /** Quiet trip follows the screen (PLAN Run 10, A4): quiet while it's off, your notifications while it's on. */
     private val screen = object : android.content.BroadcastReceiver() {
@@ -325,7 +327,7 @@ class TripService : Service() {
         src.start { fix -> notes.onFix(fix.tMs); input(Input.FixIn(fix.tMs, fix)) }
         handler.postDelayed(tick, TICK_MS)
         yourTrip = null; liveDeps = null; comingBus = null; otherSeen = null; otherBus = null; dozeDeps = null; dozeBuzzed = null
-        cancelledDeps = null; cancelBuzzed.clear()
+        cancelledDeps = null; cancelBuzzed.clear(); otherChecks = -1 to 0
         staleFor = null
         liveJob?.cancel()
         liveJob = routesScope.launch {
@@ -546,7 +548,12 @@ class TripService : Service() {
                 val matched = AtLive.vehicles(key, ids)?.let { LiveMatch.yourTrip(it.vehicles, here, nowMs / 1000) }
                 if (matched != null) otherBus = null
                 // None of yours with you, on the bus: which one is? Asked of AT's whole feed until it's sure.
-                else if (s.phase == Phase.RIDING && s.boarded && otherBus?.first != leg) checkOtherBus(key, leg, bus, here, alight, ix, tt, nowMs)
+                else if (s.phase == Phase.RIDING && s.boarded && otherBus?.first != leg &&
+                    LiveMatch.mayCheckOther(otherChecks.takeIf { it.first == leg }?.second ?: 0)
+                ) {
+                    otherChecks = leg to (otherChecks.takeIf { it.first == leg }?.second ?: 0) + 1
+                    checkOtherBus(key, leg, bus, here, alight, ix, tt, nowMs)
+                }
                 val mine = matched ?: yourTrip?.takeIf { it.first == leg }?.second ?: return
                 yourTrip = leg to mine
                 val run = runs.firstOrNull { it.tripId == mine } ?: return

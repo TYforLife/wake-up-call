@@ -264,7 +264,8 @@ the timetable has loaded (`Input.UpdateLegs`); Start never waits for it.
 - It gives the **road distance left** (§2's `d`), the **timetable's time left** and today's pace against it (§2.4), the
   **stops left** ("On the 866 · 4 stops to", or "On the 866 ✓ · 4 stops to" once AT sees one of its runs riding with you,
   `TripUi.onYourBus`; on a different route, "You're on the 82. It doesn't stop at", from AT's whole vehicle feed with
-  nothing about you sent, the same bus two polls in a row, `LiveMatch.countOther`; words only. Without AT, GPS alone:
+  nothing about you sent, the same bus two polls in a row, `LiveMatch.countOther`, at most 4 looks per bus
+  (`LiveMatch.OTHER_MAX_CHECKS`: the whole feed is 156 KB); words only. Without AT, GPS alone:
   "Off the 866's road · right bus?" once every fix has been off the bus's road (over `courseNearM`) for 90 s at bus
   speed, unless AT sees you on yours (`Status.offRoad`, `Config.offRoadWarnS`, BACKLOG F45; the alarm doesn't read
   it); `Status.stopsLeft`, a stop under 15 m ahead counts as reached) and how far
