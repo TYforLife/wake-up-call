@@ -31,6 +31,7 @@ import app.nodstop.ui.v2.TripNoteText
 import app.nodstop.brief.BriefingCoordinator
 import kotlinx.coroutines.launch
 import app.nodstop.data.LiveMatch
+import app.nodstop.alarm.TripVerdict
 import app.nodstop.data.DozeAtStop
 import app.nodstop.data.AtLive
 import kotlinx.coroutines.isActive
@@ -315,6 +316,8 @@ class TripService : Service() {
         briefing = BriefingCoordinator(this, now) { handler.post { input(Input.Urgent(System.currentTimeMillis())) } }
         val file = if (traceFile != null) app.traces.continueTrip(traceFile) else app.traces.newTrip(now)
         app.traces.battery(now)
+        // A pretend ride (Debug): its rings and battery don't count in the week's line or the last trip's battery.
+        if (simulated) app.traces.note(now, TripVerdict.SIMULATED)
         note?.let { app.traces.note(now, it) }
         trip = ActiveTrip(routeId, routeName, allLegs, legOffset, 0, startedMs, file.name,
             simulated = simulated, simKm = simKm, simKmh = simKmh)
