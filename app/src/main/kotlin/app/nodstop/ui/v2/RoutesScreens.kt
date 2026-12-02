@@ -189,6 +189,9 @@ data class StopPickerUi(
     val slider: Boolean = false,
     /** The road from the stop before this one, for "1 stop" (BACKLOG F6), when the bus is known. */
     val stopBeforeM: Double? = null,
+    /** A stop set by hand: the buses that go here, and which is picked (-1: none). Review list #25. */
+    val buses: List<String> = emptyList(),
+    val bus: Int = -1,
     val canRemove: Boolean = false,
     val canForget: Boolean = false,
     val locating: Boolean = false,
@@ -201,6 +204,7 @@ class StopPickerActions(
     val back: () -> Unit = {},
     val pickResult: (Int) -> Unit = {},
     val paste: (String) -> Unit = {},
+    val bus: (Int) -> Unit = {},
     val wake: (Wake) -> Unit = {},
     val locate: () -> Unit = {},
     val save: () -> Unit = {},
@@ -246,6 +250,12 @@ fun StopPicker(ui: StopPickerUi, a: StopPickerActions, map: @Composable (Modifie
             if (ui.alarm) {
                 Spacer(Modifier.height(2.dp))
                 WakePicker(ui.wake, a.wake, startWithSlider = ui.slider, stopBeforeM = ui.stopBeforeM)
+                if (ui.buses.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("Which bus? For live times and \"1 stop\"", style = NType.secondary, color = c.muted)
+                    Spacer(Modifier.height(6.dp))
+                    Segmented(ui.buses, ui.bus, a.bus)
+                }
             } else {
                 Hint("No alarm for this stop: it only marks where this bus ends.", Modifier.padding(vertical = 12.dp))
             }
