@@ -735,6 +735,10 @@ screen of a first run opens with the icon and the name instead of Back, and one 
         Stop C · leaves 7:50");
       - with a walk after the last stop, where you're going ("~8:07 Home · Walk 8 min"), which the sheet's
         "Home about 8:07" uses, on the last bus too (BACKLOG F15).
+    - riding to a change, the sheet says how long the change is (BACKLOG F53, `JourneyText.change`): "Change at
+      Queen St: 7 min to spare"; under 2 minutes, in the text colour, "Tight change at Queen St: 1 min for the 8:04 NX2
+      · next 8:12". From the time left, the walk and the first bus after it, rounded to less time, never more. "You're
+      awake" adds "1 min to spare" to its "Then walk…" line. Words only: the alarm is untouched.
   - **The time left on the bus** (owner, 2026-11-24: "the ETAs are very off… I know my bus times") is the engine's
     (§2.4): past rides × today's pace first, else the timetable from where you are on the bus's road × today's pace
     against it (§2.7), else speed. Your real position holds the delay so far; the timetable and your pace give the

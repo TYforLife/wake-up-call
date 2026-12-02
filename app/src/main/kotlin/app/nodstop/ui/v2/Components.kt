@@ -279,6 +279,8 @@ data class TripSheetUi(
     val skippedAction: String? = null,
     /** "Work about 8:22": when the whole trip gets there, on a trip with buses still to come (BACKLOG F15). */
     val arrival: String? = null,
+    /** "Change at Queen St: 3 min to spare", or a tight change (BACKLOG F53). */
+    val change: JourneyText.Change? = null,
 )
 
 /** The sheet while riding: where you get off, how long, that the alarm is set, one button. */
@@ -322,6 +324,12 @@ fun TripSheet(
                 if (change != null) Chevron()
             }
         } else Spacer(Modifier.height(12.dp))
+        ui.change?.let {
+            Text(
+                it.line, style = if (it.tight) NType.secondary.copy(fontWeight = NType.button.fontWeight) else NType.secondary,
+                color = if (it.tight) c.fg else c.muted, modifier = Modifier.padding(bottom = if (ui.arrival == null) 12.dp else 2.dp),
+            )
+        }
         ui.arrival?.let { Text(it, style = NType.secondary, color = c.muted, modifier = Modifier.padding(bottom = 12.dp)) }
         GhostButton(ui.action, onAction)
         if (journey != null) JourneyList(journey)

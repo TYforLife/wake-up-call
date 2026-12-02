@@ -199,14 +199,17 @@ object HeadsUpText {
 }
 
 /** The next bus of a trip with a change, for "You're awake" (ideas round 5): its route, where you get on, the walk, when. */
-data class NextLegUi(val bus: String, val board: String, val walkS: Int?, val departS: Int?)
+data class NextLegUi(val bus: String, val board: String, val walkS: Int?, val departS: Int?, val spareS: Int? = null)
 
 object AwakeText {
     /** "Then walk 2 min to Queen St for the NX2 at 8:12." / "Then the NX2 from Queen St at 8:12." (ideas round 5). */
     fun change(n: NextLegUi): String {
         val at = n.departS?.let { " at ${PlanText.clock(it)}" }.orEmpty()
         val walk = n.walkS?.takeIf { it >= 60 }?.let { (it + 30) / 60 }
-        return if (walk != null) "Then walk $walk min to ${n.board} for the ${n.bus}$at." else "Then the ${n.bus} from ${n.board}$at."
+        val line = if (walk != null) "Then walk $walk min to ${n.board} for the ${n.bus}$at" else "Then the ${n.bus} from ${n.board}$at"
+        // A tight change (BACKLOG F53): under the planner's 2 minutes, say how little there is.
+        val tight = n.spareS?.takeIf { it < Planner.CHANGE_S }?.let { if (it < 60) ": under a minute to spare" else ": ${it / 60} min to spare" }
+        return line + tight.orEmpty() + "."
     }
 
     /**
@@ -403,6 +406,35 @@ object JourneyText {
         val time = last.time.takeIf { it.startsWith("~") }?.removePrefix("~") ?: return null
         return "${destination(t) ?: last.title} about $time"
     }
+
+    /**
+     * The change after this bus (BACKLOG F53), while you ride to it: "Change at Queen St: 3 min to spare", or, under
+     * the planner's 2 minutes, "Tight change at Queen St: 1 min for the 8:12 NX2 · next 8:20" (with [tight] true).
+     * From the time left to your stop, Plan a trip's walk and the timetable ([ride], as in [of]). Words only. Null
+     * without a change after this bus, a time left, or the next bus's times.
+     */
+    fun change(t: TripService.TripUi, legs: List<app.nodstop.data.LegDraft>?, nowS: Int, ride: (Int, Int) -> Pair<Int, Int>?): Change? {
+        if (t.status.phase != Phase.RIDING) return null
+        val i = t.legIndex + 1
+        if (i > t.legNames.lastIndex) return null
+        val leg = legs?.getOrNull(i) ?: return null
+        val bus = leg.bus ?: return null
+        val at = leg.boardName ?: t.legNames[t.legIndex]
+        // Up to the whole minute: less time to spare, never more, and the same minute [ride] looks up.
+        val there = upToMinute(nowS + (t.status.etaS ?: return null).toInt() + (leg.walk?.seconds ?: 0))
+        val first = ride(i, there)?.first ?: return null
+        // Whole minutes, rounded down: never more time than there is.
+        val spare = (first - there) / 60
+        if (first - there >= Planner.CHANGE_S) return Change("Change at $at: $spare min to spare", tight = false)
+        val next = ride(i, upToMinute(first + 1))?.first?.let { " · next ${PlanText.clock(it)}" }.orEmpty()
+        val time = if (spare < 1) "under a minute" else "$spare min"
+        return Change("Tight change at $at: $time for the ${PlanText.clock(first)} $bus$next", tight = true)
+    }
+
+    private fun upToMinute(s: Int) = (s + 59) / 60 * 60
+
+    /** The sheet's change line (F53); [tight]: under 2 minutes, said in the text colour, not muted. */
+    data class Change(val line: String, val tight: Boolean)
 
     /** Where "To work" is going: "Work". Null for a route not named that way. */
     private fun destination(t: TripService.TripUi): String? =
