@@ -47,7 +47,10 @@ object GtfsRt {
         val code: String? get() = stopId?.substringBefore('-')
     }
 
-    data class Vehicle(val tripId: String?, val vehicleId: String?, val pos: LatLng, val timestampS: Long?, val speedMps: Float?)
+    /** [occupancy]: how full it is, GTFS Realtime's OccupancyStatus (0 empty … 3 standing room only … 5 full), if AT says. */
+    data class Vehicle(
+        val tripId: String?, val vehicleId: String?, val pos: LatLng, val timestampS: Long?, val speedMps: Float?, val occupancy: Int? = null,
+    )
 
     data class Feed(val timestampS: Long?, val trips: List<Trip>, val vehicles: List<Vehicle>)
 
@@ -164,6 +167,7 @@ object GtfsRt {
         var speed: Float? = null
         var ts: Long? = null
         var id: String? = null
+        var occupancy: Int? = null
         r.fields { f, w ->
             when {
                 f == 1 && w == LEN -> r.message { d = descriptor(r) }
@@ -184,11 +188,12 @@ object GtfsRt {
                 }
                 f == 5 && w == VARINT -> ts = r.varint()
                 f == 8 && w == LEN -> r.message { id = vehicleId(r) }
+                f == 9 && w == VARINT -> occupancy = r.varint().toInt()
                 else -> r.skip(w)
             }
         }
         val p = pos ?: return null
-        return Vehicle(d.tripId, id, p, ts, speed)
+        return Vehicle(d.tripId, id, p, ts, speed, occupancy)
     }
 
     private const val VARINT = 0

@@ -198,7 +198,7 @@ fun AlarmAwakeHost(
                 val tt = TransitData.timetable(ctx)
                 val from = java.time.LocalTime.now().toSecondOfDay() + (t.status.etaS ?: 0.0).toInt() + (walkS ?: 0)
                 val dep = if (ix != null && tt != null && board != null) Departures.next(ix, tt, board, bus, java.time.LocalDate.now(), from, count = 1).firstOrNull() else null
-                NextLegUi(bus, d.boardName ?: "the next stop", walkS, dep)
+                NextLegUi(bus, d.boardName ?: "the next stop", walkS, dep, dep?.let { it - from })
             }
         }
         AlarmAwake(

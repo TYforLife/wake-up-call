@@ -315,18 +315,21 @@ private fun NowRidingTab(t: TripService.TripUi) {
     var full by rememberSaveable { mutableStateOf(false) }
     // Each later bus's ride, looked up once a minute: the sheet redraws on every fix, a timetable scan shouldn't.
     val rides = remember(drafts, ix, tt, t.legStops) { HashMap<Pair<Int, Int>, Pair<Int, Int>?>() }
-    val journey = JourneyText.of(t, drafts, java.time.LocalTime.now().toSecondOfDay(), ownRoute?.walkAfter) { i, from ->
+    val nowS = java.time.LocalTime.now().toSecondOfDay()
+    val ride: (Int, Int) -> Pair<Int, Int>? = { i, from ->
         val key = i to from / 60
-        if (rides.containsKey(key)) return@of rides[key]
-        val d = drafts?.getOrNull(i)
-        val board = d?.boardCoords?.let { CoordParser.parse(it) }
-        val i2 = ix; val t2 = tt
-        val ride = if (d?.bus == null || board == null || i2 == null || t2 == null) null
-        else Departures.ride(i2, t2, d.bus, board, t.legStops[i], java.time.LocalDate.now(), from)
-        // Only rides that are known are kept: the timetable may still be loading.
-        if (i2 != null && t2 != null) rides[key] = ride
-        ride
+        if (rides.containsKey(key)) rides[key] else {
+            val d = drafts?.getOrNull(i)
+            val board = d?.boardCoords?.let { CoordParser.parse(it) }
+            val i2 = ix; val t2 = tt
+            val r = if (d?.bus == null || board == null || i2 == null || t2 == null) null
+            else Departures.ride(i2, t2, d.bus, board, t.legStops[i], java.time.LocalDate.now(), from)
+            // Only rides that are known are kept: the timetable may still be loading.
+            if (i2 != null && t2 != null) rides[key] = r
+            r
+        }
     }
+    val journey = JourneyText.of(t, drafts, nowS, ownRoute?.walkAfter, ride)
     val bus = drafts?.getOrNull(t.legIndex)?.bus
     val colors = LocalN.current
     // More map, less panel (PLAN B3): touching the map folds the sheet; it remembers while the trip runs.
@@ -336,7 +339,7 @@ private fun NowRidingTab(t: TripService.TripUi) {
     val wakePin = wakeLeg?.let { leg -> MapModel.tripStops(layers).firstOrNull { it.legIndex == leg } }
     NowRiding(
         sheet = TripSheetText.of(t, ::hm, bus = bus)
-            .copy(arrival = JourneyText.arrival(t, journey)),
+            .copy(arrival = JourneyText.arrival(t, journey), change = JourneyText.change(t, drafts, nowS, ride)),
         onAction = { TripService.instance?.skipLeg() },
         onRecentre = { recentre++ },
         onStopTrip = { confirmStop = true },

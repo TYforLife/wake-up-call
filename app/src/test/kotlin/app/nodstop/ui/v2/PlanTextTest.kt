@@ -123,6 +123,14 @@ class PlanTextTest {
         assertEquals("NX2 due 8:04, then 8:20", PlanText.liveWaitLine("NX2", deps, emptyMap(), s(8, 0), s(8, 2), cancelledS = setOf(s(8, 12))), "a later one cancelled: not first")
         assertEquals(s(8, 4), PlanText.nextCancelled(deps, emptyMap(), s(8, 2), setOf(s(8, 4))))
         assertEquals(null, PlanText.nextCancelled(deps, emptyMap(), s(8, 2), setOf(s(8, 12))))
+        // How full (F51): only said when you'd stand, with the next run that has seats.
+        val standing = mapOf(s(8, 4) to 3, s(8, 12) to 1)
+        assertEquals("NX2 due 8:04, then 8:12 · standing room only · the 8:12 has seats", PlanText.liveWaitLine("NX2", deps, emptyMap(), s(8, 0), s(8, 2), occupancy = standing))
+        assertEquals("NX2 due 8:04, then 8:12 · full", PlanText.liveWaitLine("NX2", deps, emptyMap(), s(8, 0), s(8, 2), occupancy = mapOf(s(8, 4) to 5)), "AT doesn't say for the 8:12")
+        assertEquals("NX2 due 8:04, then 8:12", PlanText.liveWaitLine("NX2", deps, emptyMap(), s(8, 0), s(8, 2), occupancy = mapOf(s(8, 4) to 2)), "few seats: still a seat")
+        assertEquals(null, PlanText.seats(s(8, 4), deps, emptyMap(), s(8, 2), emptyMap()), "AT says nothing")
+        // The 8:12 behind it is late, but AT's time is what's said.
+        assertEquals("standing room only · the 8:15 has seats", PlanText.seats(s(8, 4), deps, mapOf(s(8, 12) to s(8, 15)), s(8, 2), standing))
         // The walk to where you get on comes first (F21).
         assertEquals("Walk 2 min to Queen St · NX2 due 8:04, then 8:12", PlanText.walkFirst(95.0, "Queen St", "NX2 due 8:04, then 8:12"))
         assertEquals("NX2 due 8:04", PlanText.walkFirst(20.0, "Queen St", "NX2 due 8:04"), "there already")

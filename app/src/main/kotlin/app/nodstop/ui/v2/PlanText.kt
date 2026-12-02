@@ -187,6 +187,8 @@ object PlanText {
         route: String, departuresS: List<Int>, liveS: Map<Int, Int>, waitingSinceS: Int, nowS: Int, sooner: Pair<String, Int>? = null,
         /** Runs AT cancelled (BACKLOG F20), by timetabled time: not due, and said first when the next one is. */
         cancelledS: Set<Int> = emptySet(),
+        /** How full AT says runs are (BACKLOG F51), by timetabled time: [seats]. */
+        occupancy: Map<Int, Int> = emptyMap(),
     ): String? {
         val running = departuresS.filter { it !in cancelledS }
         val effective = running.map { liveS[it] ?: it }.sorted()
@@ -194,8 +196,25 @@ object PlanText {
         val line = waitLine(route, effective, waitingSinceS, nowS, sooner)
         val next = running.filter { (liveS[it] ?: it) >= nowS - 60 }.minByOrNull { liveS[it] ?: it }
         val withLive = line?.let { if (next != null && liveS.containsKey(next)) "$it · live" else it }
+            ?.let { l -> seats(next, running, liveS, nowS, occupancy)?.let { "$l · $it" } ?: l }
         return gone?.let { "The ${clock(it)} is cancelled" + (withLive?.let { w -> " · $w" } ?: "") } ?: withLive
     }
+
+    /**
+     * You can't sleep standing (BACKLOG F51): when AT says the [next] run is standing room only or full, says so, and
+     * which run after it has seats: "standing room only · the 8:17 has seats". Null while it has seats or AT doesn't say.
+     */
+    fun seats(next: Int?, runningS: List<Int>, liveS: Map<Int, Int>, nowS: Int, occupancy: Map<Int, Int>): String? {
+        val full = next?.let { occupancy[it] }?.takeIf { it >= STANDING } ?: return null
+        val at = { d: Int -> liveS[d] ?: d }
+        val seated = runningS.filter { it != next && at(it) >= at(next) && at(it) >= nowS - 60 }.sortedBy(at)
+            .firstOrNull { d -> occupancy[d]?.let { it < STANDING } == true }
+        return listOfNotNull(if (full >= FULL) "full" else "standing room only", seated?.let { "the ${clock(at(it))} has seats" }).joinToString(" · ")
+    }
+
+    /** GTFS Realtime's OccupancyStatus: STANDING_ROOM_ONLY and FULL. */
+    private const val STANDING = 3
+    private const val FULL = 5
 
     /** The next run is cancelled (BACKLOG F20): [liveWaitLine]'s first words; null when it isn't. */
     fun nextCancelled(departuresS: List<Int>, liveS: Map<Int, Int>, nowS: Int, cancelledS: Set<Int>): Int? =
