@@ -65,6 +65,9 @@ class LiveMatchTest {
         assertEquals("a" to 2, LiveMatch.countOther(one, "a"))
         assertEquals("b" to 1, LiveMatch.countOther("a" to 1, "b"), "a different bus starts again")
         assertNull(LiveMatch.countOther("a" to 1, null), "none with you: forget it")
+        // At most 4 looks at the whole feed per bus (156 KB each): 2 minutes, then stop.
+        assertTrue((0 until 4).all { LiveMatch.mayCheckOther(it) })
+        assertFalse(LiveMatch.mayCheckOther(4))
         val tt = Timetable.parse(
             gtfs("patterns.tsv"), gtfs("profiles.tsv"), gtfs("trips.tsv"), gtfs("services.tsv"), gtfs("shapes.tsv"), gtfs("tripids.tsv"),
         )

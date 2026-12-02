@@ -38,6 +38,9 @@ Sleepers makes only these requests. None of them carries your name, an account o
   Transport's realtime service (api.at.govt.nz), with your key, about the few timetabled bus runs that could be yours:
   their trip numbers only. AT answers where those buses are and when they'll reach each stop; Sleepers works out which
   one you're on on the phone. Your position is never sent. AT sees your key, your IP address and those trip numbers.
+  If none of those buses is with you once you're on board, Sleepers asks for AT's whole list of buses, up to 4 times
+  in the first 2 minutes, to tell you which bus you're on; that request carries nothing about you. While you wait,
+  it also reads AT's notices of cancelled runs for those trip numbers.
 
 Bus stops and timetables come from Auckland Transport's public data, bundled inside the app. Looking them up sends
 nothing.

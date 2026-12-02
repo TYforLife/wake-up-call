@@ -71,6 +71,15 @@ object LiveMatch {
     const val OTHER_POLLS = 2
 
     /**
+     * At most this many looks at AT's whole vehicle feed (156 KB each) per bus you ride: the first 2 minutes after
+     * boarding at one poll every 30 s. If it hasn't settled by then, it won't, and each look costs data and battery.
+     */
+    const val OTHER_MAX_CHECKS = 4
+
+    /** Whether to look at the whole feed again, after [done] looks on this bus. */
+    fun mayCheckOther(done: Int): Boolean = done < OTHER_MAX_CHECKS
+
+    /**
      * Counting another bus riding with you (one of AT's whole feed, by [yourTrip]'s rule) poll by poll: [prev] is the
      * trip seen before and how many polls in a row, [seen] the one now (null: none). Shown once the count reaches
      * [OTHER_POLLS].
