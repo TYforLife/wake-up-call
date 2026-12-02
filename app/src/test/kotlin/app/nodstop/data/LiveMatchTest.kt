@@ -59,6 +59,14 @@ class LiveMatchTest {
     }
 
     @Test
+    fun `how full the coming bus is, only while AT's word is fresh (F51)`() {
+        val id = "1095-19522-48000-2-87783828"
+        assertEquals(1, LiveMatch.occupancy(listOf(bus), id, seen + 30))
+        assertNull(LiveMatch.occupancy(listOf(bus), id, seen + 600), "seen 10 min ago")
+        assertNull(LiveMatch.occupancy(listOf(bus.copy(occupancy = null)), id, seen + 30), "AT doesn't say")
+    }
+
+    @Test
     fun `another bus riding with you - the same one two polls in a row, and its route from the timetable`() {
         val one = LiveMatch.countOther(null, "a")
         assertEquals("a" to 1, one)

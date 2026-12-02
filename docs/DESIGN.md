@@ -292,6 +292,8 @@ phone only, sent only to AT), `TripService` asks AT every 30 s (`AtLive`), only 
   keeps them as templates (`tripids.tsv`, `Timetable.tripId`): `Departures.runs` lists a stop's runs with their ids.
 - **Waiting:** AT's departure times of the next runs from your stop: "NX2 due 8:09, then 8:12 · live" (a late bus
   isn't "missed", `PlanText.liveWaitLine`). Display only: waiting, live data never rings (you may not take that bus).
+  How full the next bus is, from AT's vehicle feed (BACKLOG F51, `PlanText.seats`): said only when you'd stand,
+  "standing room only · the 8:17 has seats" (the run after it, when AT says it has seats).
 - **On the bus:** the vehicles of the runs that left your stop in the last 2 h are asked for; the one AT saw within
   200 m of you in the last 90 s is your bus (`LiveMatch.yourTrip`). Its predicted arrival at your stop
   (`LiveMatch.arrivalS`: AT's own time; where it lists none, the timetable plus the delay before it; never before a stop
@@ -695,7 +697,7 @@ screen of a first run opens with the icon and the name instead of Back, and one 
       `Course.behind`; PLAN Run 16 G6).
     - Google's live traffic on the roads. While you wait for a bus Plan a trip knows, the bus coming for you, where AT
       last saw it (a route-blue disc with a white bus; `LiveMatch.nextRun`, `LiveMatch.coming`; PLAN Run 16 G8). Only
-      that run's AT trip id is sent, never where you are.
+      that run's and the next one's AT trip ids are sent (the next one's for its seats, BACKLOG F51), never where you are.
     - It shows only this trip's stops: your stop as Google's red pin, the others as small white discs, and you as the
       pūkeko on Google's blue halo with a heading beam: awake on foot, asleep in the bus's window once you're on it
       (`ic_marker_foot`, `ic_marker_bus`, `MapModel.meKind`; PLAN Run 16 G7). Other maps keep Google's blue dot. No

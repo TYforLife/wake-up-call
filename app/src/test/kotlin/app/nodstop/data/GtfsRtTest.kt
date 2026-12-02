@@ -50,6 +50,7 @@ class GtfsRtTest {
         assertEquals(174.74968, v.pos.lng, 1e-5)
         assertEquals(1_795_912_441L, v.timestampS)
         assertEquals(9f, v.speedMps)
+        assertEquals(1, v.occupancy, "many seats available (BACKLOG F51)")
     }
 
     @Test

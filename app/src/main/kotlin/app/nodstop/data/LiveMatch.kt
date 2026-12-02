@@ -64,6 +64,10 @@ object LiveMatch {
     fun coming(vehicles: List<GtfsRt.Vehicle>, tripId: String, nowS: Long): LatLng? =
         vehicles.firstOrNull { it.tripId == tripId && it.timestampS?.let { t -> nowS - t <= SEEN_S } == true }?.pos
 
+    /** How full the bus of [tripId] is ([GtfsRt.Vehicle.occupancy]), if AT saw it within [SEEN_S] of [nowS] (BACKLOG F51). */
+    fun occupancy(vehicles: List<GtfsRt.Vehicle>, tripId: String, nowS: Long): Int? =
+        vehicles.firstOrNull { it.tripId == tripId && it.timestampS?.let { t -> nowS - t <= SEEN_S } == true }?.occupancy
+
     /** The bus you're on when it isn't one of yours (roadmap moment 3): its route, and whether it calls at your stop too. */
     data class OtherBus(val route: String, val reachesStop: Boolean)
 

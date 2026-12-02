@@ -263,6 +263,8 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
 - [x] **F53. Tight change** (2026-12-02): riding to a change, "Change at Queen St: 7 min to spare", or "Tight
   change at Queen St: 1 min for the 8:04 NX2 · next 8:12", and "1 min to spare" on You're awake. Words only. Not
   built: offering to wake you a stop earlier for a tight change (tap the stop on the map does it by hand).
+- [x] **F51. Seats** (2026-12-02): while you wait with the AT key, "NX2 due 8:09 · standing room only · the 8:17
+  has seats" (AT's occupancy for the next two runs; said only when you'd stand). Words only.
 - [ ] **F17. Battery saver.** Slower GPS far from your stop, back to 1–2 s near it. A slower rate may only make the
   failsafe fire earlier; the property tests run with it. Battery per trip measured on the A17.
 - [ ] **F26. More saved places** (gym, a friend's), "if clean": only if it reuses Home and work's code as one list

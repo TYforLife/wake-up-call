@@ -32,7 +32,6 @@ import app.nodstop.brief.BriefingCoordinator
 import kotlinx.coroutines.launch
 import app.nodstop.data.LiveMatch
 import app.nodstop.alarm.TripVerdict
-import app.nodstop.data.DozeAtStop
 import app.nodstop.data.AtLive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
@@ -142,6 +141,8 @@ class TripService : Service() {
     private var liveDeps: Triple<Int, Long, Map<Int, Int>>? = null
     /** Runs AT cancelled (leg, when, timetabled departures) (BACKLOG F20). */
     private var cancelledDeps: Triple<Int, Long, Set<Int>>? = null
+    /** How full AT says the next two runs are (leg, when, timetabled departure → OccupancyStatus) (BACKLOG F51). */
+    private var occupancyDeps: Triple<Int, Long, Map<Int, Int>>? = null
 
     /** What's been said while you wait, so each is said once (F19, F20, review list #23 and #24). */
     private var nudges = WaitNudges()
@@ -332,7 +333,7 @@ class TripService : Service() {
         src.start { fix -> notes.onFix(fix.tMs); input(Input.FixIn(fix.tMs, fix)) }
         handler.postDelayed(tick, TICK_MS)
         yourTrip = null; liveDeps = null; comingBus = null; otherSeen = null; otherBus = null; dozeDeps = null
-        cancelledDeps = null; otherChecks = -1 to 0; nudges = WaitNudges()
+        cancelledDeps = null; occupancyDeps = null; otherChecks = -1 to 0; nudges = WaitNudges()
         liveJob?.cancel()
         liveJob = routesScope.launch {
             while (isActive) {
@@ -479,7 +480,8 @@ class TripService : Service() {
             w.seconds * minOf(1.0, left / w.metres)
         }
         val cancelled = cancelledDeps?.takeIf { it.first == leg && nowMs - it.second <= LIVE_FRESH_MS }?.third.orEmpty()
-        val key = "$leg|${clock / 60}|${live.hashCode()}|${cancelled.hashCode()}|${walkLeftS?.let { (it / 30).toInt() }}"
+        val occupancy = occupancyDeps?.takeIf { it.first == leg && nowMs - it.second <= LIVE_FRESH_MS }?.third.orEmpty()
+        val key = "$leg|${clock / 60}|${live.hashCode()}|${cancelled.hashCode()}|${occupancy.hashCode()}|${walkLeftS?.let { (it / 30).toInt() }}"
         waitCache?.takeIf { it.first == key }?.let { return it.second }
         val line = run {
             val ix = index ?: return@run null
@@ -492,7 +494,7 @@ class TripService : Service() {
             val sooner = alight?.let { Departures.sooner(ix, tt, bus, board, it, java.time.LocalDate.now(), clock - 60) }
             val departs = Departures.next(ix, tt, board, bus, java.time.LocalDate.now(), sinceS - 60, count = 12)
             dozeDeps = Triple(leg, bus, departs)
-            PlanText.liveWaitLine(bus, departs, live, sinceS, clock, sooner, cancelled)
+            PlanText.liveWaitLine(bus, departs, live, sinceS, clock, sooner, cancelled, occupancy)
         }.let { PlanText.walkFirst(walkLeftS, draft0?.boardName, it) }
         waitCache = key to line
         return line
@@ -530,10 +532,17 @@ class TripService : Service() {
                 liveDeps = Triple(leg, nowMs, live)
                 // Runs AT cancelled (BACKLOG F20): not due, and one buzz when it's the next one.
                 cancelledDeps = Triple(leg, nowMs, runs.filter { r -> feed.trips.any { it.tripId == r.tripId && it.cancelled } }.map { it.departS }.toSet())
-                // The bus coming for you, on the map (G8): only that run's trip id is sent.
+                // The bus coming for you, on the map (G8), and whether it and the one after have seats (BACKLOG F51):
+                // only those two runs' trip ids are sent.
                 val next = LiveMatch.nextRun(runs.map { it.departS }, live, nowS)?.let { runs[it] }
                 val id = next?.tripId ?: return
-                comingBus = AtLive.vehicles(key, listOf(id))?.let { LiveMatch.coming(it.vehicles, id, nowMs / 1000) }?.let { Triple(leg, nowMs, it) }
+                val at = { r: Departures.Run -> live[r.departS] ?: r.departS }
+                val after = runs.filter { it.tripId != null && at(it) > at(next) }.minByOrNull(at)
+                val seen = AtLive.vehicles(key, listOfNotNull(id, after?.tripId))?.vehicles
+                comingBus = seen?.let { LiveMatch.coming(it, id, nowMs / 1000) }?.let { Triple(leg, nowMs, it) }
+                occupancyDeps = seen?.let { vs ->
+                    Triple(leg, nowMs, listOfNotNull(next, after).mapNotNull { r -> r.tripId?.let { LiveMatch.occupancy(vs, it, nowMs / 1000) }?.let { r.departS to it } }.toMap())
+                }
             }
             Phase.RIDING, Phase.RINGING, Phase.AWAKE -> {
                 val here = s.lastPos ?: return
