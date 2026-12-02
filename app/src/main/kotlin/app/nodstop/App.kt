@@ -36,6 +36,8 @@ class App : Application() {
         // A ring that switched Mute to vibrate and was killed before "I'm awake": put your setting back.
         app.nodstop.alarm.RingModeController.onRingEnd(this)
         Shortcuts.update(this, routes.routes.value)
+        // A saved trip on a fresh start: the process died during it. Say why in its log (review list #22).
+        isolated("exit reasons") { trips.load()?.let { traces.recordExits(it.traceFile, it.startedMs) } }
     }
 
     companion object {

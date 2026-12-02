@@ -1,6 +1,8 @@
 package app.nodstop.data
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -62,8 +64,13 @@ object AtLive {
 
     private fun get(url: String, key: String): GtfsRt.Feed? {
         val r = Http.get(url, mapOf(KEY_HEADER to key.trim(), "Accept" to "application/x-protobuf"))
+        if (r.code == 401 || r.code == 403) _rejected.value = true else if (r.code == 200) _rejected.value = false
         return r.bytes?.takeIf { r.code == 200 }?.let(GtfsRt::parse)
     }
+
+    private val _rejected = MutableStateFlow(false)
+    /** AT turned the key down on its last answer (401 or 403): live times stop until it's fixed (review list #23). */
+    val rejected: StateFlow<Boolean> = _rejected
 
     /** How many vehicles a vehicle-positions reply lists (`{"status":"OK","response":{"entity":[...]}}`); null if it isn't one. */
     fun vehicleCount(json: String): Int? = try {

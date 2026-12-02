@@ -44,8 +44,26 @@ class TraceLogger(private val context: Context) {
     /** While You Slept at a ring: counts only (e.g. "chats=4 model=3 ..."), never message text (W3). */
     fun wys(tMs: Long, counts: String) = write(listOf(TraceEvent(tMs, "wys", msg = counts)))
 
-    fun rate(fileName: String, tMs: Long, leg: Int, value: String) {
-        File(dir, fileName).takeIf { it.exists() }?.appendText(Trace.encode(TraceEvent(tMs, "rate", leg = leg, msg = value)) + "\n")
+    fun rate(fileName: String, tMs: Long, leg: Int, value: String) = appendTo(fileName, TraceEvent(tMs, "rate", leg = leg, msg = value))
+
+    /** A line added to a trip's log after it (a rating, why Android closed the app), if the log is still there. */
+    fun appendTo(fileName: String, e: TraceEvent) {
+        File(dir, fileName).takeIf { it.exists() }?.appendText(Trace.encode(e) + "\n")
+    }
+
+    /**
+     * Why Android closed the app while a trip ran (review list #22), from its own record (ApplicationExitInfo), into
+     * that trip's log, once each. Read on the next start, when a saved trip means the process died during it.
+     */
+    fun recordExits(fileName: String, sinceMs: Long) {
+        val am = context.getSystemService(android.app.ActivityManager::class.java) ?: return
+        val seen = context.getSharedPreferences("exits", Context.MODE_PRIVATE)
+        val last = seen.getLong("last", 0L)
+        val exits = am.getHistoricalProcessExitReasons(context.packageName, 0, 5).filter { it.timestamp > maxOf(last, sinceMs) }
+        for (x in exits.sortedBy { it.timestamp }) {
+            TripVerdict.exitWords(x.reason, x.status)?.let { appendTo(fileName, TraceEvent(x.timestamp, TripVerdict.EXIT, msg = it)) }
+        }
+        exits.maxOfOrNull { it.timestamp }?.let { seen.edit().putLong("last", it).apply() }
     }
 
     /**

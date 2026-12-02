@@ -240,7 +240,9 @@ private fun lastTripVerdict(): Pair<String, List<VerdictLine>>? {
     // A line cut short by a crash mid-write is skipped; the rest of the log still counts.
     val events = lines.mapNotNull { l -> try { Trace.decode(l) } catch (_: IllegalArgumentException) { null } }
     // Each stop's alarm, then what the trip used of the battery (BACKLOG F48).
-    return f.name to TripVerdict.of(events).takeIf { it.isNotEmpty() }?.let { it + listOfNotNull(TripVerdict.battery(events)) }.orEmpty()
+    // Why Android closed the app during it, if it did (review list #22).
+    val clock: (Long) -> String = { ms -> java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalTime().let { TripSheetText.hm(it.hour, it.minute) } }
+    return f.name to TripVerdict.of(events).takeIf { it.isNotEmpty() }?.let { it + TripVerdict.exits(events, clock) + listOfNotNull(TripVerdict.battery(events)) }.orEmpty()
 }
 
 @Composable

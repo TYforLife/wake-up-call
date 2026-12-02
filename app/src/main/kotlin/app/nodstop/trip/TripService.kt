@@ -144,6 +144,9 @@ class TripService : Service() {
     private var cancelledDeps: Triple<Int, Long, Set<Int>>? = null
     private val cancelBuzzed = HashSet<Pair<Int, Int>>()
 
+    /** "Live bus times stopped" was said on this trip. */
+    private var keyRejectedSaid = false
+
     /** Where the bus you're waiting for was (leg, when, where), from AT. */
     private var comingBus: Triple<Int, Long, LatLng>? = null
     /** Another bus riding with you: the one seen (leg, its trip and polls in a row), and once sure, which (leg, bus). */
@@ -330,12 +333,14 @@ class TripService : Service() {
         src.start { fix -> notes.onFix(fix.tMs); input(Input.FixIn(fix.tMs, fix)) }
         handler.postDelayed(tick, TICK_MS)
         yourTrip = null; liveDeps = null; comingBus = null; otherSeen = null; otherBus = null; dozeDeps = null; dozeBuzzed = null
-        cancelledDeps = null; cancelBuzzed.clear(); otherChecks = -1 to 0
+        cancelledDeps = null; cancelBuzzed.clear(); otherChecks = -1 to 0; keyRejectedSaid = false
         staleFor = null
         liveJob?.cancel()
         liveJob = routesScope.launch {
             while (isActive) {
                 isolated("live buses") { pollLive() }
+                // Said once a trip, so live times don't just stop without a word (review list #23).
+                if (AtLive.rejected.value && !keyRejectedSaid) { keyRejectedSaid = true; Notifications.atKeyRejected(this@TripService) }
                 delay(LIVE_MS)
             }
         }

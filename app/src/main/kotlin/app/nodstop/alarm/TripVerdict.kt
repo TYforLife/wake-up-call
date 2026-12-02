@@ -35,6 +35,35 @@ object TripVerdict {
 
     private fun simulated(events: List<TraceEvent>) = events.any { it.k == "note" && it.msg == SIMULATED }
 
+    /** Why Android closed the app during the trip, written on its next start ([exitWords]; review list #22). */
+    const val EXIT = "exit"
+
+    /**
+     * ApplicationExitInfo's reason, in words for a trip, or null for one that isn't a problem (the app closed
+     * itself, or you did). Stable platform constants.
+     */
+    fun exitWords(reason: Int, status: Int): String? = when (reason) {
+        1, 10, 11 -> null // exit self, user requested, user stopped
+        3 -> "to free memory"
+        2 -> if (status == 9) "it was stopped, likely by the phone's battery manager" else "a signal ($status)"
+        4 -> "a crash"
+        5 -> "a crash in native code"
+        6 -> "it stopped responding"
+        7 -> "an error starting up"
+        8 -> "a permission was changed"
+        9 -> "it used too much of the phone"
+        12 -> "something it depends on stopped"
+        14 -> "Android froze it"
+        16 -> "an app update"
+        else -> "reason $reason"
+    }
+
+    /** "Android closed Sleepers at 7:52" / "to free memory": each time it happened during the trip. */
+    fun exits(events: List<TraceEvent>, clock: (Long) -> String): List<VerdictLine> =
+        events.filter { it.k == EXIT }.mapNotNull { e ->
+            e.msg?.let { VerdictLine("", "Android closed Sleepers at ${clock(e.t)}", it.replaceFirstChar { c -> c.uppercase() }, true) }
+        }
+
     /** The trip log's battery lines ([app.nodstop.data.TraceLogger.battery]). */
     const val BATTERY = app.nodstop.engine.Trace.BATTERY
 
