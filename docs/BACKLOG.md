@@ -108,7 +108,7 @@ project (`sleepers`, the same one as the Play upload account) with free-trial cr
 ### F29. [ ] Trains and ferries
 "Yes. Add soon." AT's trains and ferries, not just buses.
 - **Done when:**
-  - [ ] Plan a trip, stop search and the map show stations and wharves with train and ferry icons, and rides
+  - [x] Plan a trip, stop search and the map show stations and wharves with train and ferry icons, and rides
         that mix them ("Western Line › 866"). AT's feed has them; `tools/gtfs_index.py` doesn't filter by mode, so
         check what's already in the index first.
   - [x] The engine's limits fit trains: `V_MAX` and boarding detection are checked against a train's speed.
@@ -263,7 +263,8 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
 - [ ] **F17. Battery saver.** Slower GPS far from your stop, back to 1–2 s near it. A slower rate may only make the
   failsafe fire earlier; the property tests run with it. Battery per trip measured on the A17.
 - [ ] **F26. More saved places** (gym, a friend's), "if clean": only if it reuses Home and work's code as one list
-  of places, not a second mechanism.
+  of places, not a second mechanism. Recent places (2026-12-01) covers the untyped half: ask Tae whether named places
+  are still wanted.
 - [ ] **F4. Stop the alarm from the earbuds.** "would like to have. actually pretty nice." A press or squeeze on
   the earbuds (media button) counts as "I'm awake", held like the volume key so a brush can't stop it.
 - [ ] **F38. Other languages** (yes; accessibility not yet: keep the app intuitive). Which languages first: ask Tae.
@@ -273,7 +274,6 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
 - [ ] **F2. Ready check at Start** (later): earbuds battery, volume, Mute access.
 - [ ] **F11. Voice** ("Hey Google, wake me at…"), not at the bus stop.
 - [ ] **F12. Samsung Modes and Routines** start the trip, if Samsung allows it.
-- [ ] **F18. Offline map** (low-medium).
 - [x] **F21. Transfer guide** as text in the trip notification ("Walk to Stop C, 2 min · NX2 in 6 min"), not a
   notification of its own. Maybe. Done so far: while you wait for a bus Plan a trip knows, the notification's
   second line is its next ones, "NX2 due 7:43, then 7:51". And the walk first, while you still have one (2026-12-01):
@@ -375,6 +375,8 @@ Kept and built:
 ## Not doing (Tae, 2026-11-23)
 - F7 re-doze check ("nah"), F14 stop countdown ("let me sleep"), F24 "Got everything?", F32 calendar on wake.
 - F36 other phone brands: Samsung only for now.
+- F18 offline map: Google's terms forbid downloading its map ahead of time (Maps Platform Terms 3.2.3). The ring
+  never needs the map (2026-12-02).
 - An accessibility pass: not yet; make the app intuitive instead.
 
 ## Product directions (proposed 2026-11-23, Tae to pick)

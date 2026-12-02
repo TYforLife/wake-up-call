@@ -190,6 +190,12 @@ object HeadsUpText {
     /** Doze at the stop's line (BACKLOG F19): "Time to stand and wave it down · live", or "· timetable". */
     fun busClose(live: Boolean, region: app.nodstop.data.Regions.Region = app.nodstop.data.Regions.here): String =
         "Time to stand${region.hail?.let { " and $it" }.orEmpty()} · ${if (live) "live" else "timetable"}"
+
+    /** Your bus won't come (BACKLOG F20): "The 8:04 NX2 is cancelled". */
+    fun cancelled(bus: String, departS: Int): String = "The ${PlanText.clock(departS)} $bus is cancelled"
+
+    /** And the next one: "Next NX2 8:12", or that the timetable has none soon. */
+    fun nextRunning(bus: String, nextS: Int?): String = nextS?.let { "Next $bus ${PlanText.clock(it)}" } ?: "No more $bus in the timetable soon"
 }
 
 /** The next bus of a trip with a change, for "You're awake" (ideas round 5): its route, where you get on, the walk, when. */

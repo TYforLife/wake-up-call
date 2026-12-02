@@ -34,8 +34,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -128,6 +130,7 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
         }
     }
     // Every trip log, read once each (BACKLOG F30): off the main thread.
+    val shareScope = rememberCoroutineScope()
     val sleep by produceState<SleepUi?>(null, resumeTick) { value = withContext(Dispatchers.IO) { sleepOnTheBus() } }
     val rings by produceState<SleepUi?>(null, resumeTick) { value = withContext(Dispatchers.IO) { ringsThisWeek() } }
     val startNow: (String) -> Unit = { id ->
@@ -164,7 +167,13 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
             // No routes yet: home and work by address (PLAN Run 13, T5).
             addRoute = { go(Screen.HomeWork) },
             whereTo = { go(Screen.Plan()) },
-            shareSleep = { shareSleepCard(ctx) },
+            // The logs read and the image made off the main thread, so the tap never freezes (review list #17).
+            shareSleep = {
+                shareScope.launch {
+                    val i = withContext(Dispatchers.IO) { sleepCardIntent(ctx) } ?: return@launch
+                    try { ctx.startActivity(i) } catch (e: android.content.ActivityNotFoundException) { android.util.Log.w("Sleepers", "no app to share with", e) }
+                }
+            },
             sendReport = { reportMissedAlarm(ctx) },
             dismissLastTrip = { lastTrip?.first?.let { app.settings.setVerdictSeen(it) }; verdictTick++ },
         ),
@@ -199,8 +208,8 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
     LaunchedEffect(routes) { Shortcuts.update(ctx, routes); TripWidget.refresh(ctx) }
 }
 
-/** This month's sleep as a card, through the share sheet (BACKLOG F47). */
-private fun shareSleepCard(ctx: android.content.Context) {
+/** This month's sleep as a card, for the share sheet (BACKLOG F47); null with nothing to share. Off the main thread. */
+private fun sleepCardIntent(ctx: android.content.Context): android.content.Intent? {
     val rides = App.instance.traces.sleepRides()
     val zone = java.time.ZoneId.systemDefault()
     val today = java.time.LocalDate.now()
@@ -211,10 +220,8 @@ private fun shareSleepCard(ctx: android.content.Context) {
     val last = today.minusMonths(1).withDayOfMonth(1)
     val lastMs = Sleep.since(rides, from(last)) - thisMonth
     val card = (if (today.dayOfMonth <= SleepText.MONTH_END_DAYS) SleepCardText.of(lastMs, 0, last.month) else null)
-        ?: SleepCardText.of(thisMonth, Sleep.since(rides, week), today.month) ?: return
-    SleepCard.shareIntent(ctx, card)?.let { i ->
-        try { ctx.startActivity(i) } catch (e: android.content.ActivityNotFoundException) { android.util.Log.w("Sleepers", "no app to share with", e) }
-    }
+        ?: SleepCardText.of(thisMonth, Sleep.since(rides, week), today.month) ?: return null
+    return SleepCard.shareIntent(ctx, card)
 }
 
 /** Sleep on the bus this month, this week (from Monday) and on the last ride, from the trip logs (BACKLOG F30). */
