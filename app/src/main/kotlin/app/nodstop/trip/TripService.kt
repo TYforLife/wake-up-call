@@ -334,7 +334,7 @@ class TripService : Service() {
         handler.postDelayed(tick, TICK_MS)
         yourTrip = null; liveDeps = null; comingBus = null; otherSeen = null; otherBus = null; dozeDeps = null; dozeBuzzed = null
         cancelledDeps = null; cancelBuzzed.clear(); otherChecks = -1 to 0; keyRejectedSaid = false
-        staleFor = null
+        staleFor = null; waitStartM = null
         liveJob?.cancel()
         liveJob = routesScope.launch {
             while (isActive) {
@@ -458,14 +458,28 @@ class TripService : Service() {
     /** The leg a "Still waiting?" was posted for, once per leg. */
     private var staleFor: Int? = null
 
-    /** A trip waiting an hour without getting on a bus: one quiet "Still waiting?" (ideas round 3). Never stops it. */
+    /** Faster than this, you're not walking away from the stop: you may be on the bus. */
+    private val WALK_MAX_KMH = 10.0
+
+    /** How far from where you get on you were when you started waiting for this leg (leg, metres). */
+    private var waitStartM: Pair<Int, Double>? = null
+
+    /**
+     * A trip waiting an hour without getting on a bus, or that you've walked well away from: one quiet "Still
+     * waiting?" (ideas round 3, review list #24). Never stops it.
+     */
     private fun stillWaiting(t: ActiveTrip, s: Status, nowMs: Long) {
         if (s.phase != Phase.WAITING || t.simulated) return
         val leg = t.legOffset + s.legIndex
         if (staleFor == leg) return
-        if (!TripNoteText.stillWaiting(waitingSince?.takeIf { it.first == leg }?.second, nowMs)) return
+        val board = t.routeId?.let { app.routes.get(it) }?.legs?.getOrNull(leg)?.boardCoords?.let { CoordParser.parse(it) }
+        val nowM = board?.let { b -> s.position?.let { Geo.distanceM(it, b) } }
+        if (nowM != null && waitStartM?.first != leg) waitStartM = leg to nowM
+        // At walking pace only: a bus pulling away before boarding is noticed isn't you walking off.
+        val away = (s.speedKmh ?: 0.0) < WALK_MAX_KMH && TripNoteText.walkedAway(waitStartM?.takeIf { it.first == leg }?.second, nowM)
+        if (!away && !TripNoteText.stillWaiting(waitingSince?.takeIf { it.first == leg }?.second, nowMs)) return
         staleFor = leg
-        Notifications.stillWaiting(this, t.legs.getOrNull(leg)?.name)
+        Notifications.stillWaiting(this, t.legs.getOrNull(leg)?.name, walkedAway = away)
     }
 
     /** When you started waiting for this leg's bus, and the wait line worked out for that leg and minute. */

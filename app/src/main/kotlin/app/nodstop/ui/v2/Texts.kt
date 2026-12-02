@@ -344,6 +344,14 @@ object TripNoteText {
 
     fun stillWaiting(waitingSinceMs: Long?, nowMs: Long): Boolean = waitingSinceMs != null && nowMs - waitingSinceMs >= STALE_WAIT_MS
 
+    /**
+     * Walked away instead of taking the bus (review list #24): this much further from where you get on than when you
+     * started waiting. Asked at once, not after the hour.
+     */
+    const val WALKED_AWAY_M = 500.0
+
+    fun walkedAway(startM: Double?, nowM: Double?): Boolean = startM != null && nowM != null && nowM - startM >= WALKED_AWAY_M
+
     /** "Near the stop" for the notification's I'm off button: this close, or the stop's wake distance if that's further. */
     const val NEAR_M = 300.0
 
@@ -535,6 +543,15 @@ object SleepText {
         val line = listOfNotNull("${duration(weekMs)} this week", lastRideMs?.let { "last ride ${duration(it)}" })
         return SleepUi("You slept ${duration(monthMs)} on the bus this month", line.joinToString(" · "))
     }
+
+    /** The first days of a month (review list #12): last month's total, to share while there's a month to show. */
+    const val MONTH_END_DAYS = 2
+
+    /** "November: you slept 14 h on the bus" / "Share it"; null with nothing slept then. */
+    fun monthEnd(month: java.time.Month, ms: Long): SleepUi? = if (ms < 60_000) null else SleepUi(
+        "${month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)}: you slept ${duration(ms)} on the bus",
+        "Share it",
+    )
 
     /** "25 min", "2 h 10 min", "14 h" (whole hours from 10 h), "0 min". */
     fun duration(ms: Long): String {
