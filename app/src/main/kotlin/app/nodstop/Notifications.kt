@@ -43,6 +43,8 @@ object Notifications {
     const val ID_BUS_CLOSE = 9
     /** A trip waiting an hour without a bus (ideas round 3). */
     const val ID_STILL_WAITING = 10
+    /** AT turned down the key during a trip (review list #23). */
+    const val ID_AT_KEY = 11
 
     /** Android 16 Live Updates: promoted to the lock screen and status bar. */
     private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
@@ -302,6 +304,19 @@ object Notifications {
             .setColor(ACCENT)
             .build()
         post(ctx, ID_PAUSED, n)
+    }
+
+    /** AT turned down the key during a trip (review list #23): once, silent, to Settings. */
+    fun atKeyRejected(ctx: Context) {
+        val n = Notification.Builder(ctx, CH_TRIP)
+            .setSmallIcon(R.drawable.ic_tile)
+            .setContentTitle("Live bus times stopped")
+            .setContentText("Auckland Transport didn't accept your key. Settings → Live buses to check it. Your alarm still works.")
+            .setStyle(Notification.BigTextStyle())
+            .setContentIntent(openApp(ctx))
+            .setAutoCancel(true)
+            .build()
+        post(ctx, ID_AT_KEY, n)
     }
 
     /** A trip waiting an hour without a bus (ideas round 3): stop it, after unlocking, or tap to keep it. */

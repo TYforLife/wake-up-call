@@ -112,4 +112,15 @@ class TripVerdictTest {
         assertEquals(local, app.nodstop.data.TraceLogger.startOf("trip-20261130-221500.jsonl"))
         assertEquals(null, app.nodstop.data.TraceLogger.startOf("other.jsonl"))
     }
+
+    @Test
+    fun `why Android closed the app during the trip, in words, and nothing when it closed itself`() {
+        assertEquals("to free memory", TripVerdict.exitWords(3, 0))
+        assertEquals("it was stopped, likely by the phone's battery manager", TripVerdict.exitWords(2, 9))
+        assertEquals("an app update", TripVerdict.exitWords(16, 0))
+        assertEquals(null, TripVerdict.exitWords(1, 0), "it closed itself")
+        assertEquals(null, TripVerdict.exitWords(10, 0), "you closed it")
+        val line = TripVerdict.exits(listOf(TraceEvent(7_000, TripVerdict.EXIT, msg = "to free memory")), { "7:52" }).single()
+        assertEquals(VerdictLine("", "Android closed Sleepers at 7:52", "To free memory", true), line)
+    }
 }

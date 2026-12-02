@@ -10,6 +10,20 @@ import android.graphics.RectF
 import android.graphics.Shader
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -65,23 +79,39 @@ internal fun SleepersMap(
     onMapLoaded: () -> Unit = {},
     content: @Composable @GoogleMapComposable () -> Unit = {},
 ) {
-    GoogleMap(
-        modifier = modifier,
-        cameraPositionState = camera,
-        googleMapOptionsFactory = { GoogleMapOptions().liteMode(lite) },
-        uiSettings = MapUiSettings(
-            compassEnabled = rotate, mapToolbarEnabled = false, myLocationButtonEnabled = false, zoomControlsEnabled = false,
-            rotationGesturesEnabled = rotate, tiltGesturesEnabled = false, indoorLevelPickerEnabled = false,
-        ),
-        properties = MapProperties(isTrafficEnabled = traffic),
-        contentPadding = padding,
-        mapColorScheme = if (colors.dark) ComposeMapColorScheme.DARK else ComposeMapColorScheme.LIGHT,
-        onMapClick = onMapClick,
-        onPOIClick = onPOIClick,
-        onMapLoaded = onMapLoaded,
-        content = content,
-    )
+    // A map that never loads says why it might not have (review list #23): when Google's trial ends or the key is
+    // refused, every map goes blank. The ring never needs the map.
+    var loaded by remember { mutableStateOf(false) }
+    var waited by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(MAP_LOAD_WAIT_MS); waited = true }
+    Box(modifier) {
+        GoogleMap(
+            modifier = Modifier.fillMaxSize(),
+            cameraPositionState = camera,
+            googleMapOptionsFactory = { GoogleMapOptions().liteMode(lite) },
+            uiSettings = MapUiSettings(
+                compassEnabled = rotate, mapToolbarEnabled = false, myLocationButtonEnabled = false, zoomControlsEnabled = false,
+                rotationGesturesEnabled = rotate, tiltGesturesEnabled = false, indoorLevelPickerEnabled = false,
+            ),
+            properties = MapProperties(isTrafficEnabled = traffic),
+            contentPadding = padding,
+            mapColorScheme = if (colors.dark) ComposeMapColorScheme.DARK else ComposeMapColorScheme.LIGHT,
+            onMapClick = onMapClick,
+            onPOIClick = onPOIClick,
+            onMapLoaded = { loaded = true; onMapLoaded() },
+            content = content,
+        )
+        if (waited && !loaded) Text(
+            "Map didn't load. No signal, or the Maps key or Google billing needs a look.",
+            style = MaterialTheme.typography.bodySmall, color = ComposeColor.White,
+            modifier = Modifier.align(Alignment.Center).padding(24.dp)
+                .background(ComposeColor(0xCC000000), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+        )
+    }
 }
+
+/** How long a map may take to load before it says it didn't. */
+private const val MAP_LOAD_WAIT_MS = 10_000L
 
 /** Sleepers' marks as Google draws its own: discs, the blue dot and its heading beam. Made once per colours. */
 internal class MapIcons(ctx: Context, c: MapPalette.Colors, private val density: Float) {
