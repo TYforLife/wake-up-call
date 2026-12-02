@@ -183,6 +183,11 @@ class PlannerTest {
     }
 
     @Test
+    fun `the timetable's last day - for "update Sleepers" before it runs out (review list 14)`() {
+        assertEquals(20271231, tt.lastDate)
+    }
+
+    @Test
     fun `another bus that gets you there sooner - only when it arrives first (F22)`() {
         val harbour = at("Test Harbour Station A")
         val museum = at("Test Museum")

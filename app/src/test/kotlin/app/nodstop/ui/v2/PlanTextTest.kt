@@ -144,4 +144,13 @@ class PlanTextTest {
         assertEquals("Missed the 8:04? Next NX2 8:12", PlanText.liveWaitLine("NX2", deps, emptyMap(), s(8, 0), s(8, 8)), "without AT: the question")
         assertEquals("NX2 due 8:04, then 8:13", PlanText.liveWaitLine("NX2", deps, mapOf(s(8, 12) to s(8, 13)), s(8, 0), s(8, 2)), "only the next one's live time says live")
     }
+
+    @Test
+    fun `the bundled timetable running out - a week ahead, and after (review list 14)`() {
+        val day = java.time.LocalDate.of(2026, 12, 7)
+        assertEquals(null, PlanText.timetableEnds(20261231, day))
+        assertEquals("This version's timetable ends 14 Dec: update Sleepers soon.", PlanText.timetableEnds(20261214, day))
+        assertEquals("This version's timetable ended 5 Dec: update Sleepers to see buses.", PlanText.timetableEnds(20261205, day))
+        assertEquals(null, PlanText.timetableEnds(null, day))
+    }
 }

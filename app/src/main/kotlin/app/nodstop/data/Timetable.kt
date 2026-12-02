@@ -51,6 +51,9 @@ class Timetable(
         }
     }
 
+    /** The last day any bus runs in this timetable (yyyymmdd), or null when it has no services (review list #14). */
+    val lastDate: Int? get() = services.maxOfOrNull { s -> maxOf(s.end, s.added.maxOrNull() ?: 0) }
+
     /** When [trip] is at the stop at [pos] of its pattern. */
     fun at(trip: Trip, pos: Int): Int = trip.departS + profiles[trip.profile][pos]
 
