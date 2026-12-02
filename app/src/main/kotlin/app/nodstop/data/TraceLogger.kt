@@ -89,7 +89,8 @@ class TraceLogger(private val context: Context) {
      */
     fun ringOutcomes(sinceMs: Long): List<TripVerdict.Outcome> {
         val cache = context.getSharedPreferences("rings", Context.MODE_PRIVATE)
-        val files = dir.listFiles { f -> f.name.startsWith("trip-") && f.name.endsWith(".jsonl") && f.lastModified() >= sinceMs }.orEmpty()
+        // By when the ride began (its name), not when its log last changed: a rating written the next day doesn't move it.
+        val files = dir.listFiles { f -> f.name.startsWith("trip-") && f.name.endsWith(".jsonl") && (startOf(f.name) ?: f.lastModified()) >= sinceMs }.orEmpty()
         val edit = cache.edit()
         val out = files.flatMap { f ->
             val len = f.length()
@@ -142,5 +143,14 @@ class TraceLogger(private val context: Context) {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         return Intent.createChooser(send, "Share ${f.name}")
+    }
+
+    companion object {
+        /** When a trip log's ride began, from its name ("trip-20261130-221500.jsonl"), or null for another name. */
+        fun startOf(name: String): Long? = try {
+            SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).parse(name.removePrefix("trip-").removeSuffix(".jsonl"))?.time
+        } catch (_: java.text.ParseException) {
+            null
+        }
     }
 }

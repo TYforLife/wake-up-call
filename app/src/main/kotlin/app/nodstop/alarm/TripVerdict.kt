@@ -30,6 +30,11 @@ object TripVerdict {
         return s.stops().mapNotNull { leg -> line(s.names[leg], s.ringsAt(leg), s.ended[leg], s.done, s.arrived[leg]) }
     }
 
+    /** The note a pretend ride's log starts with (Debug's simulated trip): it doesn't count as a ride. */
+    const val SIMULATED = "simulated trip"
+
+    private fun simulated(events: List<TraceEvent>) = events.any { it.k == "note" && it.msg == SIMULATED }
+
     /** The trip log's battery lines ([app.nodstop.data.TraceLogger.battery]). */
     const val BATTERY = app.nodstop.engine.Trace.BATTERY
 
@@ -38,6 +43,7 @@ object TripVerdict {
      * "in 38 min". Null without two lines, or when the phone charged on the way (the count would mean nothing).
      */
     fun battery(events: List<TraceEvent>): VerdictLine? {
+        if (simulated(events)) return null
         val lines = events.filter { it.k == BATTERY }.mapNotNull { e -> e.msg?.split(',')?.let { p -> p[0].toIntOrNull()?.let { Triple(e.t, it, p.size > 1) } } }
         if (lines.size < 2 || lines.any { it.third }) return null
         val used = (lines.first().second - lines.last().second).coerceAtLeast(0)
@@ -53,6 +59,7 @@ object TripVerdict {
      * passed without a ring. A stop you ended yourself, or a trip cut off, isn't counted: nothing to say either way.
      */
     fun outcomes(events: List<TraceEvent>): List<Outcome> {
+        if (simulated(events)) return emptyList()
         val s = scan(events) ?: return emptyList()
         return s.stops().mapNotNull { leg ->
             val ring = s.ringsAt(leg).firstOrNull()

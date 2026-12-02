@@ -101,4 +101,15 @@ class TripVerdictTest {
         assertEquals(null, TripVerdict.battery(listOf(bat(0, "87"), bat(60_000, "90,c"))), "charged on the way")
         assertEquals(null, TripVerdict.battery(listOf(bat(0, "87"))), "the trip didn't end")
     }
+
+    @Test
+    fun `a pretend ride counts for nothing - not in the week, not its battery`() {
+        val sim = TraceEvent(0, "note", msg = TripVerdict.SIMULATED)
+        val events = listOf(start(), sim, out(1, 0), rang(10_000), ringd(10_500, good), arrived(52_000, 0), out(53_000, 1))
+        assertEquals(emptyList<TripVerdict.Outcome>(), TripVerdict.outcomes(events))
+        assertEquals(null, TripVerdict.battery(listOf(sim, TraceEvent(0, TripVerdict.BATTERY, msg = "87"), TraceEvent(60_000, TripVerdict.BATTERY, msg = "80"))))
+        val local = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).parse("20261130-221500")!!.time
+        assertEquals(local, app.nodstop.data.TraceLogger.startOf("trip-20261130-221500.jsonl"))
+        assertEquals(null, app.nodstop.data.TraceLogger.startOf("other.jsonl"))
+    }
 }
