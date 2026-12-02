@@ -191,6 +191,10 @@ new, or repeats something, add it here in the same PR.
   his map icon himself, which changes the brand rule for that marker only.
 - 2026-12-01: doze at the stop (F19) is "not a ring but a buzz maybe. Make it customizable to 1 minute". Only the
   stop's alarm rings; other heads-ups buzz.
+- 2026-12-02, how he wants ideas: "No need to make the PR. I was asking you to identify them. Keep finding fixes,
+  improvement, and ideas… Then, pause and I'll review the list." When he asks to ideate or find things, list them for
+  his review first (a file he can read on the phone), and build only what he picks or ranks. "Do all, merge them"
+  is for work he asked for, not for ideas. Then: "Rank them on priority, and start working through them one by one."
 - 2026-12-02: a stop set on Set a stop between #100 (the Google map) and this fix was saved about 100 m south of
   the pin: the map's top-only padding moved Google's camera centre. Fixed, with a check (`ArchitectureTest`). Tell him
   to look at stops he set since 2026-12-01 and drag any that are off.
