@@ -54,4 +54,16 @@ class OffRoadTest {
         val r = Harness().run(FixPlan(untilS = 300.0).inputs(sim, T0, listOf(Trips.leg(north.point(1))), Random(1)), ackAfterMs = 5_000)
         assertEquals(null, firstOffS(r))
     }
+
+    @Test
+    fun `off the road is words only - the alarm never reads it (review list 15)`() {
+        val src = java.io.File("src/main/kotlin/app/nodstop/engine/Engine.kt").readText()
+        // Written in one place (the state), read in one place (the status's offRoad); nothing else touches it.
+        val uses = Regex("""offCourseSinceMs""").findAll(src).count()
+        assertEquals(4, uses, "offCourseSinceMs: declared, carried forward where it is set, and read only by offRoad()")
+        val calls = Regex("""\boffRoad\(""").findAll(src).count()
+        assertEquals(2, calls, "offRoad(): defined, and called only where the status is built")
+        val status = src.substring(src.indexOf("fun status("))
+        assertTrue("offRoad = offRoad(" in status, "offRoad is read only into the status")
+    }
 }

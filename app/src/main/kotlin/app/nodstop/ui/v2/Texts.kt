@@ -150,15 +150,20 @@ object CompactSheetText {
             s.phase == Phase.RINGING -> listOf(stop, "ringing")
             s.phase == Phase.AWAKE || s.phase == Phase.DONE -> listOf("Get off at $stop")
             gpsLost -> listOfNotNull(stop, "GPS lost", alarmAt?.let { "alarm by $it" })
-            transfer -> listOf(stop, "waiting for $v ${t.legIndex + 1}")
-            s.phase == Phase.WAITING -> listOf(stop, "waiting for the $v")
+            // The wait line, as the sheet and notification say it (review list #19).
+            transfer -> listOf(stop, t.waitLine ?: "waiting for $v ${t.legIndex + 1}")
+            s.phase == Phase.WAITING -> listOf(stop, t.waitLine ?: "waiting for the $v")
+            // A wrong bus or way, where your eyes are when the map is big (review list #20).
+            s.phase == Phase.RIDING && t.otherBus?.reachesStop == false -> listOf("You're on the ${t.otherBus.route}", "not to $stop")
+            s.phase == Phase.RIDING && s.offRoad && !t.onYourBus -> listOf(stop, "off your $v's road?")
             else -> listOfNotNull(
                 stop,
                 s.etaS?.let(TripSheetText::minutes) ?: s.distanceM?.let { TripService.distance(it) },
                 aimAt?.let { "alarm $it" },
             )
         }
-        return CompactSheetUi(parts.joinToString(" · "), gpsLost, action)
+        val warn = s.phase == Phase.RIDING && (t.otherBus?.reachesStop == false || (s.offRoad && !t.onYourBus))
+        return CompactSheetUi(parts.joinToString(" · "), gpsLost || warn, action)
     }
 }
 
@@ -500,14 +505,22 @@ object SleepCardText {
 
 /** The week's proof that it works (roadmap moment 9): it stays on the phone, from the trip logs. */
 object RingWeekText {
-    /** "This week: 9 stops, all woken in time" / "41 s before your stop on average"; null before any stop counts. */
+    /**
+     * "This week: 9 stops, all woken in time" / "8 of 9 rang 30–60 s before your stop": BACKLOG's own measure of
+     * winning (review list #10), not an average that can hide a 10 s ring and a 90 s one. Null before any stop counts.
+     */
     fun of(o: List<app.nodstop.alarm.TripVerdict.Outcome>): SleepUi? {
         if (o.isEmpty()) return null
         val ok = o.count { it.inTime }
         val title = if (ok == o.size) "This week: ${o.size} stop${if (o.size == 1) "" else "s"}, ${if (o.size == 1) "woken" else "all woken"} in time"
         else "This week: $ok of ${o.size} stops woken in time"
         val leads = o.mapNotNull { it.leadMs?.takeIf { l -> l >= 0 } }
-        val line = if (leads.isEmpty()) "Each ring is in the trip log" else "${(leads.average() / 1000).roundToInt()} s before your stop on average"
+        val inWindow = leads.count { it in 30_000L..60_000L }
+        val line = when {
+            leads.isEmpty() -> "How early shows after each ride"
+            inWindow == leads.size -> "${if (leads.size == 1) "It" else "All"} rang 30–60 s before your stop"
+            else -> "$inWindow of ${leads.size} rang 30–60 s before your stop"
+        }
         return SleepUi(title, line)
     }
 }

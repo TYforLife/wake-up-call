@@ -52,6 +52,9 @@ class SetupTextTest {
     fun `Settings - the alarm sound line`() {
         assertEquals("Beeps", SetupText.sound(null, null))
         assertEquals("Chime", SetupText.sound("CHIME", null))
+        // Settings names the bus-close buzz beside the sound, so it can be found (review list #8).
+        assertEquals("Chime · buzz 2 min before your bus", SetupText.alarmAndBuzzes("Chime", 2))
+        assertEquals("Chime · no bus buzz", SetupText.alarmAndBuzzes("Chime", 0))
         assertEquals("Pūkeko", SetupText.sound("PUKEKO", null))
         assertEquals("Beeps", SetupText.sound("SIREN", null), "a sound that's gone: the beeps")
         assertEquals("Your own: wake.mp3", SetupText.sound("CUSTOM", "wake.mp3"))

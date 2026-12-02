@@ -294,8 +294,10 @@ class TextsTest {
     @Test
     fun `this week's alarms - all in time, or how many, and how early on average (roadmap moment 9)`() {
         fun o(inTime: Boolean, s: Long?) = app.nodstop.alarm.TripVerdict.Outcome(inTime, s?.let { it * 1000 })
-        assertEquals(SleepUi("This week: 3 stops, all woken in time", "41 s before your stop on average"), RingWeekText.of(listOf(o(true, 38), o(true, 44), o(true, 41))))
-        assertEquals(SleepUi("This week: 2 of 3 stops woken in time", "40 s before your stop on average"), RingWeekText.of(listOf(o(true, 40), o(true, null), o(false, null))))
+        assertEquals(SleepUi("This week: 3 stops, all woken in time", "All rang 30–60 s before your stop"), RingWeekText.of(listOf(o(true, 38), o(true, 44), o(true, 41))))
+        assertEquals(SleepUi("This week: 3 stops, all woken in time", "2 of 3 rang 30–60 s before your stop"), RingWeekText.of(listOf(o(true, 38), o(true, 90), o(true, 41))), "one 90 s early")
+        assertEquals(SleepUi("This week: 2 of 3 stops woken in time", "It rang 30–60 s before your stop"), RingWeekText.of(listOf(o(true, 40), o(true, null), o(false, null))))
+        assertEquals("How early shows after each ride", RingWeekText.of(listOf(o(true, null)))?.line)
         assertEquals("This week: 1 stop, woken in time", RingWeekText.of(listOf(o(true, null)))?.title)
         assertEquals(null, RingWeekText.of(emptyList()))
     }
@@ -323,5 +325,18 @@ class TextsTest {
         assertEquals(false, TripNoteText.stillWaiting(0L, 59 * 60_000L))
         assertEquals(true, TripNoteText.stillWaiting(0L, 60 * 60_000L))
         assertEquals(false, TripNoteText.stillWaiting(null, 120 * 60_000L), "not waiting")
+    }
+
+    @Test
+    fun `the folded sheet and widget say what the full sheet says - the wait line and the warnings (review list 19, 20)`() {
+        val waiting = trip(status(phase = Phase.WAITING)).copy(waitLine = "NX2 due 8:09 · live")
+        assertEquals("Harbour St · NX2 due 8:09 · live", CompactSheetText.of(waiting, clock).line)
+        assertEquals("Harbour St · waiting for bus 2", CompactSheetText.of(trip(status(phase = Phase.WAITING)), clock).line, "no line known: as before")
+        val wrong = trip(status()).copy(otherBus = app.nodstop.data.LiveMatch.OtherBus("82", reachesStop = false))
+        assertEquals("You're on the 82 · not to Harbour St", CompactSheetText.of(wrong, clock).line)
+        assertEquals(true, CompactSheetText.of(wrong, clock).danger)
+        val off = trip(status().copy(offRoad = true))
+        assertEquals("Harbour St · off your bus's road?", CompactSheetText.of(off, clock).line)
+        assertEquals(false, CompactSheetText.of(off.copy(onYourBus = true), clock).danger, "AT sees you on yours")
     }
 }

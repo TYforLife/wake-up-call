@@ -67,7 +67,8 @@ object Notifications {
             },
         )
         nm.createNotificationChannel(
-            NotificationChannel(CH_AT_STOP, "At your stop", NotificationManager.IMPORTANCE_HIGH).apply {
+            // Created once by id; the name and description update in Android's settings when they change.
+            NotificationChannel(CH_AT_STOP, "Heads-ups while you ride", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "One light buzz when the bus is at your stop, or when your bus is close while you wait"
                 setSound(null, null)
                 enableVibration(false) // the app buzzes once itself, through Do Not Disturb

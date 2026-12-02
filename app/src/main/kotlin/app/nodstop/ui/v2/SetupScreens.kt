@@ -106,7 +106,8 @@ fun SettingsScreen(ui: SettingsUi, a: SettingsActions, modifier: Modifier = Modi
             ScreenTitle("Settings")
             Spacer(Modifier.height(12.dp))
             ListRow("Home and work", ui.homeWork, onClick = a.homeWork, trailing = { Chevron() })
-            ListRow("Alarm sound", ui.sound, onClick = a.sound, trailing = { Chevron() })
+            // The sound and the bus-close buzz (F19) live on one screen: both named here so the buzz can be found.
+            ListRow("Alarm and buzzes", ui.sound, onClick = a.sound, trailing = { Chevron() })
             ListRow("Live buses", ui.liveBuses, onClick = a.liveBuses, trailing = { Chevron() })
             SwitchRow("Quiet other notifications", "While the screen is off, on a trip", ui.quiet, a.quiet)
             SwitchRow("Ring out loud after 60 s", "If vibration didn't wake you", ui.speaker, a.speaker)
