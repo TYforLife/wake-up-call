@@ -1,6 +1,13 @@
 package app.nodstop.ui.v2
 
 import androidx.compose.foundation.border
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import app.nodstop.engine.CoordParser
+import app.nodstop.data.TransitData
+import app.nodstop.data.Departures
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -180,17 +187,17 @@ fun AlarmAwakeHost(
         val route = t?.let { tr -> routes.firstOrNull { it.name == tr.routeName } }
         val walkAfter = route?.walkAfter?.seconds
         // The bus after this one, when Plan a trip knows it: where you get on, the walk, its next departure (ideas round 5).
-        val ctx = androidx.compose.ui.platform.LocalContext.current
-        val nextLeg by androidx.compose.runtime.produceState<NextLegUi?>(null, route, t?.legIndex) {
+        val ctx = LocalContext.current
+        val nextLeg by produceState<NextLegUi?>(null, route, t?.legIndex) {
             val d = t?.let { route?.legs?.getOrNull(it.legIndex + 1) } ?: return@produceState
             val bus = d.bus ?: return@produceState
-            val board = d.boardCoords?.let { app.nodstop.engine.CoordParser.parse(it) }
+            val board = d.boardCoords?.let { CoordParser.parse(it) }
             val walkS = d.walk?.seconds
-            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                val ix = app.nodstop.data.TransitData.get(ctx)
-                val tt = app.nodstop.data.TransitData.timetable(ctx)
+            value = withContext(Dispatchers.IO) {
+                val ix = TransitData.get(ctx)
+                val tt = TransitData.timetable(ctx)
                 val from = java.time.LocalTime.now().toSecondOfDay() + (t.status.etaS ?: 0.0).toInt() + (walkS ?: 0)
-                val dep = if (ix != null && tt != null && board != null) app.nodstop.data.Departures.next(ix, tt, board, bus, java.time.LocalDate.now(), from, count = 1).firstOrNull() else null
+                val dep = if (ix != null && tt != null && board != null) Departures.next(ix, tt, board, bus, java.time.LocalDate.now(), from, count = 1).firstOrNull() else null
                 NextLegUi(bus, d.boardName ?: "the next stop", walkS, dep)
             }
         }

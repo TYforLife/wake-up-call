@@ -140,12 +140,11 @@ class TripService : Service() {
     private var yourTrip: Pair<Int, String>? = null
     /** AT's departures of the bus you're waiting for: leg, when fetched, timetabled → AT's time (s after midnight). */
     private var liveDeps: Triple<Int, Long, Map<Int, Int>>? = null
-    /** Runs AT cancelled (leg, when, timetabled departures), and the ones already buzzed for (BACKLOG F20). */
+    /** Runs AT cancelled (leg, when, timetabled departures) (BACKLOG F20). */
     private var cancelledDeps: Triple<Int, Long, Set<Int>>? = null
-    private val cancelBuzzed = HashSet<Pair<Int, Int>>()
 
-    /** "Live bus times stopped" was said on this trip. */
-    private var keyRejectedSaid = false
+    /** What's been said while you wait, so each is said once (F19, F20, review list #23 and #24). */
+    private var nudges = WaitNudges()
 
     /** Where the bus you're waiting for was (leg, when, where), from AT. */
     private var comingBus: Triple<Int, Long, LatLng>? = null
@@ -332,15 +331,14 @@ class TripService : Service() {
         notes = RideNotes()
         src.start { fix -> notes.onFix(fix.tMs); input(Input.FixIn(fix.tMs, fix)) }
         handler.postDelayed(tick, TICK_MS)
-        yourTrip = null; liveDeps = null; comingBus = null; otherSeen = null; otherBus = null; dozeDeps = null; dozeBuzzed = null
-        cancelledDeps = null; cancelBuzzed.clear(); otherChecks = -1 to 0; keyRejectedSaid = false
-        staleFor = null; waitStartM = null
+        yourTrip = null; liveDeps = null; comingBus = null; otherSeen = null; otherBus = null; dozeDeps = null
+        cancelledDeps = null; otherChecks = -1 to 0; nudges = WaitNudges()
         liveJob?.cancel()
         liveJob = routesScope.launch {
             while (isActive) {
                 isolated("live buses") { pollLive() }
                 // Said once a trip, so live times don't just stop without a word (review list #23).
-                if (AtLive.rejected.value && !keyRejectedSaid) { keyRejectedSaid = true; Notifications.atKeyRejected(this@TripService) }
+                if (nudges.keyRejected(AtLive.rejected.value)) Notifications.atKeyRejected(this@TripService)
                 delay(LIVE_MS)
             }
         }
@@ -422,13 +420,13 @@ class TripService : Service() {
         if (out.status.phase == Phase.DONE) finishTrip(updated)
     }
 
-    /** Doze at the stop (BACKLOG F19): the departures the wait line found (leg, bus, times), and those buzzed for. */
+    /** Doze at the stop (BACKLOG F19): the departures the wait line found (leg, bus, times). */
     private var dozeDeps: Triple<Int, String, List<Int>>? = null
-    private var dozeBuzzed: Pair<Int, MutableSet<Int>>? = null
 
     /**
-     * One buzz when the bus you're waiting for is the chosen minutes away (BACKLOG F19): AT's time when fresh, else the
-     * timetable's. A buzz and a notification, never the alarm.
+     * While you wait (BACKLOG F19, F20): one buzz when the bus you're waiting for is the chosen minutes away (AT's time
+     * when fresh, else the timetable's), and one when it's cancelled, with the next option in words. A buzz and a
+     * notification, never the alarm.
      */
     private fun dozeBuzz(t: ActiveTrip, s: Status, nowMs: Long) {
         if (s.phase != Phase.WAITING) return
@@ -436,33 +434,14 @@ class TripService : Service() {
         val (depLeg, bus, departs) = dozeDeps ?: return
         val since = waitingSince?.takeIf { it.first == leg }?.second ?: return
         if (depLeg != leg) return
-        val leadS = app.settings.dozeBuzzMin.value * 60
         val clock = java.time.LocalTime.now().toSecondOfDay()
         val sinceS = clock - ((nowMs - since) / 1000).toInt()
         val live = liveDeps?.takeIf { it.first == leg && nowMs - it.second <= LIVE_FRESH_MS }?.third.orEmpty()
         val cancelled = cancelledDeps?.takeIf { it.first == leg && nowMs - it.second <= LIVE_FRESH_MS }?.third.orEmpty()
-        // The bus you're waiting for won't come (BACKLOG F20): one buzz, with the next option in words.
-        PlanText.nextCancelled(departs, live, clock, cancelled)?.takeIf { cancelBuzzed.add(leg to it) }?.let { c ->
-            val nextRunning = departs.filter { it !in cancelled }.map { live[it] ?: it }.filter { it >= clock - 60 }.minOrNull()
-            Notifications.busClose(this, "The ${PlanText.clock(c)} $bus is cancelled", nextRunning?.let { "Next $bus ${PlanText.clock(it)}" } ?: "No more $bus in the timetable soon")
-            buzz()
-        }
-        val done = dozeBuzzed?.takeIf { it.first == leg }?.second ?: mutableSetOf<Int>().also { dozeBuzzed = leg to it }
-        val d = DozeAtStop.due(departs.filter { it !in cancelled }, live, leadS, sinceS, clock, done) ?: return
-        done += d
-        val inMin = maxOf(1, ((live[d] ?: d) - clock + 30) / 60)
-        Notifications.busClose(this, "$bus in about $inMin min", HeadsUpText.busClose(live.containsKey(d)))
-        buzz()
+        val (gone, close) = nudges.atStop(leg, departs, live, cancelled, app.settings.dozeBuzzMin.value * 60, sinceS, clock)
+        gone?.let { Notifications.busClose(this, HeadsUpText.cancelled(bus, it.departS), HeadsUpText.nextRunning(bus, it.nextS)); buzz() }
+        close?.let { Notifications.busClose(this, "$bus in about ${it.inMin} min", HeadsUpText.busClose(it.live)); buzz() }
     }
-
-    /** The leg a "Still waiting?" was posted for, once per leg. */
-    private var staleFor: Int? = null
-
-    /** Faster than this, you're not walking away from the stop: you may be on the bus. */
-    private val WALK_MAX_KMH = 10.0
-
-    /** How far from where you get on you were when you started waiting for this leg (leg, metres). */
-    private var waitStartM: Pair<Int, Double>? = null
 
     /**
      * A trip waiting an hour without getting on a bus, or that you've walked well away from: one quiet "Still
@@ -471,14 +450,9 @@ class TripService : Service() {
     private fun stillWaiting(t: ActiveTrip, s: Status, nowMs: Long) {
         if (s.phase != Phase.WAITING || t.simulated) return
         val leg = t.legOffset + s.legIndex
-        if (staleFor == leg) return
         val board = t.routeId?.let { app.routes.get(it) }?.legs?.getOrNull(leg)?.boardCoords?.let { CoordParser.parse(it) }
-        val nowM = board?.let { b -> s.position?.let { Geo.distanceM(it, b) } }
-        if (nowM != null && waitStartM?.first != leg) waitStartM = leg to nowM
-        // At walking pace only: a bus pulling away before boarding is noticed isn't you walking off.
-        val away = (s.speedKmh ?: 0.0) < WALK_MAX_KMH && TripNoteText.walkedAway(waitStartM?.takeIf { it.first == leg }?.second, nowM)
-        if (!away && !TripNoteText.stillWaiting(waitingSince?.takeIf { it.first == leg }?.second, nowMs)) return
-        staleFor = leg
+        val boardM = board?.let { b -> s.position?.let { Geo.distanceM(it, b) } }
+        val away = nudges.stillWaiting(leg, waitingSince?.takeIf { it.first == leg }?.second, nowMs, boardM, s.speedKmh) ?: return
         Notifications.stillWaiting(this, t.legs.getOrNull(leg)?.name, walkedAway = away)
     }
 
