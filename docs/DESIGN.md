@@ -301,6 +301,9 @@ phone only, sent only to AT), `TripService` asks AT every 30 s (`AtLive`), only 
 - **The engine** (`Engine.onLive`): fresh for 2 min. It's the base of the time shown (§2.4; the sheet says "· live").
   It can only bring the alarm earlier (rule 6): its time left less the stop's lead, never sooner than the bus could get
   there at V_MAX (`LiveTest`: 400 random trips with predictions wrong both ways; a ring is never later than without).
+- **AT's notices** (BACKLOG F50, `LiveMatch.alertsFor`): once a trip, the whole service alerts feed (nothing about you
+  sent), matched on the phone to the stops still to come (where you get on and off) and their buses; in force now,
+  your stops first. One notification, "AT notice on your trip", up to 3 headers. Words only.
 - Only the trip ids of runs that could be yours are sent, with your key; never where you are. A dead or slow AT changes
   nothing: the timetable, past rides and GPS carry on.
 

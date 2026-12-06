@@ -333,11 +333,12 @@ class TripService : Service() {
         src.start { fix -> notes.onFix(fix.tMs); input(Input.FixIn(fix.tMs, fix)) }
         handler.postDelayed(tick, TICK_MS)
         yourTrip = null; liveDeps = null; comingBus = null; otherSeen = null; otherBus = null; dozeDeps = null
-        cancelledDeps = null; occupancyDeps = null; otherChecks = -1 to 0; nudges = WaitNudges()
+        cancelledDeps = null; occupancyDeps = null; otherChecks = -1 to 0; nudges = WaitNudges(); noticesChecked = false
         liveJob?.cancel()
         liveJob = routesScope.launch {
             while (isActive) {
                 isolated("live buses") { pollLive() }
+                if (!noticesChecked) isolated("AT notices") { checkNotices() }
                 // Said once a trip, so live times don't just stop without a word (review list #23).
                 if (nudges.keyRejected(AtLive.rejected.value)) Notifications.atKeyRejected(this@TripService)
                 delay(LIVE_MS)
@@ -570,6 +571,30 @@ class TripService : Service() {
             }
             else -> Unit
         }
+    }
+
+    /** AT's notices were looked at for this trip (BACKLOG F50). */
+    private var noticesChecked = false
+
+    /**
+     * AT's notices for your trip (BACKLOG F50), before you sleep: once a trip, once the stop index has loaded, the whole
+     * alerts feed (nothing about you is sent), matched to the stops and buses still to come. Words only.
+     */
+    private suspend fun checkNotices() {
+        val key = app.settings.atKey.value ?: return
+        val t = trip ?: return
+        val ix = index ?: return
+        noticesChecked = true
+        if (t.simulated) return
+        val drafts = t.routeId?.let { app.routes.get(it) }?.legs
+        val ahead = (t.legOffset + state.legIndex until t.legs.size).toList()
+        val code = { p: LatLng? -> p?.let { ix.nearestStop(it, TransitIndex.STOP_M)?.code } }
+        val stops = ahead.flatMap { i -> listOf(code(t.legs[i].stop), code(drafts?.getOrNull(i)?.boardCoords?.let { CoordParser.parse(it) })) }.filterNotNull().toSet()
+        val routes = ahead.mapNotNull { drafts?.getOrNull(it)?.bus }.toSet()
+        if (stops.isEmpty() && routes.isEmpty()) return
+        val feed = AtLive.alerts(key) ?: return
+        val found = LiveMatch.alertsFor(feed.alerts, stops, routes, System.currentTimeMillis() / 1000)
+        HeadsUpText.notices(found.map { it.header })?.let { (title, text) -> Notifications.atNotice(this, title, text) }
     }
 
     /**

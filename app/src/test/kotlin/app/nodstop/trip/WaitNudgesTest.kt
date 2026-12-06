@@ -53,6 +53,13 @@ class WaitNudgesTest {
     }
 
     @Test
+    fun `AT's notices - the first as the line, up to three (F50)`() {
+        assertNull(HeadsUpText.notices(emptyList()))
+        assertEquals("AT notice on your trip" to "Stops moved: Route 805", HeadsUpText.notices(listOf("Stops moved: Route 805")))
+        assertEquals("a\nb\nc", HeadsUpText.notices(listOf("a", "b", "c", "d"))?.second)
+    }
+
+    @Test
     fun `off, no buzz`() {
         assertNull(WaitNudges().atStop(0, deps, emptyMap(), emptySet(), 0, waiting, s(8, 3)).second)
     }

@@ -265,6 +265,8 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
   built: offering to wake you a stop earlier for a tight change (tap the stop on the map does it by hand).
 - [x] **F51. Seats** (2026-12-02): while you wait with the AT key, "NX2 due 8:09 · standing room only · the 8:17
   has seats" (AT's occupancy for the next two runs; said only when you'd stand). Words only.
+- [x] **F50. AT's notices on your trip** (2026-12-06): once a trip, with the AT key, "AT notice on your trip: Stops
+  moved: Route 805 - Ngataringa Road" when a notice in force names your stop or your bus. Words only.
 - [ ] **F17. Battery saver.** Slower GPS far from your stop, back to 1–2 s near it. A slower rate may only make the
   failsafe fire earlier; the property tests run with it. Battery per trip measured on the A17.
 - [ ] **F26. More saved places** (gym, a friend's), "if clean": only if it reuses Home and work's code as one list

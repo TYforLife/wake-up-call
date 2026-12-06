@@ -191,6 +191,18 @@ object HeadsUpText {
     fun busClose(live: Boolean, region: app.nodstop.data.Regions.Region = app.nodstop.data.Regions.here): String =
         "Time to stand${region.hail?.let { " and $it" }.orEmpty()} · ${if (live) "live" else "timetable"}"
 
+    /**
+     * AT's notices for your trip (BACKLOG F50), before you sleep: the first in the title, the rest (up to [MAX_NOTICES])
+     * below. Null when there are none.
+     */
+    fun notices(headers: List<String>): Pair<String, String>? {
+        if (headers.isEmpty()) return null
+        val more = headers.drop(1).take(MAX_NOTICES - 1)
+        return "AT notice on your trip" to (listOf(headers[0]) + more).joinToString("\n")
+    }
+
+    const val MAX_NOTICES = 3
+
     /** Your bus won't come (BACKLOG F20): "The 8:04 NX2 is cancelled". */
     fun cancelled(bus: String, departS: Int): String = "The ${PlanText.clock(departS)} $bus is cancelled"
 
