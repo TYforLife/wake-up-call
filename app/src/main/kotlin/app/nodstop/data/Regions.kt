@@ -21,7 +21,7 @@ object Regions {
         Region(
             "Auckland · Tāmaki Makaurau", "Auckland Transport",
             "Kia ora, Auckland. Sleep on the bus: we'll wake you before your stop, and long before you move to Australia.",
-            tagOff = "Tag off your HOP card", hail = "wave it down", bell = "Press the bell",
+            tagOff = "Tag off your card or phone", hail = "wave it down", bell = "Press the bell",
         ),
     )
 

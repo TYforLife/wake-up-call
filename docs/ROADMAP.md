@@ -128,7 +128,7 @@ step is in brackets.
 - **Next:**
   - **G2. Google's walking route and time** from the stop to where you're going, or to your next bus [Routes, walking].
   - ✓ **F21. Transfer guide** in the notification: "Walk 2 min to Queen St · NX2 due 8:09".
-  - ✓ On "You're awake": "Tag off your HOP card. Then walk 2 min to Queen St for the NX2 at 8:12", or "Then a 6 min
+  - ✓ On "You're awake": "Tag off your card or phone. Then walk 2 min to Queen St for the NX2 at 8:12", or "Then a 6 min
     walk" at the last stop.
   - **F31. Weather at your stop:** waits for a free source that fits.
 

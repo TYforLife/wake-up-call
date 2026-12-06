@@ -101,13 +101,13 @@ class TextsTest {
 
     @Test
     fun `awake for the stop, an early ring, an urgent ring, and a test ring`() {
-        assertEquals(AwakeUi("Get off at Harbour St", "About 45 s away. It's your last bus. Tag off your HOP card."), AwakeText.of(trip(status(phase = Phase.AWAKE, eta = 45.0))))
+        assertEquals(AwakeUi("Get off at Harbour St", "About 45 s away. It's your last bus. Tag off your card or phone."), AwakeText.of(trip(status(phase = Phase.AWAKE, eta = 45.0))))
         // What comes after the last bus: the walk Plan a trip found.
-        assertEquals("About 45 s away. It's your last bus. Tag off your HOP card. Then a 6 min walk.", AwakeText.of(trip(status(phase = Phase.AWAKE, eta = 45.0)), walkAfterS = 350).line)
+        assertEquals("About 45 s away. It's your last bus. Tag off your card or phone. Then a 6 min walk.", AwakeText.of(trip(status(phase = Phase.AWAKE, eta = 45.0)), walkAfterS = 350).line)
         val three = trip(status(phase = Phase.AWAKE, eta = 45.0, leg = 0), leg = 0, legs = listOf("A", "B", "C"))
-        assertEquals("About 45 s away. Then bus 2 to B. Tag off your HOP card.", AwakeText.of(three).line)
+        assertEquals("About 45 s away. Then bus 2 to B. Tag off your card or phone.", AwakeText.of(three).line)
         // The bus after this one, exactly (ideas round 5).
-        assertEquals("About 45 s away. Then walk 2 min to Queen St for the NX2 at 8:12. Tag off your HOP card.", AwakeText.of(three, nextLeg = NextLegUi("NX2", "Queen St", 100, 8 * 3600 + 12 * 60)).line)
+        assertEquals("About 45 s away. Then walk 2 min to Queen St for the NX2 at 8:12. Tag off your card or phone.", AwakeText.of(three, nextLeg = NextLegUi("NX2", "Queen St", 100, 8 * 3600 + 12 * 60)).line)
         assertEquals("Then the NX2 from Queen St at 8:12.", AwakeText.change(NextLegUi("NX2", "Queen St", 20, 8 * 3600 + 12 * 60)))
         assertEquals("Then the NX2 from Queen St.", AwakeText.change(NextLegUi("NX2", "Queen St", null, null)))
         val early = AwakeText.of(trip(status(phase = Phase.RIDING, ring = AlarmReason.FAILSAFE)))
@@ -303,8 +303,8 @@ class TextsTest {
     }
 
     @Test
-    fun `the buzzes say the region's own words - tag off your HOP card, wave it down (F46)`() {
-        assertEquals("Get off now · tag off your HOP card", HeadsUpText.atStop())
+    fun `the buzzes say the region's own words - tag off your card or phone, wave it down (F46)`() {
+        assertEquals("Get off now · tag off your card or phone", HeadsUpText.atStop())
         assertEquals("Time to stand and wave it down · live", HeadsUpText.busClose(live = true))
         val elsewhere = app.nodstop.data.Regions.Region("Elsewhere", "Op", "Hi")
         assertEquals("Get off now", HeadsUpText.atStop(elsewhere))

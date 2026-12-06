@@ -218,7 +218,7 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
 - [x] **F45. "You're off your bus's road."** (2026-12-01: "Off the 866's road · right bus?", `OffRoadTest`) On a bus Plan a trip knows, when your fixes stay well off its road (or the
   stop keeps getting further) while you move at bus speed, the sheet says so, so you notice the wrong bus or direction
   before you sleep. Without an AT key too. Words only; pure detection, tested against loops and GPS jitter.
-- [x] **F46. "Tag off your HOP card"** (2026-12-01; on every get-off, as AT's fares need) on the get-off nudge and "You're awake" at your last stop, and "wave it down" on
+- [x] **F46. "Tag off your card or phone"** (2026-12-01; on every get-off, as AT's fares need) on the get-off nudge and "You're awake" at your last stop, and "wave it down" on
   F19's buzz (P2, P3). Auckland's words from `Regions`.
 - [x] **F48. Battery per trip, measured** (2026-12-01): the trip log records the battery when it opens and ends, and
   Now's last trip says "Used 4% battery · in 38 min" (not when it charged on the way). The goal's "under 5% per
@@ -300,7 +300,7 @@ Kept, in the order they get built:
    before mine"), now that the bus's road knows every stop. Stored as a distance, so the engine doesn't change.
 2. **F45 "You're off your bus's road"**: without an AT key (every user until the relay), GPS alone can catch the
    wrong bus or the wrong direction before you fall asleep. Words only.
-3. **F46 "Tag off your HOP card"** on the last get-off, and "wave it down" on the bus-close buzz (P2, P3): a sleepy
+3. **F46 "Tag off your card or phone"** on the last get-off, and "wave it down" on the bus-close buzz (P2, P3): a sleepy
    rider who forgets to tag off pays the default fare. Auckland's words live with Auckland (`Regions`).
 4. **F47 The sleep card** (P5): "I slept 14 h on the bus in November" as an image to share. No map, no stops. The
    thing people post, and how Sleepers spreads.
@@ -322,7 +322,7 @@ Dropped, and why:
 Kept and built:
 - **Tap the trip sheet's alarm line** ("Wakes you 400 m before · about 7:45") to change when this stop wakes you: the
   same sheet as tapping the stop on the map, which few people would find (OWNER: "one tap from where he already is").
-- **What's after the last bus**, on "You're awake": "Tag off your HOP card. Then a 6 min walk." (Plan a trip's walk).
+- **What's after the last bus**, on "You're awake": "Tag off your card or phone. Then a 6 min walk." (Plan a trip's walk).
 
 Kept for later:
 - **F49. A pretend ride on first run** (for the public release, with F34): "See how it works: a 1-minute ride that
@@ -390,7 +390,7 @@ Kept and built:
 Ideas in the spirit of the Pūkeko alarm: what makes Nodstop feel made in Auckland, for sleepers.
 - **P1. Native birds as alarms:** tūī for morning rides, ruru (morepork) for the evening, from real recordings (his,
   or DOC's if the licence allows). Picked by time of day by default.
-- **P2. "Tag off your HOP card"** at the get-off nudge and on "You're awake" when it's your last stop, so a sleepy
+- **P2. "Tag off your card or phone"** at the get-off nudge and on "You're awake" when it's your last stop, so a sleepy
   rider doesn't pay the default fare. And "Cheers, driver".
 - **P3. "Wave it down":** Doze at the stop (F19) wakes you with "Your 866 is 2 min away: wave it down".
 - **P4. A little te reo Māori:** "Mōrena" in the morning, "Kia ora" otherwise, "Ka kite" when you get off. Te reo as

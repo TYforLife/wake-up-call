@@ -200,6 +200,9 @@ new, or repeats something, add it here in the same PR.
   to look at stops he set since 2026-12-01 and drag any that are off.
 - 2026-12-01: G0 done, but the free trial refuses quota changes. The trial can't charge him, so the caps go on when
   he upgrades the account; remind him then, before walks or Roads call Google.
+- 2026-12-06: "I use my phone paywave to hop into Auckland Transport buses." He pays by tapping his phone, not a HOP
+  card, so F46's "Tag off your HOP card" was wrong for him. It now says "Tag off your card or phone", which fits a HOP
+  card, a bank card and a phone (AT's contactless fares need a tag off too). Don't name one way to pay in the app's words.
 
 ## Things he has decided; don't change them unless he asks
 - **Name: Sleepers**, with a capital S (2026-11-25). The name people see comes from `Brand.NAME`; `ArchitectureTest`

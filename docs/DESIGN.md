@@ -574,7 +574,7 @@ The words come from pure, tested functions in `ui/v2/Texts.kt`, so the notificat
   where you get on, "NX2 due 7:43, then 7:51", or "Missed the 8:04? Next NX2 8:12" once one was due while you were
   there and left over 3 min ago (a question: it may be late). `TripService` works it out once a minute
   (`PlanText.waitLine`); the sheet shows the same line (BACKLOG F21, F22). Display only.
-- **At your stop**: the one-buzz nudge, "You're at Harbour St", "Get off now · tag off your HOP card" (the region's
+- **At your stop**: the one-buzz nudge, "You're at Harbour St", "Get off now · tag off your card or phone" (the region's
   own words, `Regions.Region.tagOff`, `HeadsUpText`; BACKLOG F46: a sleepy rider who forgets pays AT's default fare).
   "You're awake" says it too. On the same channel, doze at the stop
   (BACKLOG F19): while you wait for a bus Plan a trip knows, one buzz when it's the chosen minutes away (Off, 1, 2, 3
@@ -779,7 +779,7 @@ screen of a first run opens with the icon and the name instead of Back, and one 
 - **After "I'm awake"** (`awake`):
   - "Now", then what to do: get off and what comes next, or stay on after an early ring, and why. With a change
     Plan a trip knows: "Then walk 2 min to Queen St for the NX2 at 8:12." (the timetable's next departure after
-    you'd get there, `AwakeText.change`); at the last stop, "Tag off your HOP card. Then a 6 min walk."
+    you'd get there, `AwakeText.change`); at the last stop, "Tag off your card or phone. Then a 6 min walk."
   - Then While you slept as plain rows (tap one to share it), then Done.
 - **Routes** (`routes`): **Plan a trip** (PLAN Run 13, T4), like Google's:
   - From (Your location by default) and To, each with suggestions as you type: Home and Work, addresses, then AT

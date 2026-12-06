@@ -177,10 +177,10 @@ data class AwakeUi(
 
 /** The buzzes' words (the at-stop nudge, doze at the stop), with the region's own (BACKLOG F46). Pure. */
 object HeadsUpText {
-    /** "Tag off your HOP card" where the region's fares need it; null elsewhere. */
+    /** "Tag off your card or phone" where the region's fares need it; null elsewhere. */
     fun tagOff(region: app.nodstop.data.Regions.Region = app.nodstop.data.Regions.here): String? = region.tagOff
 
-    /** The at-stop nudge's line: "Get off now · tag off your HOP card". */
+    /** The at-stop nudge's line: "Get off now · tag off your card or phone". */
     fun atStop(region: app.nodstop.data.Regions.Region = app.nodstop.data.Regions.here): String =
         listOfNotNull("Get off now", region.tagOff?.replaceFirstChar { it.lowercase() }).joinToString(" · ")
 

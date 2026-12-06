@@ -42,7 +42,7 @@ class ModeWordsTest {
 
     @Test
     fun `awake on the train, the next ride's own word`() {
-        assertEquals("About 5 min away. Then ferry 2 to Devonport. Tag off your HOP card.", AwakeText.of(trip(Phase.AWAKE)).line)
+        assertEquals("About 5 min away. Then ferry 2 to Devonport. Tag off your card or phone.", AwakeText.of(trip(Phase.AWAKE)).line)
         assertEquals("Stay on the train", AwakeText.of(trip(Phase.RIDING).let { it.copy(status = it.status.copy(ringReason = AlarmReason.FAILSAFE)) }).headline)
     }
 
