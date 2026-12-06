@@ -72,6 +72,8 @@ class NowActions(
     val dismissLastTrip: () -> Unit = {},
     /** "Where to?": a one-off trip from one search (BACKLOG F25). */
     val whereTo: () -> Unit = {},
+    /** The selected route's other ways from here, like Google's list (BACKLOG F54). */
+    val otherWays: (String) -> Unit = {},
     /** Share this month's sleep as a card (BACKLOG F47). */
     val shareSleep: () -> Unit = {},
 )
@@ -114,6 +116,12 @@ fun NowIdle(ui: NowIdleUi, a: NowActions, modifier: Modifier = Modifier) {
             }
             ui.routes.forEachIndexed { i, r ->
                 RadioRow(r.title, r.problem ?: r.subtitle, r.id == selected?.id, { a.select(r.id) }, divider = i < ui.routes.lastIndex)
+            }
+            selected?.takeIf { it.problem == null }?.let { r ->
+                ListRow(
+                    "Other ways", "Every bus for ${r.title} from here", onClick = { a.otherWays(r.id) },
+                    leading = { Icon(NIcons.Routes, null, tint = c.fg) }, trailing = { Chevron() },
+                )
             }
             if (ui.routes.isNotEmpty()) ListRow(
                 "Where to?", "A one-off trip, from one search", onClick = a.whereTo, divider = false,

@@ -167,6 +167,14 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
             // No routes yet: home and work by address (PLAN Run 13, T5).
             addRoute = { go(Screen.HomeWork) },
             whereTo = { go(Screen.Plan()) },
+            // A saved route's other ways from here (BACKLOG F54): Plan a trip to where it goes, updating it when used.
+            otherWays = { id ->
+                routes.firstOrNull { it.id == id }?.let { r ->
+                    val (home, work) = saved()
+                    val last = r.legs.lastOrNull()?.let { l -> CoordParser.parse(l.coords)?.let { PlaceUi(l.name.ifBlank { "Last stop" }, "", it, PlaceUi.Kind.STOP) } }
+                    go(Screen.Plan(to = PlanText.destination(r.name, last, home, work), routeName = r.name))
+                }
+            },
             // The logs read and the image made off the main thread, so the tap never freezes (review list #17).
             shareSleep = {
                 shareScope.launch {

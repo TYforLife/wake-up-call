@@ -20,6 +20,18 @@ class PlanTextTest {
     )
 
     @Test
+    fun `a saved route's other ways go where it goes (F54)`() {
+        val home = PlaceUi("Home", "", app.nodstop.engine.LatLng(1.0, 1.0), PlaceUi.Kind.HOME)
+        val work = PlaceUi("Work", "", app.nodstop.engine.LatLng(2.0, 2.0), PlaceUi.Kind.WORK)
+        val last = PlaceUi("Symonds St", "", app.nodstop.engine.LatLng(3.0, 3.0), PlaceUi.Kind.STOP)
+        assertEquals(work, PlanText.destination("To work", last, home, work))
+        assertEquals(home, PlanText.destination("From work", last, home, work))
+        assertEquals(home, PlanText.destination("To home", last, home, work))
+        assertEquals(last, PlanText.destination("From work", last, null, work), "home not set: its last stop")
+        assertEquals(last, PlanText.destination("Gym", last, home, work))
+    }
+
+    @Test
     fun `an option folds its routes and says when it leaves again (F54)`() {
         val o = app.nodstop.data.Planner.Option(two, listOf(listOf("866", "865"), listOf("70")), listOf(hm(7, 52)))
         assertEquals(

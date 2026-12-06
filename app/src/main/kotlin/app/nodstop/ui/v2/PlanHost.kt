@@ -50,7 +50,7 @@ private val HERE = PlaceUi("Your location", "", null, PlaceUi.Kind.HERE)
 private fun Settings.Place.ui(kind: PlaceUi.Kind) = PlaceUi(if (kind == PlaceUi.Kind.HOME) "Home" else "Work", title, LatLng(lat, lng), kind)
 
 /** Home and work as places to plan from or to, when set. */
-private fun saved(): Pair<PlaceUi?, PlaceUi?> = App.instance.settings.let { it.home?.ui(PlaceUi.Kind.HOME) to it.work?.ui(PlaceUi.Kind.WORK) }
+fun saved(): Pair<PlaceUi?, PlaceUi?> = App.instance.settings.let { it.home?.ui(PlaceUi.Kind.HOME) to it.work?.ui(PlaceUi.Kind.WORK) }
 
 /** Places matching what you typed: home and work, addresses (Geocoder, after a pause) and AT stops. */
 @Composable
@@ -107,6 +107,8 @@ fun PlanHost(
     back: () -> Unit,
     /** First run: skip this ride step (PLAN Run 13, T5). */
     skip: (() -> Unit)? = null,
+    /** A saved route's other ways (BACKLOG F54): leaving now, not the Arrive by set last time. */
+    leaveNow: Boolean = false,
 ) {
     val ctx = LocalContext.current
     val app = App.instance
@@ -124,7 +126,7 @@ fun PlanHost(
     var picking by remember { mutableStateOf(false) }
     // Going to work or home: the Arrive by you set last time, unless a time was given (first run's 5 pm).
     LaunchedEffect(to?.kind) {
-        if (departS == null && time.now) PlanText.remembers(to)?.let(app.settings::arriveBy)?.let { time = TimeChoice(arrive = true, atS = it) }
+        if (departS == null && !leaveNow && time.now) PlanText.remembers(to)?.let(app.settings::arriveBy)?.let { time = TimeChoice(arrive = true, atS = it) }
     }
     var rides by remember { mutableStateOf<List<Planner.Option>?>(null) }
     var selected by remember { mutableStateOf<Int?>(null) }

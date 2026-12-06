@@ -680,6 +680,9 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - A greeting, then "Where are you riding?".
   - Your routes as a radio list, with the likely one selected (`RouteSuggest`: the route you start most at about
     this time, ±2 h, on this kind of day; else the last started; else the first).
+  - **Other ways** (BACKLOG F54): the selected route's other ways from here, leaving now: Plan a trip to where it goes
+    (`PlanText.destination`: "To work" to Work, "From work" or "To home" to Home, else its last stop), the options
+    folded like Google's list. Using one updates that route.
   - One Start.
   - A red row ("1 thing to set up") when a required check is off.
   - Rows for an interrupted trip, with its alarm time and Stop, and for timing ratings not yet given (kept in the trip log as evidence; they don't change the alarm; one tap per
