@@ -125,6 +125,16 @@ object PlanText {
         else -> "To ${to.title}"
     }
 
+    /**
+     * Where a saved route goes, for its other ways (BACKLOG F54): "To work" to Work, "To home" or "From work" to Home
+     * (when they're set), else its last stop ([lastStop]).
+     */
+    fun destination(routeName: String, lastStop: PlaceUi?, home: PlaceUi?, work: PlaceUi?): PlaceUi? = when (routeName.trim().lowercase()) {
+        "to work" -> work
+        "to home", "from work" -> home
+        else -> null
+    } ?: lastStop
+
     /** "Leave now", "Leave at 8:30", "Arrive by 8:30". */
     fun timeChip(departS: Int?): String = timeChip(TimeChoice(atS = departS))
 

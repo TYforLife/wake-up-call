@@ -55,8 +55,11 @@ sealed interface Screen {
     /** Set one bus's stop on the map. [fresh]: just added; backing out without saving removes it (PLAN B1). */
     data class Stop(val routeId: String, val leg: Int, val fresh: Boolean = false) : Screen
     /** Plan a trip with real times (PLAN Run 13, T4), optionally from a Google Maps link. */
-    /** [to]: plan to there from where you are ("Get back to Symonds St", BACKLOG F23). */
-    data class Plan(val link: String? = null, val to: app.nodstop.ui.v2.PlaceUi? = null) : Screen
+    /**
+     * [to]: plan to there from where you are ("Get back to Symonds St", BACKLOG F23). [routeName]: a saved route's
+     * other ways (BACKLOG F54); the ride used updates that route.
+     */
+    data class Plan(val link: String? = null, val to: app.nodstop.ui.v2.PlaceUi? = null, val routeName: String? = null) : Screen
     /** "Where's home? Where's work?" (PLAN Run 13, T5). */
     data object HomeWork : Screen
     /** Shared from Google Maps (PLAN Run 12, C1). */
@@ -201,9 +204,10 @@ private fun AppRoot(
         is Screen.Plan -> NodstopV2Theme {
             SubScreen {
                 PlanHost(
-                    "Plan a trip", null, s.to, null, s.link, null, fixed = false,
+                    s.routeName ?: "Plan a trip", null, s.to, null, s.link, s.routeName, fixed = false,
                     onUsed = { r, start -> if (start) { TripService.startRoute(ctx, r.id); go(Screen.Trip) } else go(Screen.Route(r.id)) },
                     back = back,
+                    leaveNow = s.routeName != null,
                 )
             }
         }
