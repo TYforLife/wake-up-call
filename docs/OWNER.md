@@ -198,6 +198,9 @@ new, or repeats something, add it here in the same PR.
 - 2026-12-02: a stop set on Set a stop between #100 (the Google map) and this fix was saved about 100 m south of
   the pin: the map's top-only padding moved Google's camera centre. Fixed, with a check (`ArchitectureTest`). Tell him
   to look at stops he set since 2026-12-01 and drag any that are off.
+- 2026-12-06: sent a Google Maps "Public transport" screenshot: "I want this sort of view for my bus trips as well.
+  Many options re concatenated." Google folds routes that do the same job into one row ("25B/25L › NX2 › 871"), with
+  "Also at 5:25" and live "in 24 min (early)". BACKLOG F54: Plan a trip first, then his saved trips.
 - 2026-12-01: G0 done, but the free trial refuses quota changes. The trial can't charge him, so the caps go on when
   he upgrades the account; remind him then, before walks or Roads call Google.
 

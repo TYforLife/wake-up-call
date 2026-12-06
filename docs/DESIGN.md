@@ -786,6 +786,10 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     stops. A swap button, and a **Leave now** chip: tap it for **Leave at** or **Arrive by** and a time.
   - Rides from the bundled timetable (`Timetable`, `Planner`: RAPTOR, up to 3 buses): "7:38 → 8:20 · 42 min", bus
     chips "866 › 70", "Walk 4 min · Central Station at 7:42". Times are the timetable's, not live.
+    - **Options, like Google's list** (BACKLOG F54, `Planner.planOptions`, `Planner.options`): rides that get on and
+      off at the same stops are one option, so the 5 rows are 5 different ways, not one ride again and again. Its chips
+      name every route that does each bus's job in rides like it leaving within 30 min ("25B/25L › NX2 › 871"), and it
+      says when it leaves again ("· also 5:25"). Long chips wrap. Tapping it shows and uses the ride shown.
     - **Every walk follows real footpaths** (`WalkGraph`, BACKLOG 1 and 27): to the first stop, from the last, and
       between buses, timed along them and drawn along them on the map, like Google's. The footpaths are
       OpenStreetMap's walkable ways around a place, from the Overpass API: every way but motorways, cars-only or buses-only

@@ -126,7 +126,7 @@ fun PlanHost(
     LaunchedEffect(to?.kind) {
         if (departS == null && time.now) PlanText.remembers(to)?.let(app.settings::arriveBy)?.let { time = TimeChoice(arrive = true, atS = it) }
     }
-    var rides by remember { mutableStateOf<List<Planner.Journey>?>(null) }
+    var rides by remember { mutableStateOf<List<Planner.Option>?>(null) }
     var selected by remember { mutableStateOf<Int?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
 
@@ -188,9 +188,10 @@ fun PlanHost(
         val changes = changeWalks
         var later = false
         rides = withContext(Dispatchers.Default) {
-            if (time.arrive) Planner.arriveBy(i, t, fromPos, toPos, LocalDate.now(), at, walkFrom = walkFrom, walkTo = walkTo, changeWalks = changes::get)
+            if (time.arrive) Planner.options(Planner.arriveBy(i, t, fromPos, toPos, LocalDate.now(), at, walkFrom = walkFrom, walkTo = walkTo, changeWalks = changes::get))
             else {
-                fun planAt(s: Int) = Planner.plan(i, t, fromPos, toPos, LocalDate.now(), s, walkFrom = walkFrom, walkTo = walkTo, changeWalks = changes::get)
+                // Like Google's list (BACKLOG F54): rides that do the same job are one option.
+                fun planAt(s: Int) = Planner.planOptions(i, t, fromPos, toPos, LocalDate.now(), s, walkFrom = walkFrom, walkTo = walkTo, changeWalks = changes::get)
                 // Nothing now (late at night): the first rides after it, up to 6 hours on (review list #21).
                 planAt(at).ifEmpty { (1..LATER_HOURS).asSequence().map { h -> planAt(at + h * 3_600) }.firstOrNull { it.isNotEmpty() }?.also { later = true }.orEmpty() }
             }
@@ -200,7 +201,7 @@ fun PlanHost(
     // A change walk still estimated: fetch the footpaths there, and the rides are planned again with the real walk.
     LaunchedEffect(rides) {
         val i = ix ?: return@LaunchedEffect
-        val missing = rides.orEmpty().flatMap { Planner.estimatedChanges(it) }.distinct().filter { it !in changeWalks }
+        val missing = rides.orEmpty().flatMap { Planner.estimatedChanges(it.lead) }.distinct().filter { it !in changeWalks }
         if (missing.isEmpty()) return@LaunchedEffect
         changeWalks = changeWalks + missing.associateWith { s ->
             val p = i.stops[s].pos
@@ -236,7 +237,7 @@ fun PlanHost(
         onUsed(r, start)
     }
 
-    val sel = selected?.let { rides?.getOrNull(it) }
+    val sel = selected?.let { rides?.getOrNull(it)?.lead }
     val i = ix
     if (sel != null && i != null) {
         BackHandler { selected = null }
@@ -264,7 +265,7 @@ fun PlanHost(
         PlanUi(
             title, from.title, to?.title.orEmpty(), editing, query,
             suggestions, PlanText.timeChip(time),
-            if (i == null || rs == null) emptyList() else rs.map { j -> PlanText.ride(j) { i.stops[it].name } },
+            if (i == null || rs == null) emptyList() else rs.map { o -> PlanText.option(o) { i.stops[it].name } },
             note = note ?: when {
                 loaded && (i == null || tt == null) -> "Trip planning isn't in this build yet: it needs the bundled timetable."
                 editing != null -> null
@@ -301,7 +302,7 @@ fun PlanHost(
             },
             swap = { val f = from; to?.let { from = it }; to = f },
             time = { picking = true },
-            ride = { n -> if (tapUses) rides?.getOrNull(n)?.let { use(it, false) } else selected = n },
+            ride = { n -> if (tapUses) rides?.getOrNull(n)?.let { use(it.lead, false) } else selected = n },
             skip = { skip?.invoke() },
         ),
         Modifier.statusBarsPadding().navigationBarsPadding(),

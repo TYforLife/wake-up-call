@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -172,7 +173,11 @@ private fun RideRow(r: RideUi, divider: Boolean, onClick: () -> Unit) {
 @Composable
 fun BusChips(buses: List<String>) {
     val c = LocalN.current
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    // A long option ("24B/22N/22R/24R › NX2 › 871", BACKLOG F54) wraps to a second line rather than off the screen.
+    FlowRow(
+        itemVerticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         buses.forEachIndexed { i, b ->
             if (i > 0) Text("›", style = NType.secondary, color = c.faint)
             Text(
