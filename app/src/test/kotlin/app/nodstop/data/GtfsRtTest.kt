@@ -84,4 +84,17 @@ class GtfsRtTest {
         assertEquals("t1", feed(3).tripId)
         assertTrue(!GtfsRt.parse(res("trip-195.pb"))!!.trips.single().cancelled, "the recorded 195 was running")
     }
+
+    @Test
+    fun `service alerts - what they say, when, and the stops and routes they name (F50)`() {
+        // Five of AT's alerts recorded 2026-12-01 (public transit data), checked against the same feed's JSON.
+        val feed = GtfsRt.parse(res("alerts.pb"))!!
+        assertEquals(5, feed.alerts.size)
+        val ngataringa = feed.alerts.first { it.header == "Stops moved: Route 805 - Ngataringa Road, Devonport" }
+        assertEquals(setOf("3510", "3508", "3506", "3477", "3475", "3473"), ngataringa.stopCodes)
+        assertEquals(setOf("805"), ngataringa.routes)
+        assertEquals(1_794_333_600L..1_794_376_800L, ngataringa.periods.first())
+        assertEquals(37, ngataringa.periods.size)
+        assertEquals(setOf("S010B", "66", "OUT"), feed.alerts.first { it.header.startsWith("Stops Skipped") }.routes)
+    }
 }

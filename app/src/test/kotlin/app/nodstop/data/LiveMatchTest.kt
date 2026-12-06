@@ -59,6 +59,21 @@ class LiveMatchTest {
     }
 
     @Test
+    fun `AT's notices for your trip - in force now, naming your stop or your bus, your stops first (F50)`() {
+        fun alert(h: String, stops: Set<String> = emptySet(), routes: Set<String> = emptySet(), periods: List<LongRange> = emptyList()) =
+            GtfsRt.Alert(h, periods, stops, routes)
+        val now = 1_796_159_157L
+        val moved = alert("Stops moved: Route 805", setOf("3510", "3508"), setOf("805"), listOf(now - 3_600..now + 3_600))
+        val detour = alert("Detour: NX2", setOf("9999"), setOf("NX2"))
+        val later = alert("Detour: Route 805 next week", setOf("3510"), setOf("805"), listOf(now + 86_400..now + 2 * 86_400))
+        val other = alert("Detour: Route 66", setOf("8035"), setOf("66"))
+        val all = listOf(detour, moved, later, other, detour.copy())
+        assertEquals(listOf(moved, detour), LiveMatch.alertsFor(all, setOf("3510", "7151"), setOf("NX2"), now))
+        assertEquals(listOf(detour), LiveMatch.alertsFor(all, setOf("7151"), setOf("NX2"), now), "a stop that isn't yours")
+        assertEquals(emptyList<GtfsRt.Alert>(), LiveMatch.alertsFor(all, emptySet(), emptySet(), now))
+    }
+
+    @Test
     fun `how full the coming bus is, only while AT's word is fresh (F51)`() {
         val id = "1095-19522-48000-2-87783828"
         assertEquals(1, LiveMatch.occupancy(listOf(bus), id, seen + 30))

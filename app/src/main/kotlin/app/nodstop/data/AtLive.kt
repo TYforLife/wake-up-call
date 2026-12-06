@@ -21,6 +21,7 @@ object AtLive {
     private const val BASE = "https://api.at.govt.nz/realtime/legacy"
     private const val VEHICLES = "$BASE/vehiclelocations"
     private const val TRIPS = "$BASE/tripupdates"
+    private const val ALERTS = "$BASE/servicealerts"
     /** The header AT's API (Azure API Management) reads the key from. */
     private const val KEY_HEADER = "Ocp-Apim-Subscription-Key"
     /** The most trips asked about at once. */
@@ -47,6 +48,12 @@ object AtLive {
 
     /** AT's predictions for the trips [tripIds] (at most [MAX_TRIPS]); null when AT doesn't answer. */
     suspend fun trips(key: String, tripIds: List<String>): GtfsRt.Feed? = feed(TRIPS, key, tripIds)
+
+    /**
+     * AT's service alerts, all of them (about 160, 100 KB): stops closed or moved, detours (BACKLOG F50). Nothing about
+     * you is sent. Null when AT doesn't answer.
+     */
+    suspend fun alerts(key: String): GtfsRt.Feed? = withContext(Dispatchers.IO) { get(ALERTS, key) }
 
     /** Where the buses of the trips [tripIds] are; null when AT doesn't answer. */
     suspend fun vehicles(key: String, tripIds: List<String>): GtfsRt.Feed? = feed(VEHICLES, key, tripIds)

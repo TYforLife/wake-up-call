@@ -52,7 +52,13 @@ object GtfsRt {
         val tripId: String?, val vehicleId: String?, val pos: LatLng, val timestampS: Long?, val speedMps: Float?, val occupancy: Int? = null,
     )
 
-    data class Feed(val timestampS: Long?, val trips: List<Trip>, val vehicles: List<Vehicle>)
+    /**
+     * A service alert (BACKLOG F50): what it says ([header], "Stops moved: Route 805 - Ngataringa Road"), when it
+     * applies (none: always), and the stops (AT codes) and routes (short names) it names.
+     */
+    data class Alert(val header: String, val periods: List<LongRange>, val stopCodes: Set<String>, val routes: Set<String>)
+
+    data class Feed(val timestampS: Long?, val trips: List<Trip>, val vehicles: List<Vehicle>, val alerts: List<Alert> = emptyList())
 
     /** A feed, or null when [bytes] aren't one (a cut-off reply, an error page). */
     fun parse(bytes: ByteArray): Feed? = try {
@@ -60,26 +66,74 @@ object GtfsRt {
         var ts: Long? = null
         val trips = ArrayList<Trip>()
         val vehicles = ArrayList<Vehicle>()
+        val alerts = ArrayList<Alert>()
         r.fields { f, w ->
             when {
                 f == 1 && w == LEN -> r.message { r.fields { hf, hw -> if (hf == 3 && hw == VARINT) ts = r.varint() else r.skip(hw) } }
-                f == 2 && w == LEN -> r.message { entity(r, trips, vehicles) }
+                f == 2 && w == LEN -> r.message { entity(r, trips, vehicles, alerts) }
                 else -> r.skip(w)
             }
         }
-        Feed(ts, trips, vehicles)
+        Feed(ts, trips, vehicles, alerts)
     } catch (_: IndexOutOfBoundsException) {
         null
     } catch (_: IllegalStateException) {
         null
     }
 
-    private fun entity(r: Reader, trips: MutableList<Trip>, vehicles: MutableList<Vehicle>) = r.fields { f, w ->
+    private fun entity(r: Reader, trips: MutableList<Trip>, vehicles: MutableList<Vehicle>, alerts: MutableList<Alert>) = r.fields { f, w ->
         when {
             f == 3 && w == LEN -> r.message { trips += tripUpdate(r) }
             f == 4 && w == LEN -> r.message { vehicle(r)?.let(vehicles::add) }
+            f == 5 && w == LEN -> r.message { alert(r)?.let(alerts::add) }
             else -> r.skip(w)
         }
+    }
+
+    /** An Alert: active_period 1, informed_entity 5 (route_id 2, stop_id 5), header_text 10 (English, else the first). */
+    private fun alert(r: Reader): Alert? {
+        var header: String? = null
+        val periods = ArrayList<LongRange>()
+        val stops = HashSet<String>()
+        val routes = HashSet<String>()
+        r.fields { f, w ->
+            when {
+                f == 1 && w == LEN -> r.message {
+                    var start = 0L
+                    var end = Long.MAX_VALUE
+                    r.fields { pf, pw -> when { pf == 1 && pw == VARINT -> start = r.varint(); pf == 2 && pw == VARINT -> end = r.varint(); else -> r.skip(pw) } }
+                    periods += start..end
+                }
+                f == 5 && w == LEN -> r.message {
+                    r.fields { ef, ew ->
+                        when {
+                            ef == 2 && ew == LEN -> routes += r.string().substringBefore('-')
+                            ef == 5 && ew == LEN -> stops += r.string().substringBefore('-')
+                            else -> r.skip(ew)
+                        }
+                    }
+                }
+                f == 10 && w == LEN -> r.message { header = translated(r) }
+                else -> r.skip(w)
+            }
+        }
+        return header?.let { Alert(it, periods, stops, routes) }
+    }
+
+    /** A TranslatedString's English text, else its first. */
+    private fun translated(r: Reader): String? {
+        var english: String? = null
+        var first: String? = null
+        r.fields { f, w ->
+            if (f == 1 && w == LEN) r.message {
+                var text: String? = null
+                var lang: String? = null
+                r.fields { tf, tw -> when { tf == 1 && tw == LEN -> text = r.string(); tf == 2 && tw == LEN -> lang = r.string(); else -> r.skip(tw) } }
+                if (first == null) first = text
+                if (lang == "en" && english == null) english = text
+            } else r.skip(w)
+        }
+        return english ?: first
     }
 
     private class Descriptor(var tripId: String? = null, var startDate: String? = null, var routeId: String? = null, var relationship: Long? = null)

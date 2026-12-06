@@ -68,6 +68,16 @@ object LiveMatch {
     fun occupancy(vehicles: List<GtfsRt.Vehicle>, tripId: String, nowS: Long): Int? =
         vehicles.firstOrNull { it.tripId == tripId && it.timestampS?.let { t -> nowS - t <= SEEN_S } == true }?.occupancy
 
+    /**
+     * AT's notices for your trip (BACKLOG F50): those in force at [nowS] (any of their periods, or none given) that name
+     * one of your stops ([stopCodes]: where you get on and off) or one of your buses ([routes]: short names). Ones that
+     * name your stops first; each header once.
+     */
+    fun alertsFor(alerts: List<GtfsRt.Alert>, stopCodes: Set<String>, routes: Set<String>, nowS: Long): List<GtfsRt.Alert> =
+        alerts.filter { a -> (a.periods.isEmpty() || a.periods.any { nowS in it }) && (a.stopCodes.any(stopCodes::contains) || a.routes.any(routes::contains)) }
+            .sortedBy { a -> if (a.stopCodes.any(stopCodes::contains)) 0 else 1 }
+            .distinctBy { it.header }
+
     /** The bus you're on when it isn't one of yours (roadmap moment 3): its route, and whether it calls at your stop too. */
     data class OtherBus(val route: String, val reachesStop: Boolean)
 

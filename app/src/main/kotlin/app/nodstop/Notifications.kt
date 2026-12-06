@@ -45,6 +45,8 @@ object Notifications {
     const val ID_STILL_WAITING = 10
     /** AT turned down the key during a trip (review list #23). */
     const val ID_AT_KEY = 11
+    /** AT's notices for your trip (BACKLOG F50). */
+    const val ID_AT_NOTICE = 12
 
     /** Android 16 Live Updates: promoted to the lock screen and status bar. */
     private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
@@ -318,6 +320,19 @@ object Notifications {
             .setAutoCancel(true)
             .build()
         post(ctx, ID_AT_KEY, n)
+    }
+
+    /** AT's notices for your trip (BACKLOG F50): a stop closed or moved, a detour. Once a trip, at its start. */
+    fun atNotice(ctx: Context, title: String, text: String) {
+        val n = Notification.Builder(ctx, CH_AT_STOP)
+            .setSmallIcon(R.drawable.ic_tile)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setContentIntent(openApp(ctx))
+            .setAutoCancel(true)
+            .build()
+        post(ctx, ID_AT_NOTICE, n)
     }
 
     /** A trip waiting an hour without a bus (ideas round 3): stop it, after unlocking, or tap to keep it. */
