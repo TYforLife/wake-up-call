@@ -258,7 +258,8 @@ class ScreensV2ScreenshotTest {
                 rides = listOf(
                     RideUi("7:38 → 8:20", "42 min", listOf("866", "70"), "Walk 4 min · Central Station at 7:42"),
                     RideUi("7:52 → 8:31", "39 min", listOf("82"), "Walk 6 min · Park Rd at 7:58"),
-                    RideUi("8:08 → 8:50", "42 min", listOf("866", "70"), "Walk 4 min · Central Station at 8:12"),
+                    // Rides that do the same job, as one option (BACKLOG F54).
+                    RideUi("7:44 → 8:40", "56 min", listOf("24B/22N/22R/24R", "NX2", "871"), "Symonds St at 7:44 · also 7:51"),
                 ),
             ),
             PlanActions(),

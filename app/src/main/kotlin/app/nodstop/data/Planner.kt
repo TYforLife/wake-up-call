@@ -113,24 +113,74 @@ object Planner {
         walkFrom: Walks? = null, walkTo: Walks? = null,
         /** Walks from a stop along footpaths, for changing buses on foot; null where they aren't known. */
         changeWalks: (Int) -> Walks? = { null },
-    ): List<Journey> {
+    ): List<Journey> = found(ix, tt, from, to, date, departS, walkFrom, walkTo, changeWalks, 12) { best(it).size >= count }
+        .let { best(it).take(count) }
+
+    /**
+     * Up to [count] options, like Google's list (BACKLOG F54): [plan]'s rides with the ones that do the same job
+     * folded together ([options]), so the list isn't the same ride again and again.
+     */
+    fun planOptions(
+        ix: TransitIndex, tt: Timetable, from: LatLng, to: LatLng, date: LocalDate, departS: Int, count: Int = 5,
+        walkFrom: Walks? = null, walkTo: Walks? = null, changeWalks: (Int) -> Walks? = { null },
+    ): List<Option> = found(ix, tt, from, to, date, departS, walkFrom, walkTo, changeWalks, 18) { options(it).size >= count }
+        .let { options(it).take(count) }
+
+    /** The rides of one search after another from [departS], each from the first leave after the last, until [enough]. */
+    private fun found(
+        ix: TransitIndex, tt: Timetable, from: LatLng, to: LatLng, date: LocalDate, departS: Int,
+        walkFrom: Walks?, walkTo: Walks?, changeWalks: (Int) -> Walks?, maxSearches: Int, enough: (Collection<Journey>) -> Boolean,
+    ): Collection<Journey> {
         val day = Day(ix, tt, date, changeWalks)
         val starts = walksNear(ix, from, walkFrom)
         val ends = walksNear(ix, to, walkTo).toMap()
         val found = HashMap<List<Pair<String, Int>>, Journey>()
         var t = departS
         var searches = 0
-        while (t <= departS + LOOKAHEAD_S && searches < 12) {
+        while (t <= departS + LOOKAHEAD_S && searches < maxSearches) {
             val js = search(day, starts, ends, t)
             searches++
             if (js.isEmpty()) break
             for (j in js) found.merge(j.key, j) { a, b -> if (b.cost < a.cost) b else a }
-            if (best(found.values).size >= count) break
+            if (enough(found.values)) break
             // The next departure after the first one found here.
             t = js.minOf { it.leaveS } + 60
         }
-        return best(found.values).take(count)
+        return found.values
     }
+
+    /**
+     * One option of the list (BACKLOG F54): the ride shown ([lead]), every route that does each bus's job in it
+     * ([routes]: "25B", "25L" between the same stops), and when the same ride leaves later ([also]: its first bus).
+     */
+    data class Option(val lead: Journey, val routes: List<List<String>>, val also: List<Int>)
+
+    /**
+     * [rides] folded like Google's list (BACKLOG F54): rides that get on and off at the same stops are one option. Each
+     * is led by its first ride the list keeps ([best]), with the other routes of rides like it leaving within
+     * [ALT_WINDOW_S] after it, and the later departures of rides like it ([MAX_ALSO]). Soonest first.
+     */
+    fun options(rides: Collection<Journey>): List<Option> {
+        fun shape(j: Journey) = j.buses.map { it.board to it.alight }
+        val byShape = rides.groupBy(::shape)
+        val out = LinkedHashMap<List<Pair<Int, Int>>, Option>()
+        for (lead in best(rides)) {
+            val sh = shape(lead)
+            if (sh in out) continue
+            val like = byShape[sh].orEmpty().filter { it.leaveS > lead.leaveS || it === lead }.sortedBy { it.buses.first().departS }
+            val near = like.filter { it.leaveS <= lead.leaveS + ALT_WINDOW_S }
+            val routes = lead.buses.indices.map { i -> (listOf(lead.buses[i].route) + near.map { it.buses[i].route }).distinct() }
+            val first = lead.buses.first().departS
+            val also = like.map { it.buses.first().departS }.filter { it > first }.distinct().take(MAX_ALSO)
+            out[sh] = Option(lead, routes, also)
+        }
+        return out.values.toList()
+    }
+
+    /** Other routes join an option when their ride leaves within this of the one shown. */
+    const val ALT_WINDOW_S = 30 * 60
+    /** How many later departures an option says ("also 5:25"). */
+    const val MAX_ALSO = 1
 
     /**
      * Arrive by [arriveS]: the rides that leave latest and still get there in time, sorted by when you leave. Searches

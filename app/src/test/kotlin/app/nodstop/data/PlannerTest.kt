@@ -310,4 +310,40 @@ class PlannerTest {
         assertTrue(road.size > 2 && road.any { it.lng < 174.745 }, "the 866's road: $road")
         assertEquals(null, Departures.likelyPath(ix, tt, LatLng(-36.70, 174.60), at("Test Queen St"), 400.0), "no bus from there")
     }
+
+    // BACKLOG F54: options like Google's list.
+    private fun bus(route: String, board: Int, alight: Int, dep: Int, arr: Int) = Planner.Leg.Bus(route, "", board, alight, dep, arr, 5)
+    private fun ride(vararg b: Planner.Leg.Bus) = Planner.Journey(b.toList(), b.first().departS, b.last().arriveS)
+
+    @Test
+    fun `rides on and off at the same stops are one option - its routes together, and when it leaves again (F54)`() {
+        val b25 = ride(bus("25B", 1, 2, hm(17, 13), hm(17, 25)), bus("NX2", 2, 3, hm(17, 30), hm(17, 50)))
+        val l25 = ride(bus("25L", 1, 2, hm(17, 16), hm(17, 28)), bus("NX2", 2, 3, hm(17, 40), hm(18, 0)))
+        val later = ride(bus("25B", 1, 2, hm(17, 31), hm(17, 43)), bus("NX2", 2, 3, hm(17, 50), hm(18, 10)))
+        val other = ride(bus("866", 5, 6, hm(17, 7), hm(17, 45)))
+        val os = Planner.options(listOf(later, l25, b25, other))
+        assertEquals(listOf(other, b25), os.map { it.lead })
+        assertEquals(listOf(listOf("866")), os[0].routes)
+        assertEquals(emptyList<Int>(), os[0].also)
+        assertEquals(listOf(listOf("25B", "25L"), listOf("NX2")), os[1].routes)
+        assertEquals(listOf(hm(17, 16)), os[1].also)
+    }
+
+    @Test
+    fun `a route far later than the ride shown doesn't join it`() {
+        val now = ride(bus("25B", 1, 2, hm(17, 13), hm(17, 25)))
+        val muchLater = ride(bus("25L", 1, 2, hm(17, 50), hm(18, 2)))
+        val o = Planner.options(listOf(now, muchLater)).single()
+        assertEquals(listOf(listOf("25B")), o.routes)
+        assertEquals(listOf(hm(17, 50)), o.also)
+    }
+
+    @Test
+    fun `planned options on the timetable - the 866 once, with its next departure`() {
+        val os = Planner.planOptions(ix, tt, at("Test Farm Stop D"), at("Test Queen St"), wednesday, hm(6, 50))
+        assertEquals(1, os.size)
+        assertEquals(hm(7, 0), os[0].lead.leaveS)
+        assertEquals(listOf(listOf("866")), os[0].routes)
+        assertEquals(listOf(hm(7, 30)), os[0].also)
+    }
 }

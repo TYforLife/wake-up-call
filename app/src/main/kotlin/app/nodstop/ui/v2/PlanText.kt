@@ -56,6 +56,17 @@ object PlanText {
         )
     }
 
+    /**
+     * One option of the list, like Google's (BACKLOG F54): [ride] with each bus's routes together ("25B/25L") and when
+     * it leaves again: "Walk 8 min · Symonds St at 5:15 · also 5:25".
+     */
+    fun option(o: Planner.Option, name: (Int) -> String): RideUi = ride(o.lead, name).let { r ->
+        r.copy(
+            buses = o.routes.map { it.joinToString("/") },
+            sub = listOfNotNull(r.sub, o.also.takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = "also ") { clock(it) }).joinToString(" · "),
+        )
+    }
+
     /** The ride, step by step: leave, walk, each bus (board, stops, get off), changes, arrive. */
     fun timeline(j: Planner.Journey, from: String, to: String, name: (Int) -> String): List<StepUi> {
         val out = ArrayList<StepUi>()

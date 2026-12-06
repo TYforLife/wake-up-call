@@ -20,6 +20,16 @@ class PlanTextTest {
     )
 
     @Test
+    fun `an option folds its routes and says when it leaves again (F54)`() {
+        val o = app.nodstop.data.Planner.Option(two, listOf(listOf("866", "865"), listOf("70")), listOf(hm(7, 52)))
+        assertEquals(
+            RideUi("7:38 → 8:20", "42 min", listOf("866/865", "70"), "Walk 4 min · Smales Farm Stop D at 7:42 · also 7:52"),
+            PlanText.option(o) { names.getValue(it) },
+        )
+        assertEquals("Walk 4 min · Smales Farm Stop D at 7:42", PlanText.option(o.copy(also = emptyList())) { names.getValue(it) }.sub)
+    }
+
+    @Test
     fun `a ride in the list - times, total, buses, and how it starts`() {
         assertEquals(RideUi("7:38 → 8:20", "42 min", listOf("866", "70"), "Walk 4 min · Smales Farm Stop D at 7:42"), PlanText.ride(two) { names.getValue(it) })
         assertEquals("1 h 5 min", PlanText.duration(65))

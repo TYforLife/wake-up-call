@@ -267,6 +267,10 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
   has seats" (AT's occupancy for the next two runs; said only when you'd stand). Words only.
 - [x] **F50. AT's notices on your trip** (2026-12-06): once a trip, with the AT key, "AT notice on your trip: Stops
   moved: Route 805 - Ngataringa Road" when a notice in force names your stop or your bus. Words only.
+- [ ] **F54. Many options, folded, like Google's list** (Tae, 2026-12-06, a Google Maps screenshot: "I want this
+  sort of view for my bus trips as well. Many options re concatenated"). Plan a trip: done 2026-12-06 (rides on and
+  off at the same stops are one option, "25B/25L › NX2 › 871", "also 5:25"). Still to do: live "in 24 min (early)"
+  with the AT key; the same list for a saved trip ("From work": its other ways, not only its own buses).
 - [ ] **F17. Battery saver.** Slower GPS far from your stop, back to 1–2 s near it. A slower rate may only make the
   failsafe fire earlier; the property tests run with it. Battery per trip measured on the A17.
 - [ ] **F26. More saved places** (gym, a friend's), "if clean": only if it reuses Home and work's code as one list
