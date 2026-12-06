@@ -49,6 +49,17 @@ object LiveMatch {
         return own?.departureS?.takeIf { !own.noData } ?: arrivalS(trip, code, scheduledS)
     }
 
+    /**
+     * AT's departure times for the first bus of each ride Plan a trip shows (BACKLOG F54): [runs] are (AT trip id, the
+     * code of the stop it leaves, its timetabled departure in seconds after midnight [midnightS]). Trip id → AT's time
+     * in the same seconds, for those AT heard from lately. Display only.
+     */
+    fun departures(trips: List<GtfsRt.Trip>, runs: List<Triple<String, String, Int>>, midnightS: Long, nowS: Long): Map<String, Int> =
+        runs.mapNotNull { (id, code, departS) ->
+            val lt = trips.firstOrNull { it.tripId == id }?.takeIf { fresh(it, nowS) } ?: return@mapNotNull null
+            departureS(lt, code, midnightS + departS)?.let { id to (it - midnightS).toInt() }
+        }.toMap()
+
     /** AT heard from [trip]'s bus within [maxAgeS] of [nowS]. */
     fun fresh(trip: GtfsRt.Trip, nowS: Long, maxAgeS: Long = 120): Boolean = trip.timestampS?.let { nowS - it <= maxAgeS } == true
 

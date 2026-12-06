@@ -53,6 +53,8 @@ object Planner {
             val path: List<Int> = emptyList(),
             /** The bus's road from [board] to [alight] (the feed's shape), for the map; empty: stop to stop. */
             val road: List<LatLng> = emptyList(),
+            /** AT's id for this run, for its live times (BACKLOG F54); null in a build whose index doesn't keep them. */
+            val tripId: String? = null,
         ) : Leg
     }
 
@@ -391,6 +393,7 @@ object Planner {
                         day.time(st.pattern, st.run, st.boardPos), day.time(st.pattern, st.run, st.alightPos), st.alightPos - st.boardPos,
                         (st.boardPos..st.alightPos).map { p.stops[it] },
                         tt.road(st.pattern, st.boardPos, st.alightPos).orEmpty(),
+                        tt.tripId(day.runs(st.pattern).trips[st.run]),
                     )
                     cur = p.stops[st.boardPos]
                     round -= 1

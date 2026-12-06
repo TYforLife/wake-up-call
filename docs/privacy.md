@@ -42,7 +42,9 @@ Sleepers makes only these requests. None of them carries your name, an account o
   in the first 2 minutes, to tell you which bus you're on; that request carries nothing about you. While you wait,
   it also reads AT's notices of cancelled runs for those trip numbers. Once a trip, at its start, Sleepers reads AT's
   whole list of service notices (stops closed or moved, detours; about 100 KB) and matches it to your stops on the
-  phone; that request carries nothing about you.
+  phone; that request carries nothing about you. While Plan a trip shows rides leaving now, it asks the same way,
+  every 30 seconds, about the first bus of each ride shown (their trip numbers only), to show how late or early
+  each is.
 
 Bus stops and timetables come from Auckland Transport's public data, bundled inside the app. Looking them up sends
 nothing.

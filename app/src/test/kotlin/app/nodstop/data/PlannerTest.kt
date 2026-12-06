@@ -345,5 +345,7 @@ class PlannerTest {
         assertEquals(hm(7, 0), os[0].lead.leaveS)
         assertEquals(listOf(listOf("866")), os[0].routes)
         assertEquals(listOf(hm(7, 30)), os[0].also)
+        // Its AT id, for its live time.
+        assertEquals("1395-866-25200-0-ab12cd34", os[0].lead.buses.first().tripId)
     }
 }

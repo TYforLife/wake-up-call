@@ -39,6 +39,13 @@ class PlanTextTest {
             PlanText.option(o) { names.getValue(it) },
         )
         assertEquals("Walk 4 min · Smales Farm Stop D at 7:42", PlanText.option(o.copy(also = emptyList())) { names.getValue(it) }.sub)
+        // AT's time for its first bus, with the AT key.
+        assertEquals(
+            "Walk 4 min · Smales Farm Stop D at 7:44 · live, 2 min late · also 7:52",
+            PlanText.option(o, hm(7, 44)) { names.getValue(it) }.sub,
+        )
+        assertEquals("on time", PlanText.lateness(-30))
+        assertEquals("1 min early", PlanText.lateness(-90))
     }
 
     @Test
