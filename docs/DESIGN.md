@@ -793,6 +793,8 @@ screen of a first run opens with the icon and the name instead of Back, and one 
       off at the same stops are one option, so the 5 rows are 5 different ways, not one ride again and again. Its chips
       name every route that does each bus's job in rides like it leaving within 30 min ("25B/25L › NX2 › 871"), and it
       says when it leaves again ("· also 5:25"). Long chips wrap. Tapping it shows and uses the ride shown.
+    - Leaving now with the AT key: AT's time for each option's first bus, every 30 s while the list is open
+      (`LiveMatch.departures`; only those trip ids sent): "Symonds St at 5:17 · live, 2 min late". Display only.
     - **Every walk follows real footpaths** (`WalkGraph`, BACKLOG 1 and 27): to the first stop, from the last, and
       between buses, timed along them and drawn along them on the map, like Google's. The footpaths are
       OpenStreetMap's walkable ways around a place, from the Overpass API: every way but motorways, cars-only or buses-only

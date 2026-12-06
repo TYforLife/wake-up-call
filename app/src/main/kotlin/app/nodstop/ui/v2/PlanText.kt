@@ -43,7 +43,8 @@ object PlanText {
     /** A route's saved walk, in the same words: "Walk 4 min", "Walk about 4 min". */
     fun walk(w: app.nodstop.data.WalkDraft) = "Walk " + (if (w.estimated) "about " else "") + walk(w.seconds)
 
-    fun ride(j: Planner.Journey, name: (Int) -> String): RideUi {
+    /** [liveS]: AT's time for the first bus (BACKLOG F54), "Symonds St at 5:17 · live, 2 min late". */
+    fun ride(j: Planner.Journey, liveS: Int? = null, name: (Int) -> String): RideUi {
         val first = j.buses.first()
         return RideUi(
             "${clock(j.leaveS)} → ${clock(j.arriveS)}",
@@ -51,16 +52,24 @@ object PlanText {
             j.buses.map { it.route },
             listOfNotNull(
                 j.firstWalk?.takeIf { it.seconds >= 60 }?.let { "Walk ${walk(it)}" },
-                "${name(first.board)} at ${clock(first.departS)}",
+                "${name(first.board)} at ${clock(liveS ?: first.departS)}",
+                liveS?.let { "live, ${lateness(it - first.departS)}" },
             ).joinToString(" · "),
         )
+    }
+
+    /** "on time" (within a minute), "2 min late", "1 min early": AT's time against the timetable's. */
+    fun lateness(deltaS: Int): String = when {
+        kotlin.math.abs(deltaS) < 60 -> "on time"
+        deltaS > 0 -> "${deltaS / 60} min late"
+        else -> "${-deltaS / 60} min early"
     }
 
     /**
      * One option of the list, like Google's (BACKLOG F54): [ride] with each bus's routes together ("25B/25L") and when
      * it leaves again: "Walk 8 min · Symonds St at 5:15 · also 5:25".
      */
-    fun option(o: Planner.Option, name: (Int) -> String): RideUi = ride(o.lead, name).let { r ->
+    fun option(o: Planner.Option, liveS: Int? = null, name: (Int) -> String): RideUi = ride(o.lead, liveS, name).let { r ->
         r.copy(
             buses = o.routes.map { it.joinToString("/") },
             sub = listOfNotNull(r.sub, o.also.takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = "also ") { clock(it) }).joinToString(" · "),

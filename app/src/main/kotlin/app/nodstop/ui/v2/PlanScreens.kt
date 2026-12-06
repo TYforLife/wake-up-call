@@ -162,7 +162,7 @@ private fun RideRow(r: RideUi, divider: Boolean, onClick: () -> Unit) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(r.times, style = NType.rowBig, color = c.fg)
                 BusChips(r.buses)
-                Text(r.sub, style = NType.secondary, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(r.sub, style = NType.secondary, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Text(r.minutes, style = NType.row, color = c.fg)
         }

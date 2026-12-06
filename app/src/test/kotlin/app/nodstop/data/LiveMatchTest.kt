@@ -40,6 +40,15 @@ class LiveMatchTest {
     }
 
     @Test
+    fun `Plan a trip's live times - AT's departure for each first bus heard from lately (F54)`() {
+        val id = "1095-19522-48000-2-87783828"
+        val midnight = 1_795_912_391L - 8 * 3600
+        val runs = listOf(Triple(id, "7212", 8 * 3600 - 120), Triple("another run", "7212", 8 * 3600))
+        assertEquals(mapOf(id to 8 * 3600), LiveMatch.departures(listOf(trip), runs, midnight, 1_795_912_391L + 60))
+        assertEquals(emptyMap<String, Int>(), LiveMatch.departures(listOf(trip), runs, midnight, 1_795_912_391L + 600), "not heard from lately")
+    }
+
+    @Test
     fun `fresh - AT heard from the bus in the last 2 minutes`() {
         assertTrue(LiveMatch.fresh(trip, 1_795_912_391L + 100))
         assertFalse(LiveMatch.fresh(trip, 1_795_912_391L + 200))

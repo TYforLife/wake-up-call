@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import app.nodstop.App
 import app.nodstop.data.AddressSearch
+import app.nodstop.data.AtLive
+import app.nodstop.data.LiveMatch
 import app.nodstop.data.FootRouter
 import app.nodstop.data.Footpaths
 import app.nodstop.data.LegDraft
@@ -41,6 +44,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalTime
+
+/** How often Plan a trip asks AT for its rides' live times while open (BACKLOG F54), as a trip does. */
+private const val LIVE_PLAN_MS = 30_000L
 
 /** How far ahead Plan a trip looks when nothing leaves at the time asked (review list #21). */
 private const val LATER_HOURS = 6
@@ -210,6 +216,22 @@ fun PlanHost(
             Footpaths.walks(ctx, p, Planner.CHANGE_WALK_M, stopsNear(i, p, Planner.CHANGE_M))
         }
     }
+    // Leaving now with the AT key (BACKLOG F54): AT's times for each option's first bus, every 30 s while it's open.
+    // Only those runs' trip ids are sent, never where you are.
+    val atKey by app.settings.atKey.collectAsState()
+    val live by produceState(emptyMap<String, Int>(), rides, atKey, time, ix) {
+        val key = atKey ?: return@produceState
+        val os = rides ?: return@produceState
+        val i = ix ?: return@produceState
+        if (!time.now) return@produceState
+        val runs = os.mapNotNull { o -> o.lead.buses.first().let { b -> b.tripId?.let { Triple(it, i.stops[b.board].code, b.departS) } } }.take(AtLive.MAX_TRIPS)
+        if (runs.isEmpty()) return@produceState
+        while (true) {
+            val midnight = LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toEpochSecond()
+            AtLive.trips(key, runs.map { it.first })?.let { f -> value = LiveMatch.departures(f.trips, runs, midnight, System.currentTimeMillis() / 1000) }
+            delay(LIVE_PLAN_MS)
+        }
+    }
     // A new From, To or time clears the list until it's planned again (a footpath refinement just replaces it).
     LaunchedEffect(fromPos, toPos, time) { rides = null }
     val suggestions = rememberSuggestions(query, ix, here, withHere = editing == PlanField.FROM)
@@ -267,7 +289,7 @@ fun PlanHost(
         PlanUi(
             title, from.title, to?.title.orEmpty(), editing, query,
             suggestions, PlanText.timeChip(time),
-            if (i == null || rs == null) emptyList() else rs.map { o -> PlanText.option(o) { i.stops[it].name } },
+            if (i == null || rs == null) emptyList() else rs.map { o -> PlanText.option(o, o.lead.buses.first().tripId?.let(live::get)) { i.stops[it].name } },
             note = note ?: when {
                 loaded && (i == null || tt == null) -> "Trip planning isn't in this build yet: it needs the bundled timetable."
                 editing != null -> null
