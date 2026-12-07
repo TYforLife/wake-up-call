@@ -64,6 +64,8 @@ data class PlanUi(
     val canSkip: Boolean = false,
     /** "Walk instead · 9 min · 750 m" when it's a walk away (BACKLOG F23), shown above the rides. */
     val walk: String? = null,
+    /** "Google: NX2 › 871, arrives 8:12, 5 min sooner" when Google's ride beats ours (PLAN Run 16 G12). */
+    val google: String? = null,
 )
 
 class PlanActions(
@@ -107,6 +109,7 @@ fun PlanTripScreen(ui: PlanUi, a: PlanActions, modifier: Modifier = Modifier) {
         } else {
             Row(Modifier.padding(top = 12.dp, bottom = 4.dp)) { Pill(ui.time, a.time) }
             ui.walk?.let { ListRow(it, null, leading = { Icon(NIcons.Now, null, tint = LocalN.current.muted) }) }
+            ui.google?.let { ListRow(it, "Google's ride for the same trip", leading = { Icon(NIcons.Warn, null, tint = LocalN.current.muted) }) }
             ui.rides.forEachIndexed { i, r -> RideRow(r, divider = i < ui.rides.lastIndex) { a.ride(i) } }
         }
         ui.note?.let { Hint(it, Modifier.padding(top = 16.dp)) }

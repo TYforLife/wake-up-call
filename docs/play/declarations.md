@@ -26,7 +26,8 @@ learned rides and captured chat notifications on the phone. A few requests do go
   crash reports and an ID of its own ([Google's list](https://developers.google.com/maps/documentation/android-sdk/play-data-disclosure));
 - **Plan a trip**: its start and end points, which is the current position when you start from "here", go to
   OpenStreetMap's Overpass (footpaths in about 2 km) and FOSSGIS's foot router (exact points), and the ends of each
-  walk of a ride you open go to Google's Routes API (PLAN Run 16 G2);
+  walk of a ride you open, and the trip's start and end points with its time, go to Google's Routes API (PLAN Run 16
+  G2, G12);
 - a pasted `maps.app.goo.gl` link sent to Google, to open it;
 - the stop's area, rounded to about 1 km, to Open-Meteo for the weather on "You're awake".
 

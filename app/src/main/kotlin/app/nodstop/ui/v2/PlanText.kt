@@ -201,6 +201,26 @@ object PlanText {
         return "$bus ${next.joinToString(", ") { clock(liveS[it] ?: it) }}" + if (liveS.containsKey(next.first())) " · live" else ""
     }
 
+    /** Google's ride is shown when it's at least this much better than ours (PLAN Run 16 G12). */
+    const val GOOGLE_BETTER_S = 3 * 60
+
+    /**
+     * Google's own ride for the same trip (PLAN Run 16 G12), when it beats our best by [GOOGLE_BETTER_S]: arriving
+     * sooner ("Google: NX2 › 871, arrives 8:12, 5 min sooner"), or, for Arrive by, leaving later ("…, leaves 7:50,
+     * 5 min later"). Null when ours is as good, or there's nothing to compare.
+     */
+    fun google(g: app.nodstop.data.GoogleTransit.Ride?, ours: List<Planner.Journey>, arriveBy: Boolean): String? {
+        if (g == null || ours.isEmpty()) return null
+        val lines = g.lines.joinToString(" › ")
+        return if (arriveBy) {
+            val gain = g.leaveS - ours.maxOf { it.leaveS }
+            if (gain < GOOGLE_BETTER_S) null else "Google: $lines, leaves ${clock(g.leaveS)}, ${gain / 60} min later"
+        } else {
+            val gain = ours.minOf { it.arriveS } - g.arriveS
+            if (gain < GOOGLE_BETTER_S) null else "Google: $lines, arrives ${clock(g.arriveS)}, ${gain / 60} min sooner"
+        }
+    }
+
     /** Reach the stop this early: a bus can come a little before its time. */
     const val AT_STOP_EARLY_S = 60
     /** Further ahead than this, "Leave in" says nothing. */
