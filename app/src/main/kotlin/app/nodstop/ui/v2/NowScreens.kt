@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,6 +59,8 @@ data class NowIdleUi(
     val sleep: SleepUi? = null,
     /** This week's alarms, the proof it works (roadmap moment 9), or null before any stop counts. */
     val rings: SleepUi? = null,
+    /** Low battery or power saving, above Start (BACKLOG F52, [StartText]). */
+    val startWarning: String? = null,
 )
 
 class NowActions(
@@ -154,6 +157,12 @@ fun NowIdle(ui: NowIdleUi, a: NowActions, modifier: Modifier = Modifier) {
         if (selected == null) {
             PrimaryButton("Set up home and work", a.addRoute)
         } else {
+            ui.startWarning?.let {
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(NIcons.Warn, null, tint = c.fg, modifier = Modifier.size(16.dp))
+                    Text(it, style = NType.secondary, color = c.fg)
+                }
+            }
             Hint("Wakes you about 45 s before each stop", Modifier.fillMaxWidth().padding(bottom = 12.dp), center = true)
             PrimaryButton("Start", { a.start(selected.id) }, enabled = selected.problem == null)
         }

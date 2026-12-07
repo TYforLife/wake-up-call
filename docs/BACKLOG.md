@@ -271,6 +271,8 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
   sort of view for my bus trips as well. Many options re concatenated"). Plan a trip: done 2026-12-06 (rides on and
   off at the same stops are one option, "25B/25L › NX2 › 871", "also 5:25"). A saved trip: Now → Other ways, the
   same list from here to where it goes (2026-12-06). Live with the AT key: "Symonds St at 5:17 · live, 2 min late".
+- [x] **F52. Low battery and power saving at Start** (2026-12-07): above Start, "Battery 12%: plug in if you can"
+  (under 15%, not charging) or "Power saving is on: GPS may be slower. The alarm still rings." Words only.
 - [ ] **F17. Battery saver.** Slower GPS far from your stop, back to 1–2 s near it. A slower rate may only make the
   failsafe fire earlier; the property tests run with it. Battery per trip measured on the A17.
 - [ ] **F26. More saved places** (gym, a friend's), "if clean": only if it reuses Home and work's code as one list
