@@ -371,7 +371,8 @@ Kept and built:
 Dropped:
 - The next bus on each route on Now: already there (F8, "866 7:43, 7:51 · …"). With the AT key, the selected route's
   by AT's time, "866 7:46, 7:51 · live" (2026-12-07).
-- "Leave by 7:35" on Now: Now doesn't know you're at the route's start, so it could say the wrong time.
+- "Leave by 7:35" on Now: Now doesn't know you're at the route's start, so it could say the wrong time. (2026-12-07:
+  F43 built it anyway, then fixed it the same day: only within 200 m of where the route's walk starts.)
 - Te reo greetings (P4) and native-bird alarms (P1): brand and words are the design session's, and Tae picks them.
 
 ### Round 5 (2026-12-01)

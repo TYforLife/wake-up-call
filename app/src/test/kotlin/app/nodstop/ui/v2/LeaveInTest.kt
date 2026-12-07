@@ -1,6 +1,10 @@
 package app.nodstop.ui.v2
 
+import app.nodstop.data.WalkDraft
+import app.nodstop.engine.LatLng
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
@@ -32,5 +36,15 @@ class LeaveInTest {
         assertNull(PlanText.leaveIn(deps, emptyMap(), null, hm(7, 32)))
         assertNull(PlanText.leaveIn(deps, emptyMap(), 300, hm(6, 30)))
         assertNull(PlanText.leaveIn(emptyList(), emptyMap(), 300, hm(7, 32)))
+    }
+
+    @Test
+    fun `only where the route's walk starts - elsewhere the time would be wrong (ideas round 4)`() {
+        val start = LatLng(-36.8, 174.7)
+        val walk = WalkDraft(400.0, 320, listOf(start, LatLng(-36.803, 174.7)))
+        assertTrue(PlanText.atWalkStart(LatLng(-36.8005, 174.7), walk), "55 m away")
+        assertFalse(PlanText.atWalkStart(LatLng(-36.81, 174.7), walk), "a kilometre away")
+        assertFalse(PlanText.atWalkStart(null, walk), "no position")
+        assertFalse(PlanText.atWalkStart(start, walk.copy(points = emptyList())), "no drawn walk")
     }
 }
