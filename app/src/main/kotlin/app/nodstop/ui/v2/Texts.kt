@@ -175,6 +175,26 @@ data class AwakeUi(
     val backTo: String? = null,
 )
 
+/** What Now says above Start about the phone (BACKLOG F52; review list #31, #33). Pure. */
+object StartText {
+    /** Under this, and not plugged in, the battery may not last the ride. */
+    const val LOW_BATTERY_PCT = 15
+
+    /**
+     * "Battery 12%: plug in if you can"; "Power saving is on: GPS may be slower. The alarm still rings."; both in one
+     * line. Null when neither.
+     */
+    fun warning(batteryPct: Int?, charging: Boolean, powerSave: Boolean): String? {
+        val low = batteryPct?.takeIf { it < LOW_BATTERY_PCT && !charging }
+        return when {
+            low != null && powerSave -> "Battery $low% and power saving on: plug in if you can"
+            low != null -> "Battery $low%: plug in if you can"
+            powerSave -> "Power saving is on: GPS may be slower. The alarm still rings."
+            else -> null
+        }
+    }
+}
+
 /** The buzzes' words (the at-stop nudge, doze at the stop), with the region's own (BACKLOG F46). Pure. */
 object HeadsUpText {
     /** "Tag off your HOP card" where the region's fares need it; null elsewhere. */

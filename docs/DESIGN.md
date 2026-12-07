@@ -683,6 +683,9 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - **Other ways** (BACKLOG F54): the selected route's other ways from here, leaving now: Plan a trip to where it goes
     (`PlanText.destination`: "To work" to Work, "From work" or "To home" to Home, else its last stop), the options
     folded like Google's list. Using one updates that route.
+  - Above Start, about the phone (BACKLOG F52, `StartText`, read each time Now comes back): "Battery 12%: plug in if
+    you can" under 15% and not charging; "Power saving is on: GPS may be slower. The alarm still rings."; or both in
+    one line. Words only: Start still starts.
   - One Start.
   - A red row ("1 thing to set up") when a required check is off.
   - Rows for an interrupted trip, with its alarm time and Stop, and for timing ratings not yet given (kept in the trip log as evidence; they don't change the alarm; one tap per

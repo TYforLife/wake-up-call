@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import app.nodstop.brief.DeviceReadings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -111,6 +112,8 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
     var picked by remember(suggested) { mutableStateOf(suggested) }
     val persisted = remember(resumeTick, stopTick) { app.trips.load() }
     val notReady = remember(resumeTick) { Readiness.needsAttention(Readiness.checks(ctx)).size }
+    // The battery and power saving, read again each time Now comes back (BACKLOG F52).
+    val phone by produceState<DeviceReadings?>(null, resumeTick) { value = DeviceReadings.read(ctx) }
     var verdictTick by remember { mutableIntStateOf(0) }
     // Read off the main thread: a long ride's log is thousands of lines.
     val lastTrip by produceState<Pair<String, List<VerdictLine>>?>(null, resumeTick, stopTick, verdictTick) {
@@ -146,6 +149,7 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
         lastTrip = lastTrip?.second.orEmpty(),
         sleep = sleep,
         rings = rings,
+        startWarning = phone?.let { StartText.warning(it.batteryPct, it.charging, it.powerSave) },
     )
     NowIdle(
         ui,
