@@ -286,6 +286,9 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
   are still wanted.
 - [ ] **F4. Stop the alarm from the earbuds.** "would like to have. actually pretty nice." A press or squeeze on
   the earbuds (media button) counts as "I'm awake", held like the volume key so a brush can't stop it.
+  **Dropped (Ideas weighed, 2026-12-01; don't build):** a tap against a pillow would stop the ring while you're
+  asleep, and earbuds don't send a hold. Built once by mistake on 2026-12-07 (a double tap) and closed unmerged.
+  Only if Tae asks for a design that can't be done asleep.
 - [ ] **F38. Other languages** (yes; accessibility not yet: keep the app intuitive). Which languages first: ask Tae.
 
 ## Low
@@ -298,7 +301,9 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
   notification of its own. Maybe. Done so far: while you wait for a bus Plan a trip knows, the notification's
   second line is its next ones, "NX2 due 7:43, then 7:51". And the walk first, while you still have one (2026-12-01):
   "Walk 2 min to Queen St · NX2 due 8:09" (`PlanText.walkFirst`, Plan a trip's walk scaled by how far you still are).
-- [ ] **F31. Weather at your stop** on "You're awake", if a free source fits: Open-Meteo or MET Norway need no key.
+- [x] **F31. Weather at your stop** on "You're awake", if a free source fits: Open-Meteo or MET Norway need no key.
+  Done (2026-12-07): "Light rain, 14°" under what to do, from Open-Meteo (free for non-commercial use: Sleepers is
+  free with no ads). A paid or ad-supported release needs Open-Meteo's paid plan or another source first.
   Only the stop's rough area (rounded to about 1 km) may be sent, like map tiles (DESIGN §5 privacy).
 
 ## Ideas weighed (2026-12-01)
@@ -380,7 +385,8 @@ Dropped, for now:
   silence the alarm without you awake, the one failure the app exists to prevent. Revisit only with a design that
   can't be done asleep (say, a press that pauses for 30 s and rings again unless the phone confirms).
 - **F31, weather at your stop:** Open-Meteo is free only for non-commercial use, and the others need an identifying
-  User-Agent or cost per call. Low on Tae's list; wait until a source fits.
+  User-Agent or cost per call. Low on Tae's list; wait until a source fits. (2026-12-07: built on Open-Meteo, as
+  Sleepers is free with no ads; see F31.)
 
 ### Round 6 (2026-12-01): sharpen the code every session copies
 Kept and built:

@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.nodstop.App
 import app.nodstop.alarm.RingService
+import app.nodstop.data.Weather
 import app.nodstop.brief.Digests
 import app.nodstop.brief.PanelLine
 import app.nodstop.brief.PanelLines
@@ -118,6 +119,7 @@ fun AlarmAwake(
             }
             ScreenTitle(now.headline, xl = true)
             Lead(now.line)
+            now.weather?.let { Text(it, style = NType.secondary, color = c.muted, modifier = Modifier.padding(bottom = 8.dp)) }
             now.backTo?.let { stop ->
                 ListRow("Get back to $stop", "Buses back from where you are", onClick = onBack, divider = false, trailing = { Chevron() })
             }
@@ -201,8 +203,13 @@ fun AlarmAwakeHost(
                 NextLegUi(bus, d.boardName ?: "the next stop", walkS, dep, dep?.let { it - from })
             }
         }
+        // The weather where you're getting off (BACKLOG F31): only the stop's rough area goes to Open-Meteo.
+        val stop = t?.legStops?.getOrNull(t.legIndex)
+        val weather by produceState<String?>(null, stop) {
+            if (stop != null && !test) value = Weather.now(stop)?.let(WeatherText::line)
+        }
         AlarmAwake(
-            AwakeText.of(t, test, walkAfter, nextLeg), kind, lines, digest.otherNotifications, onShare, onFix, onDone,
+            AwakeText.of(t, test, walkAfter, nextLeg).copy(weather = weather), kind, lines, digest.otherNotifications, onShare, onFix, onDone,
             onBack = { t?.let { tr -> tr.legStops.getOrNull(tr.legIndex)?.let { onBack(tr.legName ?: "your stop", it) } } },
         )
     }

@@ -173,7 +173,32 @@ data class AwakeUi(
     val line: String,
     /** After "You passed your stop" (BACKLOG F23): the stop to get back to, for "Get back to Symonds St". */
     val backTo: String? = null,
+    /** "Light rain, 14°" at your stop (BACKLOG F31), once Open-Meteo answers. */
+    val weather: String? = null,
 )
+
+/** The weather at your stop in a few words (BACKLOG F31), from WMO's weather codes. Pure. */
+object WeatherText {
+    fun line(now: app.nodstop.data.Weather.Now): String {
+        val sky = when (now.code) {
+            0 -> "Clear"
+            1, 2 -> "Partly cloudy"
+            3 -> "Cloudy"
+            45, 48 -> "Fog"
+            51, 53, 55, 56, 57 -> "Drizzle"
+            61, 66 -> "Light rain"
+            63 -> "Rain"
+            65, 67 -> "Heavy rain"
+            71, 73, 75, 77, 85, 86 -> "Snow"
+            80 -> "Showers"
+            81, 82 -> "Heavy showers"
+            95, 96, 99 -> "Thunderstorms"
+            else -> null
+        }
+        val temp = "${Math.round(now.tempC)}°"
+        return if (sky == null) temp else "$sky, $temp"
+    }
+}
 
 /** What Now says above Start about the phone (BACKLOG F52; review list #31, #33). Pure. */
 object StartText {
