@@ -35,6 +35,8 @@ Sleepers makes only these requests. None of them carries your name, an account o
   - When you open a ride, each of its walks goes to Google's Routes API (routes.googleapis.com) for Google's walking
     route: the walk's two ends only (a stop, or where you start or are going, which can be home, work or your current
     position), with the app's own key. Google's answers are kept on the phone for 30 days at most, then deleted.
+- **The weather at your stop.** When an alarm wakes you, Sleepers asks Open-Meteo (api.open-meteo.com) for the
+  weather at the stop's rough area, rounded to about 1 km, to show it on "You're awake".
 - **Google Maps short links** (maps.app.goo.gl) that you paste or share into Sleepers are opened with Google, to turn
   them into a place.
 - **Live buses (only if you add your own Auckland Transport key in Settings).** During a trip, Sleepers asks Auckland

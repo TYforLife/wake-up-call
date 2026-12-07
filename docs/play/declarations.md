@@ -27,14 +27,15 @@ learned rides and captured chat notifications on the phone. A few requests do go
 - **Plan a trip**: its start and end points, which is the current position when you start from "here", go to
   OpenStreetMap's Overpass (footpaths in about 2 km) and FOSSGIS's foot router (exact points), and the ends of each
   walk of a ride you open go to Google's Routes API (PLAN Run 16 G2);
-- a pasted `maps.app.goo.gl` link sent to Google, to open it.
+- a pasted `maps.app.goo.gl` link sent to Google, to open it;
+- the stop's area, rounded to about 1 km, to Open-Meteo for the weather on "You're awake".
 
 Over-declaring costs nothing, so declare location fully:
 
 | Question | Answer |
 | --- | --- |
 | Does your app collect or share any of the required user data types? | Yes |
-| Location → **Precise location** and **Approximate location** | Collected: **Yes**. Shared: **Yes** (public OpenStreetMap services and Google's Routes API, to plan walks). Processed ephemerally: **Yes**. Required: **No** (only Plan a trip and the map). Purpose: **App functionality**. |
+| Location → **Precise location** and **Approximate location** | Collected: **Yes**. Shared: **Yes** (public OpenStreetMap services and Google's Routes API, to plan walks; Open-Meteo, the stop's area to about 1 km, for the weather). Processed ephemerally: **Yes**. Required: **No** (only Plan a trip and the map). Purpose: **App functionality**. |
 | Device or other IDs; App info and performance → **Crash logs**, **Diagnostics** | Collected: **Yes**, by Google's Maps SDK (its pseudonymous ID, device data, crashes). Shared: **No**. Processed ephemerally: **No**. Required: **Yes**. Purpose: **App functionality**, **Analytics**. |
 | Messages, contacts, personal info, files, app activity | Not collected (While You Slept reads notifications in memory on the phone only, DESIGN §10 W3) |
 | Is all user data encrypted in transit? | Yes (https only) |

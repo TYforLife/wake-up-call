@@ -154,7 +154,7 @@ class ScreensV2ScreenshotTest {
     ).take(2)
 
     @Test fun awake() = shot("awake", dark = true) {
-        AlarmAwake(AwakeUi("Get off at Harbour St", "About 45 s away. It's your last bus."), PanelText.AfterWake.CONTENT, lines, 3, {}, {}, {})
+        AlarmAwake(AwakeUi("Get off at Harbour St", "About 45 s away. It's your last bus.", weather = "Light rain, 14°"), PanelText.AfterWake.CONTENT, lines, 3, {}, {}, {})
     }
 
     @Test fun awake_early() = shot("awake-early", dark = true) {

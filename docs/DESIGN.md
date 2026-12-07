@@ -793,6 +793,8 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - "Now", then what to do: get off and what comes next, or stay on after an early ring, and why. With a change
     Plan a trip knows: "Then walk 2 min to Queen St for the NX2 at 8:12." (the timetable's next departure after
     you'd get there, `AwakeText.change`); at the last stop, "Tag off your HOP card. Then a 6 min walk."
+  - Under it, the weather at the stop (BACKLOG F31): "Light rain, 14°" (`WeatherText`), from Open-Meteo, asked once
+    with the stop's area rounded to 0.01° (about 1 km). Nothing when it doesn't answer; never on a test ring.
   - Then While you slept as plain rows (tap one to share it), then Done.
 - **Routes** (`routes`): **Plan a trip** (PLAN Run 13, T4), like Google's:
   - From (Your location by default) and To, each with suggestions as you type: Home and Work, addresses, then AT
