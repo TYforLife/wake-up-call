@@ -15,6 +15,9 @@ import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import app.nodstop.alarm.RingService
+import app.nodstop.trip.FusedLocationSource
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -121,6 +124,11 @@ private suspend fun liveFirstLeg(ctx: android.content.Context, key: String, r: R
     return runs.mapNotNull { (id, _, dep) -> live[id]?.let { dep to it } }.toMap()
 }
 
+/** The phone's last known position, up to 10 minutes old (no GPS turned on for it); null without one. */
+private suspend fun lastPosition(ctx: android.content.Context): LatLng? = suspendCoroutine { c ->
+    FusedLocationSource(ctx).lastKnown(10 * 60_000L) { c.resume(it?.pos) }
+}
+
 @Composable
 private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
     val ctx = LocalContext.current
@@ -148,20 +156,22 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
     // With the AT key, the picked route's bus by AT's times (review list #29): one small request a minute while Now
     // is open, only its next runs' trip ids sent.
     val atKey by app.settings.atKey.collectAsState()
-    // "Leave in 4 min for the 7:42" for the picked route (BACKLOG F43), from its planned walk, with the same times.
+    // "Leave in 4 min for the 7:42" for the picked route (BACKLOG F43), from its planned walk, with the same times,
+    // only while the phone's last known position is where that walk starts.
     var leave by remember { mutableStateOf<String?>(null) }
     val nextBuses by produceState(emptyMap<String, String>(), routes, resumeTick, picked, atKey) {
         while (true) {
             val nowS = java.time.LocalTime.now().toSecondOfDay()
             val live = atKey?.let { k -> routes.firstOrNull { it.id == picked }?.let { r -> liveFirstLeg(ctx, k, r, nowS) } }
             var leaveLine: String? = null
+            val here = lastPosition(ctx)
             value = routes.mapNotNull { r ->
                 val first = r.legs.firstOrNull()
                 val bus = first?.bus ?: return@mapNotNull null
                 val board = first.boardCoords ?: return@mapNotNull null
                 val deps = TransitData.todayDepartures(ctx, bus, board)
                 val liveS = live?.takeIf { r.id == picked }.orEmpty()
-                if (r.id == picked) leaveLine = PlanText.leaveIn(deps, liveS, first.walk?.seconds, nowS)
+                if (r.id == picked && PlanText.atWalkStart(here, first.walk)) leaveLine = PlanText.leaveIn(deps, liveS, first.walk?.seconds, nowS)
                 PlanText.nextBuses(bus, deps, nowS, liveS)?.let { r.id to it }
             }.toMap()
             leave = leaveLine

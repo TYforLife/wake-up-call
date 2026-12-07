@@ -1,6 +1,7 @@
 package app.nodstop.ui.v2
 
 import app.nodstop.data.Planner
+import app.nodstop.engine.Geo
 import app.nodstop.engine.LatLng
 import kotlin.math.roundToInt
 
@@ -204,6 +205,14 @@ object PlanText {
     const val AT_STOP_EARLY_S = 60
     /** Further ahead than this, "Leave in" says nothing. */
     const val LEAVE_AHEAD_S = 30 * 60
+    /** "Leave in" only from where the route's walk starts (ideas round 4: elsewhere it would say the wrong time). */
+    const val NEAR_START_M = 200.0
+
+    /** You're where [walk] starts: [here] within [NEAR_START_M] of its first point. False when either isn't known. */
+    fun atWalkStart(here: LatLng?, walk: app.nodstop.data.WalkDraft?): Boolean {
+        val start = walk?.points?.firstOrNull() ?: return false
+        return here != null && Geo.distanceM(here, start) <= NEAR_START_M
+    }
 
     /**
      * "Leave in 4 min for the 7:42" (BACKLOG F43): the first of [departuresS] (AT's time from [liveS] when it has one)

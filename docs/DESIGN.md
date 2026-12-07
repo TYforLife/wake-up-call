@@ -692,7 +692,9 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - Above the hint, for the picked route when Plan a trip knows its first walk (BACKLOG F43, `PlanText.leaveIn`):
     "Leave in 4 min for the 7:42", the first bus you can still reach walking the planned walk and arriving a minute
     early, by AT's time when there is one ("· live"); "Leave now for the 7:42" when it's time. Nothing when the next
-    is over 30 min away. Redrawn each minute with the next buses. Words only.
+    is over 30 min away. Only while the phone's last known position (no GPS turned on for it) is within 200 m of
+    where that walk starts (`PlanText.atWalkStart`): anywhere else the time would be wrong (ideas round 4). Redrawn
+    each minute with the next buses. Words only.
   - One Start.
   - A red row ("1 thing to set up") when a required check is off.
   - Rows for an interrupted trip, with its alarm time and Stop, and for timing ratings not yet given (kept in the trip log as evidence; they don't change the alarm; one tap per
