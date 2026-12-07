@@ -914,7 +914,9 @@ Service Specific Terms §18 Roads, §20 Routes):
   - Google's own day and night maps, replacing `MapStyle`'s copy of them;
   - rotate, the compass, and following you with the heading beam (tilt stays off, as before);
   - the trip's stops, the coloured route and the greyed rest, walks, and the info panel.
-- [ ] **G2. Walks from Google** (Routes API, walking). They become the first source in `Footpaths.walks`, cached 30
+- [x] **G2. Walks from Google** (Routes API, walking; 2026-12-07, Tae: "yes"). Built for the ride you open (its
+  walks' way and metres), not the list, so it stays in the free allowance; no in-session measurement, Tae compares on
+  the phone. They become the first source in `Footpaths.walks`, cached 30
   days (`KEEP_DAYS`). OpenStreetMap stays the fallback when Google can't be reached. Before switching, measure
   Google against today's walks on Tae's commute; switch only where Google is better. This sends the walk's two ends,
   which can be home or work, to Google.
@@ -922,7 +924,7 @@ Service Specific Terms §18 Roads, §20 Routes):
   routes, and adopt Roads only if a stop's distance along the road moves by more than 50 m. If adopted, the phone
   snaps each pattern it rides (never your GPS) and keeps the result for 30 days. `Course` gets the snapped road as an
   input, so `:engine` stays pure, and the invariant tests run on both roads.
-- [ ] **G4. Privacy, in the same PR as G2:** `docs/privacy.md`, `docs/play/declarations.md` and DESIGN §5 say what
+- [x] **G4. Privacy, in the same PR as G2:** `docs/privacy.md`, `docs/play/declarations.md` and DESIGN §5 say what
   goes to Google: the area the map shows, and walk ends. Never ride GPS, never message text (W6).
 - [ ] **G5. Before going public** (with F13 step 5): Routes and Roads go through the relay with a server key. The
   relay keeps one 30-day cache for everyone, so 10,000 users cost about what one does for Roads (BACKLOG F41 Cost).

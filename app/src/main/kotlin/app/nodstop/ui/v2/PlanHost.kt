@@ -20,6 +20,7 @@ import app.nodstop.data.AddressSearch
 import app.nodstop.data.AtLive
 import app.nodstop.data.FootRouter
 import app.nodstop.data.Footpaths
+import app.nodstop.data.GoogleWalks
 import app.nodstop.data.LegDraft
 import app.nodstop.data.WalkDraft
 import app.nodstop.data.MapsLink
@@ -264,10 +265,20 @@ fun PlanHost(
         onUsed(r, start)
     }
 
-    val sel = selected?.let { rides?.getOrNull(it)?.lead }
+    val lead = selected?.let { rides?.getOrNull(it)?.lead }
     val i = ix
-    if (sel != null && i != null) {
+    if (lead != null && i != null) {
         BackHandler { selected = null }
+        // The ride you opened, with Google's walks (PLAN Run 16 G2), then any way still missing from the foot router.
+        var sel by remember(lead) { mutableStateOf(lead) }
+        LaunchedEffect(lead) {
+            if (fromPos == null || toPos == null) return@LaunchedEffect
+            fun ends(w: Planner.Leg.Walk) = (w.from?.let { i.stops[it].pos } ?: fromPos) to (w.to?.let { i.stops[it].pos } ?: toPos)
+            val google = lead.legs.filterIsInstance<Planner.Leg.Walk>().associateWith { w -> ends(w).let { (a, b) -> GoogleWalks.walk(ctx, a, b) } }
+            sel = withContext(Dispatchers.IO) {
+                Planner.withWays(Planner.withWalks(lead, pace) { google[it] }) { w -> footRoute(i, w, fromPos, toPos) }
+            }
+        }
         RideScreen(
             RideDetailUi(
                 to?.title ?: title, "${PlanText.clock(sel.leaveS)} → ${PlanText.clock(sel.arriveS)} · ${PlanText.duration(sel.minutes)}",
@@ -276,10 +287,7 @@ fun PlanHost(
             RideActions(back = { selected = null }, use = { use(sel, false) }, start = { use(sel, true) }),
             Modifier.statusBarsPadding().navigationBarsPadding(),
             map = if (fromPos != null && toPos != null) { m ->
-                // A walk whose length came from the foot router: its way, from the router too.
-                var drawn by remember(sel) { mutableStateOf(sel) }
-                LaunchedEffect(sel) { drawn = withContext(Dispatchers.IO) { Planner.withWays(sel) { w -> footRoute(i, w, fromPos, toPos) } } }
-                val shape = remember(drawn) { JourneyShape.of(drawn, fromPos, toPos, { i.stops[it].pos }, { i.stops[it].name }) }
+                val shape = remember(sel) { JourneyShape.of(sel, fromPos, toPos, { i.stops[it].pos }, { i.stops[it].name }) }
                 JourneyMap(shape, LocalN.current, m)
             } else null,
         )

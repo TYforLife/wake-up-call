@@ -824,6 +824,14 @@ screen of a first run opens with the icon and the name instead of Back, and one 
       are, so the commute never plans on estimates. Walks between buses start as estimates; the footpaths at the
       change stops of the rides shown are then fetched and the rides planned again, so a change the real walk
       can't make isn't offered.
+    - **The ride you open takes Google's walks** (PLAN Run 16 G2; Tae said yes, 2026-12-07): each walk's two ends go to
+      Google's Routes API on foot (`GoogleWalks`, with the app's Maps key, its package and certificate), and its way
+      and metres replace OpenStreetMap's, timed at your pace (`Planner.withWalks`). The first walk moves when you
+      leave, the last when you arrive; a change keeps OpenStreetMap's walk when Google's wouldn't make the next bus.
+      Using the ride saves Google's walks into the route. The list itself stays on OpenStreetMap's walks (one request
+      per opened walk, not per stop: inside Google's monthly free allowance). Google's answers are cached 30 days at
+      most, then deleted (its terms). Without a key, on Android 12 or older, or when Google doesn't answer, the walks
+      stay OpenStreetMap's.
     - Only **one walk at a time** (never a walk to another stop and then on).
     - A change takes at least 2 minutes.
     - Each search keeps every way to arrive within 20 minutes of the fastest (another bus, another last stop). The
@@ -852,7 +860,8 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     to Auckland. The timetable is offline. For footpaths, only a square around a place (about 3 km across at
     each end, 1 km at a change stop) goes to OpenStreetMap's Overpass API (like the map tiles the map already
     loads), and, when no footpaths can be had, only the walk's points go to FOSSGIS's foot router. Both with a
-    generic client name: never an address or a name.
+    generic client name: never an address or a name. The walks of a ride you open send their two ends to Google's
+    Routes API (G2 above), never a name or a ride's GPS.
   - One row per route: "2 buses · 12 rides", or its problem as a red line ("Hill Ave needs a stop").
   - + makes "Route N" with Stop 1 and opens the map at once (PLAN Run 11, B1): save it and the route is ready. Back
     out and it's gone. No names to type.

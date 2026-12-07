@@ -35,6 +35,8 @@ android {
         // Google's map key (PLAN Run 16, G1): only ever in the MAPS_API_KEY GitHub secret, never in the repo. Without it
         // the build still works and the map stays blank.
         manifestPlaceholders["mapsApiKey"] = System.getenv("MAPS_API_KEY").orEmpty()
+        // The same key for Google's web services (walks, PLAN Run 16 G2), sent with the app's package and certificate.
+        buildConfigField("String", "MAPS_API_KEY", "\"${System.getenv("MAPS_API_KEY").orEmpty()}\"")
         // 64-bit ARM only (the owner's Samsung), in the debug APK and the Play build alike: keeps LiteRT's native code
         // to one ABI. A public release adds the other ABIs (DESIGN §8).
         ndk { abiFilters += "arm64-v8a" }
