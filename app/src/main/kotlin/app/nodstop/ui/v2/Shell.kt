@@ -104,7 +104,7 @@ fun suggestedRoute(routes: List<Route>, history: List<RouteSuggest.Start>, cal: 
 fun NowTab(resumeTick: Int, go: (Screen) -> Unit) {
     val trip by TripService.status.collectAsState()
     val t = trip
-    if (t == null) NowIdleTab(resumeTick, go) else NowRidingTab(t)
+    if (t == null) NowIdleTab(resumeTick, go) else NowRidingTab(t, go)
 }
 
 /**
@@ -122,6 +122,13 @@ private suspend fun liveFirstLeg(ctx: android.content.Context, key: String, r: R
         .mapNotNull { run -> run.tripId?.let { Triple(it, run.boardCode, run.departS) } }
     val live = AtLive.departures(key, runs) ?: return emptyMap()
     return runs.mapNotNull { (id, _, dep) -> live[id]?.let { dep to it } }.toMap()
+}
+
+/** Where [r] goes (BACKLOG F54): Work or Home for the commute, else its last stop. */
+private fun goesTo(r: Route): PlaceUi? {
+    val (home, work) = saved()
+    val last = r.legs.lastOrNull()?.let { l -> CoordParser.parse(l.coords)?.let { PlaceUi(l.name.ifBlank { "Last stop" }, "", it, PlaceUi.Kind.STOP) } }
+    return PlanText.destination(r.name, last, home, work)
 }
 
 /** The phone's last known position, up to 10 minutes old (no GPS turned on for it); null without one. */
@@ -219,13 +226,7 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
             addRoute = { go(Screen.HomeWork) },
             whereTo = { go(Screen.Plan()) },
             // A saved route's other ways from here (BACKLOG F54): Plan a trip to where it goes, updating it when used.
-            otherWays = { id ->
-                routes.firstOrNull { it.id == id }?.let { r ->
-                    val (home, work) = saved()
-                    val last = r.legs.lastOrNull()?.let { l -> CoordParser.parse(l.coords)?.let { PlaceUi(l.name.ifBlank { "Last stop" }, "", it, PlaceUi.Kind.STOP) } }
-                    go(Screen.Plan(to = PlanText.destination(r.name, last, home, work), routeName = r.name))
-                }
-            },
+            otherWays = { id -> routes.firstOrNull { it.id == id }?.let { r -> go(Screen.Plan(to = goesTo(r), routeName = r.name)) } },
             // The logs read and the image made off the main thread, so the tap never freezes (review list #17).
             shareSleep = {
                 shareScope.launch {
@@ -322,7 +323,7 @@ private fun lastTripVerdict(): Pair<String, List<VerdictLine>>? {
 }
 
 @Composable
-private fun NowRidingTab(t: TripService.TripUi) {
+private fun NowRidingTab(t: TripService.TripUi, go: (Screen) -> Unit) {
     val ctx = LocalContext.current
     val app = App.instance
     val routes by app.routes.routes.collectAsState()
@@ -410,6 +411,9 @@ private fun NowRidingTab(t: TripService.TripUi) {
         onSkipped = { TripService.instance?.restartAt(t.legIndex - t.status.pickedPast) },
         // The stop you're heading for, from the sheet's alarm line: the same sheet as tapping it on the map.
         onAlarm = { wakeLeg = t.legIndex },
+        // Missed or cancelled (BACKLOG F22): Plan a trip from here to where the trip goes. Start now there replaces this
+        // trip through the usual start; the route it saves is a one-off, so "To work" itself never changes.
+        onOtherWays = { ownRoute?.let { r -> go(Screen.Plan(to = goesTo(r), routeName = "${r.name} from here", oneOff = true)) } },
         journey = journey, full = full, onFullChange = { full = it },
         map = { m ->
             RideMap(

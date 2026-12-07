@@ -573,7 +573,11 @@ The words come from pure, tested functions in `ui/v2/Texts.kt`, so the notificat
 - **Waiting for a bus Plan a trip knows** (first stop or a change): the second line is its next departures from
   where you get on, "NX2 due 7:43, then 7:51", or "Missed the 8:04? Next NX2 8:12" once one was due while you were
   there and left over 3 min ago (a question: it may be late). `TripService` works it out once a minute
-  (`PlanText.waitLine`); the sheet shows the same line (BACKLOG F21, F22). Display only.
+  (`PlanText.waitLine`); the sheet shows the same line (BACKLOG F21, F22). Display only. When it says the bus went
+  without you or was cancelled, the sheet offers **Other ways from here** (BACKLOG F22): Plan a trip from where you
+  are to where the trip goes, leaving now. Start now there replaces this trip through the usual start (a new
+  `Input.Start`: the engine and the dead-man's switch don't change), and the route it saves ("To work from here")
+  is a one-off, so "To work" itself never changes.
 - **At your stop**: the one-buzz nudge, "You're at Harbour St", "Get off now · tag off your HOP card" (the region's
   own words, `Regions.Region.tagOff`, `HeadsUpText`; BACKLOG F46: a sleepy rider who forgets pays AT's default fare).
   "You're awake" says it too. On the same channel, doze at the stop

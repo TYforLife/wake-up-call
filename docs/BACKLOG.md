@@ -159,9 +159,12 @@ project (`sleepers`, the same one as the Play upload account) with free-trial cr
   you there first: "…, or the 82 at 8:05" (`Departures.sooner`, 2026-12-01; by arrival, not departure). And on a
   different bus: "You're on the 82. It doesn't stop at / Symonds St", or "On the 82 · it stops at too" (2026-12-01;
   from AT's whole vehicle feed, nothing about you sent, the same bus two polls in a row).
+- 2026-12-07: missed or cancelled while waiting, the sheet offers **Other ways from here**: Plan a trip from where
+  you are to where the trip goes, and Start now replaces the trip with a one-off route through the usual start (no
+  engine change, so nothing about the alarm moves).
 - **Done when:**
   - [ ] Detection is pure and tested: on time; the bus left without you; you're on a different bus; no timetable.
-  - [ ] Re-planning uses the existing planner (`Planner`), one way to plan.
+  - [x] Re-planning uses the existing planner (`Planner`), one way to plan.
   - [ ] Changing the rest of the trip is an ordinary leg update: any alarm it changes may only get earlier
         (property test), and a stop still ahead is never dropped silently.
 

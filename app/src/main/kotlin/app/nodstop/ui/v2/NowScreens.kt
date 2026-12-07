@@ -196,6 +196,8 @@ fun NowRiding(
     onSkipped: () -> Unit = {},
     /** The sheet's alarm line: change when this stop wakes you. */
     onAlarm: (() -> Unit)? = null,
+    /** "Other ways from here" after a missed or cancelled bus (BACKLOG F22). */
+    onOtherWays: () -> Unit = {},
     /** The whole journey, shown when the sheet is pulled all the way up ([full]). */
     journey: List<JourneyRowUi>? = null,
     full: Boolean = false,
@@ -243,7 +245,7 @@ fun NowRiding(
                 overlay != null -> overlay()
                 // Started past a stop: the full sheet, so it's seen (BACKLOG 5).
                 expanded || compact == null || sheet.skipped != null ->
-                    TripSheet(sheet, onAction, onSkipped = onSkipped, journey = journey?.takeIf { full && expanded }, onAlarm = onAlarm)
+                    TripSheet(sheet, onAction, onSkipped = onSkipped, journey = journey?.takeIf { full && expanded }, onAlarm = onAlarm, onOtherWays = onOtherWays)
                 else -> CompactTripSheet(compact, onAction, onExpand = { onExpandedChange(true) })
             }
         }
