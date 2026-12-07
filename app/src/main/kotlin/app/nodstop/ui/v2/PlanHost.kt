@@ -20,6 +20,7 @@ import app.nodstop.data.AddressSearch
 import app.nodstop.data.AtLive
 import app.nodstop.data.FootRouter
 import app.nodstop.data.Footpaths
+import app.nodstop.data.GoogleTransit
 import app.nodstop.data.GoogleWalks
 import app.nodstop.data.LegDraft
 import app.nodstop.data.WalkDraft
@@ -233,6 +234,12 @@ fun PlanHost(
             delay(LIVE_PLAN_MS)
         }
     }
+    // Google's own ride for the same trip and time (PLAN Run 16 G12): one request per plan, the trip's ends only.
+    val google by produceState<GoogleTransit.Ride?>(null, fromPos, toPos, time) {
+        value = null
+        if (fromPos == null || toPos == null) return@produceState
+        value = GoogleTransit.ride(ctx, fromPos, toPos, LocalDate.now(), time.atS ?: LocalTime.now().toSecondOfDay(), time.arrive)
+    }
     // A new From, To or time clears the list until it's planned again (a footpath refinement just replaces it).
     LaunchedEffect(fromPos, toPos, time) { rides = null }
     val suggestions = rememberSuggestions(query, ix, here, withHere = editing == PlanField.FROM)
@@ -317,6 +324,7 @@ fun PlanHost(
             canSwap = !fixed,
             canSkip = skip != null,
             walk = if (editing == null && toPos != null) PlanText.walkInstead(walkFrom?.to(toPos), pace) else null,
+            google = if (editing == null && !laterRides) PlanText.google(google, rs.orEmpty().map { it.lead }, time.arrive) else null,
         ),
         PlanActions(
             back = back,

@@ -840,6 +840,10 @@ screen of a first run opens with the icon and the name instead of Back, and one 
       per opened walk, not per stop: inside Google's monthly free allowance). Google's answers are cached 30 days at
       most, then deleted (its terms). Without a key, on Android 12 or older, or when Google doesn't answer, the walks
       stay OpenStreetMap's.
+    - **Checked by Google** (PLAN Run 16 G12): one request per plan asks Google's Routes API for its own transit ride
+      for the same ends and time (`GoogleTransit`). When it beats our best by 3 min or more, a row above the rides says
+      "Google: NX2 › 871, arrives 8:12, 5 min sooner" (Arrive by: "leaves 7:50, 4 min later"), so a better ride or a
+      wrong stop of ours shows (`PlanText.google`). Words only, not stored; nothing when Google has no key or answer.
     - Only **one walk at a time** (never a walk to another stop and then on).
     - A change takes at least 2 minutes.
     - Each search keeps every way to arrive within 20 minutes of the fastest (another bus, another last stop). The

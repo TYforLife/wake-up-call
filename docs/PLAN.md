@@ -940,12 +940,14 @@ The rest of Run 16, ordered in `docs/ROADMAP.md` (the rider's needs first). Each
   step 2). On the trip map, Google's traffic layer shows on your bus's road.
 - [x] **G9. Drag where it wakes you.** The distance-wake mark can be dragged along the road. Pure code snaps it to the
   road and turns it into metres before the stop, and `Wake.Distance` keeps its limits.
-- [ ] **G10. Traffic for the time left**, only when AT's live feed is missing and only in the last 10 minutes, at
+- [ ] **G10. Traffic for the time left** (2026-12-07: not built. A car's time is a lower bound on the bus's, so ringing
+  by it would usually ring minutes early, and Tae wants never early or late. It needs a measured allowance for the
+  bus's stops first, from LEARN.md L0's rides), only when AT's live feed is missing and only in the last 10 minutes, at
   about 5 calls a trip. A car's time is a lower bound on the bus's, so it may only make the alarm earlier (rule 6):
   `LiveTest`-style property tests, with traffic wrong both ways. Needs the caps on (G0 step 4).
 - [ ] **G11. Google's places** in Plan a trip and Home and work: Places Autocomplete (New). Keep the place ID and
   refresh its position within 30 days (Service Terms caching).
-- [ ] **G12. Plan a trip checked by Google:** Google's transit route for the same trip, shown when it beats ours, and
+- [x] **G12. Plan a trip checked by Google** (2026-12-07; shown, not logged yet): Google's transit route for the same trip, shown when it beats ours, and
   logged on the phone when ours looks wrong.
 
 **Test on phone (Run 16, G1):**

@@ -50,7 +50,7 @@ step is in brackets.
   - It shows a list of rides like Google's, with a map.
 - **Next:**
   - **G11. Search Google's places** ("Commercial Bay", a café, a friend's street) with autocomplete [Places].
-  - **G12. Plan a trip checked against Google's transit route**, to catch a better ride or a wrong stop [Routes, transit].
+  - ✓ **G12. Plan a trip checked against Google's transit route**, to catch a better ride or a wrong stop [Routes, transit].
   - **"Leave in 4 min for the 7:42"**: a nudge timed by Google's walk to the stop and AT's live departure [Routes walking,
     AT]. This is new: F43.
 
