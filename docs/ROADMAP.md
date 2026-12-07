@@ -51,8 +51,8 @@ step is in brackets.
 - **Next:**
   - **G11. Search Google's places** ("Commercial Bay", a café, a friend's street) with autocomplete [Places].
   - ✓ **G12. Plan a trip checked against Google's transit route**, to catch a better ride or a wrong stop [Routes, transit].
-  - **"Leave in 4 min for the 7:42"**: a nudge timed by Google's walk to the stop and AT's live departure [Routes walking,
-    AT]. This is new: F43.
+  - ✓ **"Leave in 4 min for the 7:42"** on Now, timed by Google's walk to the stop and AT's live departure, only when
+    you're where the walk starts [Routes walking, AT]. F43; as a notification: Tae's call.
 
 ### 2. At the stop: "Is my bus coming? Can I shut my eyes now?"
 - **Today:**
@@ -97,7 +97,8 @@ step is in brackets.
   - The dead-man's switch.
 - **Next:**
   - **G10. Today's traffic** when AT's live feed is missing. A car is never slower than the bus, so this only makes the
-    alarm earlier [Routes, traffic].
+    alarm earlier [Routes, traffic]. Not yet (2026-12-07): a car's time alone would usually ring minutes early; it needs
+    a measured allowance for the bus's stops from real rides first.
   - **G3. The road checked against Google's roads**, used only where a stop moves more than 50 m [Roads].
   - **F17. Battery saver:** slower GPS far from the stop, once F48's numbers say it's needed. ✓ F48: each trip's
     battery use on Now ("Used 4% battery · in 38 min").
@@ -116,7 +117,8 @@ step is in brackets.
   - **F4. Stop the alarm from the earbuds:** waits for a design that can't be done asleep.
 
 ### 7. Missed it anyway: "Get me back"
-- **Today:** "I'm off this bus" from the notification.
+- **Today:** "I'm off this bus" from the notification. After "You passed your stop", Get back to it from Plan a trip;
+  after a missed or cancelled bus, **Other ways from here** (F22, 2026-12-07).
 - **Next:** **F22 + F23.** If you go past your stop, it says so at once and tells you the fastest way back, such as
   "Get off at the next stop: walk 6 min back, or the 82 back in 4 min" [Routes, transit and walking; AT live].
 
@@ -126,11 +128,11 @@ step is in brackets.
   - "Home about 8:07".
   - Share my arrival.
 - **Next:**
-  - **G2. Google's walking route and time** from the stop to where you're going, or to your next bus [Routes, walking].
+  - ✓ **G2. Google's walking route and time** from the stop to where you're going, or to your next bus [Routes, walking].
   - ✓ **F21. Transfer guide** in the notification: "Walk 2 min to Queen St · NX2 due 8:09".
   - ✓ On "You're awake": "Tag off your HOP card. Then walk 2 min to Queen St for the NX2 at 8:12", or "Then a 6 min
     walk" at the last stop.
-  - **F31. Weather at your stop:** waits for a free source that fits.
+  - ✓ **F31. Weather at your stop:** "Light rain, 14°" on You're awake, from Open-Meteo (free while Sleepers is free).
 
 ### 9. After: "Did it work?" (belief)
 - **Today:**
