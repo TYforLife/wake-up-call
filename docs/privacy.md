@@ -32,6 +32,9 @@ Sleepers makes only these requests. None of them carries your name, an account o
     about 2 km across around each point.
   - Walking routes from FOSSGIS's foot router (routing.openstreetmap.de), for the exact points and the stops near
     them.
+  - When you open a ride, each of its walks goes to Google's Routes API (routes.googleapis.com) for Google's walking
+    route: the walk's two ends only (a stop, or where you start or are going, which can be home, work or your current
+    position), with the app's own key. Google's answers are kept on the phone for 30 days at most, then deleted.
 - **Google Maps short links** (maps.app.goo.gl) that you paste or share into Sleepers are opened with Google, to turn
   them into a place.
 - **Live buses (only if you add your own Auckland Transport key in Settings).** During a trip, Sleepers asks Auckland

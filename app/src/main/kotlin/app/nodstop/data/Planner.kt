@@ -92,6 +92,32 @@ object Planner {
     fun withWays(j: Journey, way: (Leg.Walk) -> List<LatLng>?): Journey =
         j.copy(legs = j.legs.map { l -> if (l is Leg.Walk && !l.estimated && l.points.isEmpty()) way(l)?.let { l.copy(points = it) } ?: l else l })
 
+    /**
+     * [j] with the way and length of each walk from [better] (Google's, PLAN Run 16 G2), timed at [walkMps]. The walk to
+     * the first stop moves when you leave, the one from the last moves when you arrive, and a change keeps its own
+     * walk when the new one wouldn't make the next bus.
+     */
+    fun withWalks(j: Journey, walkMps: Double = WALK_MPS, better: (Leg.Walk) -> Path?): Journey {
+        var leave = j.leaveS
+        var arrive = j.arriveS
+        val legs = j.legs.mapIndexed { i, l ->
+            if (l !is Leg.Walk || (l.from == null && l.to == null)) return@mapIndexed l
+            val p = better(l) ?: return@mapIndexed l
+            val secs = Math.ceil(p.meters / walkMps).toInt()
+            val w = l.copy(meters = p.meters, seconds = secs, points = p.points, estimated = false)
+            when {
+                l.from == null -> w.also { leave += l.seconds - secs }
+                l.to == null -> w.also { arrive += secs - l.seconds }
+                else -> {
+                    val off = j.legs.getOrNull(i - 1) as? Leg.Bus
+                    val on = j.legs.getOrNull(i + 1) as? Leg.Bus
+                    if (off != null && on != null && off.arriveS + maxOf(secs, CHANGE_S) > on.departS) l else w
+                }
+            }
+        }
+        return j.copy(legs = legs, leaveS = leave, arriveS = arrive)
+    }
+
     /** A walk: its metres and the way it goes, from where it starts to where it ends (empty: the way isn't known). */
     data class Path(val meters: Double, val points: List<LatLng>, val estimated: Boolean = false)
 

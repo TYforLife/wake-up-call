@@ -8,7 +8,7 @@ import java.net.URL
 /**
  * The data the app asks servers for (footpaths, walks, AT's live buses): one request, a 200's body or null. A generic
  * client name only, never anything about the owner (DESIGN §5). [headers] carry a key where a service needs one
- * (AT's), never logged.
+ * (AT's, Google's), never logged.
  */
 internal object Http {
     /** What came back: the HTTP code (null: no answer at all) and the body of a 200, as bytes and as text. */
@@ -23,7 +23,12 @@ internal object Http {
     /** A form post of [body] (already encoded). */
     fun post(url: String, body: String): String? = request(url, body).body
 
-    private fun request(url: String, body: String?, headers: Map<String, String> = emptyMap()): Reply = try {
+    /** A JSON post of [json] (Google's web services). */
+    fun postJson(url: String, json: String, headers: Map<String, String>): Reply = request(url, json, headers, "application/json")
+
+    private fun request(
+        url: String, body: String?, headers: Map<String, String> = emptyMap(), type: String = "application/x-www-form-urlencoded",
+    ): Reply = try {
         val c = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000
             readTimeout = 30_000
@@ -32,7 +37,7 @@ internal object Http {
             if (body != null) {
                 requestMethod = "POST"
                 doOutput = true
-                setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+                setRequestProperty("Content-Type", type)
             }
         }
         try {

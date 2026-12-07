@@ -172,6 +172,28 @@ class PlannerTest {
     }
 
     @Test
+    fun `Google's walks for the ride you open - leave earlier for a longer first walk, a change that no longer fits keeps ours`() {
+        val bus1 = Planner.Leg.Bus("866", "City", 1, 2, departS = 1_000, arriveS = 2_000, stops = 5)
+        val bus2 = Planner.Leg.Bus("70", "Hill", 3, 4, departS = 2_300, arriveS = 3_000, stops = 4)
+        val first = Planner.Leg.Walk(null, 1, 250.0, 200)
+        val change = Planner.Leg.Walk(2, 3, 125.0, 100)
+        val last = Planner.Leg.Walk(4, null, 125.0, 100)
+        val j = Planner.Journey(listOf(first, bus1, change, bus2, last), 800, 3_100)
+        val way = listOf(LatLng(1.0, 1.0), LatLng(1.0, 1.001))
+        // Google: the first walk 500 m (400 s), the change 500 m (no longer makes the 70), the last 50 m (40 s).
+        val metres = mapOf(first to 500.0, change to 500.0, last to 50.0)
+        val out = Planner.withWalks(j, 1.25) { w -> Planner.Path(metres.getValue(w), way) }
+        val walks = out.legs.filterIsInstance<Planner.Leg.Walk>()
+        assertEquals(listOf(400, 100, 40), walks.map { it.seconds })
+        assertEquals(listOf(way, emptyList(), way), walks.map { it.points })
+        assertEquals(600, out.leaveS, "200 s earlier for the 866 at 1,000")
+        assertEquals(3_040, out.arriveS)
+        assertEquals(j.buses, out.buses, "the buses never change")
+        // Without Google: the ride as planned.
+        assertEquals(j, Planner.withWalks(j, 1.25) { null })
+    }
+
+    @Test
     fun `a walk's way from the foot router fills in only walks whose length is known but not their way`() {
         val known = Planner.Leg.Walk(null, 1, 300.0, 240)
         val drawn = Planner.Leg.Walk(1, 2, 100.0, 80, points = listOf(LatLng(0.0, 0.0), LatLng(0.0, 0.001)))
