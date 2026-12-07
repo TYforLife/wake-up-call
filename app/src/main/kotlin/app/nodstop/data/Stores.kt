@@ -62,6 +62,18 @@ class RouteStore(dir: File) {
         val list = _routes.value.filterNot { it.id == id }
         save(list); _routes.value = list
     }
+
+    /** A one-off route was used again: its [Route.ONE_OFF_DAYS] start over. A kept route stays kept. */
+    fun touch(id: String, nowMs: Long) {
+        val r = get(id) ?: return
+        if (r.oneOffMs != null) upsert(r.copy(oneOffMs = nowMs))
+    }
+
+    /** Drops the one-offs unused for [Route.ONE_OFF_DAYS] (review list #13), never [keep]. */
+    fun dropExpired(nowMs: Long, keep: String?) {
+        val list = Route.withoutExpired(_routes.value, nowMs, keep)
+        if (list.size != _routes.value.size) { save(list); _routes.value = list }
+    }
 }
 
 /**

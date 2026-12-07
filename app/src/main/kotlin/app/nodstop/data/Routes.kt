@@ -50,6 +50,11 @@ data class Route(
     val legs: List<LegDraft>,
     /** The walk from the last stop to where you're going, from Plan a trip. */
     val walkAfter: WalkDraft? = null,
+    /**
+     * A trip Plan a trip saved to somewhere other than home or work (review list #13; Tae, 2026-12-07: "cleared after
+     * a while"): when it was last planned or started. It goes [ONE_OFF_DAYS] after that unless you keep it. Null: kept.
+     */
+    val oneOffMs: Long? = null,
 ) {
     /** Engine legs with what has been learned about each stop, or null if any leg is incomplete. */
     fun toLegs(learned: (LatLng) -> Learned? = { null }): List<Leg>? = legs.mapIndexed { i, d ->
@@ -100,6 +105,13 @@ data class Route(
                 ),
             ),
         )
+
+        const val ONE_OFF_DAYS = 7
+        private const val DAY_MS = 24L * 60 * 60 * 1000
+
+        /** [routes] without the one-offs unused for [ONE_OFF_DAYS], except [keep] (the route of a trip in progress). */
+        fun withoutExpired(routes: List<Route>, nowMs: Long, keep: String?): List<Route> =
+            routes.filter { r -> r.id == keep || (r.oneOffMs ?: return@filter true) > nowMs - ONE_OFF_DAYS * DAY_MS }
 
         /** Key for what's learned about a stop: its pasted position to ~1 m. Changing the stop starts afresh. */
         fun stopKey(p: LatLng): String = String.format(Locale.US, "%.5f,%.5f", p.lat, p.lng)

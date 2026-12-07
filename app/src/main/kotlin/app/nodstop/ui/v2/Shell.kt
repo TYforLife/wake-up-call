@@ -11,6 +11,10 @@ import app.nodstop.data.TransitIndex
 import app.nodstop.openIfPossible
 import app.nodstop.ui.ShareArrival
 import android.content.Intent
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import app.nodstop.alarm.RingService
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -28,6 +32,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -132,6 +137,8 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
     val notReady = remember(resumeTick) { Readiness.needsAttention(Readiness.checks(ctx)).size }
     // The battery and power saving, read again each time Now comes back (BACKLOG F52).
     val phone by produceState<DeviceReadings?>(null, resumeTick) { value = DeviceReadings.read(ctx) }
+    val earbuds = rememberEarbuds()
+    val speaker by app.settings.speakerLastResort.collectAsState()
     var verdictTick by remember { mutableIntStateOf(0) }
     // Read off the main thread: a long ride's log is thousands of lines.
     val lastTrip by produceState<Pair<String, List<VerdictLine>>?>(null, resumeTick, stopTick, verdictTick) {
@@ -171,7 +178,7 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
         lastTrip = lastTrip?.second.orEmpty(),
         sleep = sleep,
         rings = rings,
-        startWarning = phone?.let { StartText.warning(it.batteryPct, it.charging, it.powerSave) },
+        startWarning = phone?.let { StartText.warning(it.batteryPct, it.charging, it.powerSave, earbuds, speaker) },
     )
     NowIdle(
         ui,
@@ -453,4 +460,21 @@ fun TabbedShell(tab: Tab, onTab: (Tab) -> Unit, resumeTick: Int, go: (Screen) ->
         }
         Box(Modifier.navigationBarsPadding()) { TabBar(tab, trip != null, onTab) }
     }
+}
+
+/** Earbuds in right now, kept up to date as they connect and disconnect (review list #34). */
+@Composable
+private fun rememberEarbuds(): Boolean {
+    val ctx = LocalContext.current
+    var on by remember { mutableStateOf(RingService.headsetIn(ctx)) }
+    DisposableEffect(ctx) {
+        val audio = ctx.getSystemService(AudioManager::class.java)
+        val cb = object : AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) { on = RingService.headsetIn(ctx) }
+            override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) { on = RingService.headsetIn(ctx) }
+        }
+        audio.registerAudioDeviceCallback(cb, null)
+        onDispose { audio.unregisterAudioDeviceCallback(cb) }
+    }
+    return on
 }

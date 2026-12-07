@@ -19,4 +19,15 @@ class StartTextTest {
         assertEquals("Power saving is on: GPS may be slower. The alarm still rings.", StartText.warning(80, charging = false, powerSave = true))
         assertEquals("Battery 9% and power saving on: plug in if you can", StartText.warning(9, charging = false, powerSave = true))
     }
+
+    @Test
+    fun `no earbuds and no speaker - it'll only vibrate, on a line of its own`() {
+        assertEquals("No earbuds: it'll only vibrate", StartText.warning(80, charging = false, powerSave = false, earbuds = false))
+        assertNull(StartText.warning(80, charging = false, powerSave = false, earbuds = false, speaker = true), "the speaker rings")
+        assertNull(StartText.warning(80, charging = false, powerSave = false, earbuds = true))
+        assertEquals(
+            "Battery 12%: plug in if you can\nNo earbuds: it'll only vibrate",
+            StartText.warning(12, charging = false, powerSave = false, earbuds = false),
+        )
+    }
 }

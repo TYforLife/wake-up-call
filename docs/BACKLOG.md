@@ -287,7 +287,8 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
 
 ## Low
 
-- [ ] **F2. Ready check at Start** (later): earbuds battery, volume, Mute access.
+- [ ] **F2. Ready check at Start** (later): earbuds battery, volume, Mute access. Done (2026-12-07, review list #34):
+  "No earbuds: it'll only vibrate" above Start when none are connected and the speaker is off.
 - [ ] **F11. Voice** ("Hey Google, wake me at…"), not at the bus stop.
 - [ ] **F12. Samsung Modes and Routines** start the trip, if Samsung allows it.
 - [x] **F21. Transfer guide** as text in the trip notification ("Walk to Stop C, 2 min · NX2 in 6 min"), not a

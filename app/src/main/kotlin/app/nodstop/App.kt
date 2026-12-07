@@ -35,6 +35,8 @@ class App : Application() {
         DndController.onTripEnd(this)
         // A ring that switched Mute to vibrate and was killed before "I'm awake": put your setting back.
         app.nodstop.alarm.RingModeController.onRingEnd(this)
+        // One-off trips from Plan a trip go after a week unused (review list #13), never a trip's own route.
+        routes.dropExpired(System.currentTimeMillis(), trips.load()?.routeId)
         Shortcuts.update(this, routes.routes.value)
         // A saved trip on a fresh start: the process died during it. Say why in its log (review list #22).
         isolated("exit reasons") { trips.load()?.let { traces.recordExits(it.traceFile, it.startedMs) } }

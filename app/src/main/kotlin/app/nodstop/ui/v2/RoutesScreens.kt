@@ -102,6 +102,8 @@ data class RouteDetailUi(
     val canAddBus: Boolean,
     /** "Add stop 2" (PLAN B1). */
     val addLabel: String = "Add a stop",
+    /** A one-off from Plan a trip: "Goes in 5 days unless you keep it" (review list #13). */
+    val oneOff: String? = null,
 ) {
     /** "Start from <stop>" for a later bus, when the route is ready (you're already past the first). */
     val startFrom: List<StopRowUi> get() = if (next == null) stops.drop(1) else emptyList()
@@ -116,6 +118,8 @@ class RouteDetailActions(
     val next: () -> Unit = {},
     val delete: () -> Unit = {},
     val startFrom: (Int) -> Unit = {},
+    /** Keeps a one-off route for good. */
+    val keep: () -> Unit = {},
 )
 
 /** A route as its stops on a line; one button for the next thing it needs (PLAN Run 9, M5). */
@@ -138,6 +142,10 @@ fun RouteDetail(ui: RouteDetailUi, a: RouteDetailActions, modifier: Modifier = M
                 }
             }
             Box(Modifier.clickable(onClickLabel = "Rename", onClick = a.rename)) { ScreenTitle(ui.name) }
+            ui.oneOff?.let { line ->
+                Text(line, style = NType.secondary, color = c.muted)
+                LinkButton("Keep this route", a.keep)
+            }
             Spacer(Modifier.height(20.dp))
             ui.stops.forEachIndexed { i, s -> StopStep(s, last = i == ui.stops.lastIndex) { a.openStop(s.leg) } }
             if (ui.canAddBus) LinkButton(ui.addLabel, a.addBus)

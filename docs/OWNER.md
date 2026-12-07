@@ -204,6 +204,13 @@ new, or repeats something, add it here in the same PR.
 - 2026-12-01: G0 done, but the free trial refuses quota changes. The trial can't charge him, so the caps go on when
   he upgrades the account; remind him then, before walks or Roads call Google.
 
+- 2026-12-07, his answers to the review list's open questions: one-off trips from Plan a trip are "cleared after a
+  while" (#13: 7 days unused, with Keep this route); "yes" to "No earbuds: it'll only vibrate" at Start (#34); the
+  real-ride replay test "later" (#7); and "yes" to Google (the privacy change that sends walk ends to Google, PLAN
+  Run 16 G2–G4): "I have set the cost alert from 1 dollar onwards, so when there is just me, the app should be fine."
+  So Routes, Roads and the rest of Run 16 can call Google while he is the only user; G5's relay still comes first
+  before going public. Then: "continue using your credits, for all the backlogs."
+
 ## Things he has decided; don't change them unless he asks
 - **Name: Sleepers**, with a capital S (2026-11-25). The name people see comes from `Brand.NAME`; `ArchitectureTest`
   keeps the old name off every screen. The application ID is `app.sleepers` (above).
