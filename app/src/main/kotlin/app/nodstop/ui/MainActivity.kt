@@ -59,7 +59,11 @@ sealed interface Screen {
      * [to]: plan to there from where you are ("Get back to Symonds St", BACKLOG F23). [routeName]: a saved route's
      * other ways (BACKLOG F54); the ride used updates that route.
      */
-    data class Plan(val link: String? = null, val to: app.nodstop.ui.v2.PlaceUi? = null, val routeName: String? = null) : Screen
+    data class Plan(
+        val link: String? = null, val to: app.nodstop.ui.v2.PlaceUi? = null, val routeName: String? = null,
+        /** A missed connection's other ways (BACKLOG F22): the route it saves goes after a week (review list #13). */
+        val oneOff: Boolean = false,
+    ) : Screen
     /** "Where's home? Where's work?" (PLAN Run 13, T5). */
     data object HomeWork : Screen
     /** Shared from Google Maps (PLAN Run 12, C1). */
@@ -208,6 +212,7 @@ private fun AppRoot(
                     onUsed = { r, start -> if (start) { TripService.startRoute(ctx, r.id); go(Screen.Trip) } else go(Screen.Route(r.id)) },
                     back = back,
                     leaveNow = s.routeName != null,
+                    oneOffRoute = s.oneOff,
                 )
             }
         }

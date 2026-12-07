@@ -59,6 +59,16 @@ class TextsTest {
     }
 
     @Test
+    fun `missed or cancelled while waiting - the sheet offers other ways from here (F22)`() {
+        val missed = TripSheetText.of(trip(status(phase = Phase.WAITING)), clock, nextBus = "Missed the 8:04? Next NX2 8:12")
+        assertEquals("Other ways from here", missed.otherWays)
+        val cancelled = TripSheetText.of(trip(status(phase = Phase.WAITING), leg = 0), clock, nextBus = "The 8:04 is cancelled · NX2 due 8:12")
+        assertEquals("Other ways from here", cancelled.otherWays)
+        assertEquals(null, TripSheetText.of(trip(status(phase = Phase.WAITING)), clock, nextBus = "866 due 7:47").otherWays)
+        assertEquals(null, TripSheetText.of(trip(status()), clock).otherWays, "on the bus")
+    }
+
+    @Test
     fun `riding to a stop woken at a distance - the alarm says it's at that distance, before the stop's time`() {
         val t = trip(status().copy(wake = Wake.Distance(400.0)))
         assertEquals("Alarm about 7:45 at 400 m · stop ~7:45", TripSheetText.of(t, clock).alarm)

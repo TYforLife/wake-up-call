@@ -55,6 +55,8 @@ object TripSheetText {
      * [bus]: the bus Plan a trip knows for this stop. On its road, the sheet says how many stops it still calls at up to
      * yours (BACKLOG F9, [app.nodstop.engine.Status.stopsLeft]): "On the 866 · 4 stops to" / "Symonds St".
      */
+    const val OTHER_WAYS = "Other ways from here"
+
     fun of(
         t: TripService.TripUi, clock: (Long) -> String, nowMs: Long = System.currentTimeMillis(), nextBus: String? = t.waitLine,
         bus: String? = null,
@@ -89,11 +91,13 @@ object TripSheetText {
                 eyebrow = "Off at ${t.legNames[t.legIndex - 1]} · next stop", stop = stop,
                 figure = nextBus ?: "Waiting for $v ${t.legIndex + 1}", figureMuted = true,
                 alarm = "Alarm set until you're on it", alarmDanger = false, action = "Skip this $v",
+                otherWays = OTHER_WAYS.takeIf { PlanText.offersOtherWays(nextBus) },
             )
             waiting -> TripSheetUi(
                 eyebrow = "Get off at", stop = stop,
                 figure = nextBus ?: listOfNotNull(distance, "waiting for the $v").joinToString(" · "), figureMuted = true,
                 alarm = "Alarm set until you're on it", alarmDanger = false, action = "I'm off this $v",
+                otherWays = OTHER_WAYS.takeIf { PlanText.offersOtherWays(nextBus) },
             )
             else -> TripSheetUi(
                 // "On the 866 ✓": AT sees your bus riding with you (roadmap moment 3).

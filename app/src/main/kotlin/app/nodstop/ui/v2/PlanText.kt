@@ -201,6 +201,12 @@ object PlanText {
         return "$bus ${next.joinToString(", ") { clock(liveS[it] ?: it) }}" + if (liveS.containsKey(next.first())) " · live" else ""
     }
 
+    /**
+     * The wait line says the bus went without you or was cancelled (BACKLOG F22): the trip sheet offers "Other ways
+     * from here".
+     */
+    fun offersOtherWays(waitLine: String?): Boolean = waitLine != null && ("Missed the " in waitLine || " is cancelled" in waitLine)
+
     /** Google's ride is shown when it's at least this much better than ours (PLAN Run 16 G12). */
     const val GOOGLE_BETTER_S = 3 * 60
 

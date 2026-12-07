@@ -281,6 +281,8 @@ data class TripSheetUi(
     val arrival: String? = null,
     /** "Change at Queen St: 3 min to spare", or a tight change (BACKLOG F53). */
     val change: JourneyText.Change? = null,
+    /** "Other ways from here" when the bus went without you or was cancelled (BACKLOG F22). */
+    val otherWays: String? = null,
 )
 
 /** The sheet while riding: where you get off, how long, that the alarm is set, one button. */
@@ -291,6 +293,7 @@ fun TripSheet(
     journey: List<JourneyRowUi>? = null,
     /** Tapping the alarm line: change when this stop wakes you, one tap from where you are (ideas round 2). */
     onAlarm: (() -> Unit)? = null,
+    onOtherWays: () -> Unit = {},
 ) {
     val c = LocalN.current
     Sheet(modifier) {
@@ -331,6 +334,7 @@ fun TripSheet(
             )
         }
         ui.arrival?.let { Text(it, style = NType.secondary, color = c.muted, modifier = Modifier.padding(bottom = 12.dp)) }
+        ui.otherWays?.let { LinkButton(it, onOtherWays) }
         GhostButton(ui.action, onAction)
         if (journey != null) JourneyList(journey)
     }

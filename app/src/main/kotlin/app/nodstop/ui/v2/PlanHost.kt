@@ -116,6 +116,8 @@ fun PlanHost(
     skip: (() -> Unit)? = null,
     /** A saved route's other ways (BACKLOG F54): leaving now, not the Arrive by set last time. */
     leaveNow: Boolean = false,
+    /** The route it saves is a one-off even with a [routeName] (a missed connection's other ways, BACKLOG F22). */
+    oneOffRoute: Boolean = false,
 ) {
     val ctx = LocalContext.current
     val app = App.instance
@@ -265,7 +267,7 @@ fun PlanHost(
         // A stop that stays keeps when it wakes you and its alarm setting.
         val kept = legs.map { l -> existing?.legs?.firstOrNull { it.coords == l.coords }?.let { o -> l.copy(wake = o.wake, alarmEnabled = o.alarmEnabled) } ?: l }
         // Home, work and a saved route's other ways are kept; anywhere else is a one-off until you keep it (#13).
-        val oneOff = if (routeName == null && to?.kind != PlaceUi.Kind.HOME && to?.kind != PlaceUi.Kind.WORK) System.currentTimeMillis() else null
+        val oneOff = if (oneOffRoute || (routeName == null && to?.kind != PlaceUi.Kind.HOME && to?.kind != PlaceUi.Kind.WORK)) System.currentTimeMillis() else null
         val r = existing?.copy(legs = kept, walkAfter = after, oneOffMs = existing.oneOffMs?.let { oneOff })
             ?: Route(name = name, legs = kept, walkAfter = after, oneOffMs = oneOff)
         app.routes.upsert(r)
