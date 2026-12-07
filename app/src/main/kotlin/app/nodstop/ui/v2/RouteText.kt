@@ -53,9 +53,23 @@ object RouteText {
         val p = problem(r)
         val buses = "${r.legs.size} bus${if (r.legs.size == 1) "" else "es"}"
         val rides = rides(r, learned)
-        val sub = p ?: listOfNotNull(buses, rides.takeIf { it > 0 }?.let { "$it ride${if (it == 1) "" else "s"}" }).joinToString(" · ")
+        val sub = p ?: listOfNotNull(
+            buses, rides.takeIf { it > 0 }?.let { "$it ride${if (it == 1) "" else "s"}" }, "one-off".takeIf { r.oneOffMs != null },
+        ).joinToString(" · ")
         return RouteRowUi(r.id, r.name, sub, p != null)
     }
+
+    /**
+     * A one-off from Plan a trip (review list #13): "Goes in 5 days unless you keep it", counted from its last use.
+     * Null for a kept route.
+     */
+    fun oneOff(r: Route, nowMs: Long): String? {
+        val since = r.oneOffMs ?: return null
+        val left = ((since + Route.ONE_OFF_DAYS * DAY_MS - nowMs + DAY_MS - 1) / DAY_MS).coerceAtLeast(1)
+        return if (left == 1L) "Goes tomorrow unless you keep it" else "Goes in $left days unless you keep it"
+    }
+
+    private const val DAY_MS = 24L * 60 * 60 * 1000
 
     fun stops(r: Route): List<StopRowUi> = r.legs.indices.map { i ->
         val leg = r.legs[i]

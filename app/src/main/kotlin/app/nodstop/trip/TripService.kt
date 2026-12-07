@@ -801,6 +801,7 @@ class TripService : Service() {
         /** Start a route; [fromLeg] = a leg you chose, or -1 to pick it from where you are. */
         fun startRoute(ctx: Context, routeId: String, fromLeg: Int = -1) {
             App.instance.settings.setLastRouteId(routeId)
+            App.instance.routes.touch(routeId, System.currentTimeMillis())
             val cal = java.util.Calendar.getInstance()
             val dow = cal.get(java.util.Calendar.DAY_OF_WEEK)
             App.instance.settings.addStart(

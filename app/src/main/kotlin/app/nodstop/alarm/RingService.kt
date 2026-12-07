@@ -214,8 +214,7 @@ class RingService : Service() {
         handler.post(loop)
     }
 
-    private fun headset(): AudioDeviceInfo? =
-        audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.type in HEADSET_TYPES }
+    private fun headset(): AudioDeviceInfo? = headsetOf(audio)
 
     private fun evaluate() {
         if (!ringing) return
@@ -345,6 +344,12 @@ class RingService : Service() {
             AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
             AudioDeviceInfo.TYPE_USB_HEADSET,
         )
+
+        private fun headsetOf(audio: AudioManager): AudioDeviceInfo? =
+            audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.type in HEADSET_TYPES }
+
+        /** Earbuds or headphones the ring would play in right now (Now's "No earbuds" line, review list #34). */
+        fun headsetIn(ctx: Context): Boolean = headsetOf(ctx.getSystemService(AudioManager::class.java)) != null
 
         @Volatile
         var instance: RingService? = null

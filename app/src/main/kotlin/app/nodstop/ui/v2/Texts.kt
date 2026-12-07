@@ -182,17 +182,22 @@ object StartText {
 
     /**
      * "Battery 12%: plug in if you can"; "Power saving is on: GPS may be slower. The alarm still rings."; both in one
-     * line. Null when neither.
+     * line. Then, on a line of its own, "No earbuds: it'll only vibrate" when none are in and the phone speaker is off
+     * (DESIGN §5; review list #34, Tae 2026-12-07: "yes"). Null when none.
      */
-    fun warning(batteryPct: Int?, charging: Boolean, powerSave: Boolean): String? {
+    fun warning(batteryPct: Int?, charging: Boolean, powerSave: Boolean, earbuds: Boolean = true, speaker: Boolean = false): String? {
         val low = batteryPct?.takeIf { it < LOW_BATTERY_PCT && !charging }
-        return when {
+        val power = when {
             low != null && powerSave -> "Battery $low% and power saving on: plug in if you can"
             low != null -> "Battery $low%: plug in if you can"
             powerSave -> "Power saving is on: GPS may be slower. The alarm still rings."
             else -> null
         }
+        val sound = if (!earbuds && !speaker) NO_EARBUDS else null
+        return listOfNotNull(power, sound).joinToString("\n").ifEmpty { null }
     }
+
+    const val NO_EARBUDS = "No earbuds: it'll only vibrate"
 }
 
 /** The buzzes' words (the at-stop nudge, doze at the stop), with the region's own (BACKLOG F46). Pure. */

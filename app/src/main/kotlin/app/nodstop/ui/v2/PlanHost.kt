@@ -256,7 +256,10 @@ fun PlanHost(
         val existing = app.routes.routes.value.firstOrNull { it.name == name }
         // A stop that stays keeps when it wakes you and its alarm setting.
         val kept = legs.map { l -> existing?.legs?.firstOrNull { it.coords == l.coords }?.let { o -> l.copy(wake = o.wake, alarmEnabled = o.alarmEnabled) } ?: l }
-        val r = existing?.copy(legs = kept, walkAfter = after) ?: Route(name = name, legs = kept, walkAfter = after)
+        // Home, work and a saved route's other ways are kept; anywhere else is a one-off until you keep it (#13).
+        val oneOff = if (routeName == null && to?.kind != PlaceUi.Kind.HOME && to?.kind != PlaceUi.Kind.WORK) System.currentTimeMillis() else null
+        val r = existing?.copy(legs = kept, walkAfter = after, oneOffMs = existing.oneOffMs?.let { oneOff })
+            ?: Route(name = name, legs = kept, walkAfter = after, oneOffMs = oneOff)
         app.routes.upsert(r)
         onUsed(r, start)
     }

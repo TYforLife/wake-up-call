@@ -687,7 +687,8 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     folded like Google's list. Using one updates that route.
   - Above Start, about the phone (BACKLOG F52, `StartText`, read each time Now comes back): "Battery 12%: plug in if
     you can" under 15% and not charging; "Power saving is on: GPS may be slower. The alarm still rings."; or both in
-    one line. Words only: Start still starts.
+    one line. Below that, "No earbuds: it'll only vibrate" while no earbuds are connected and the phone speaker is off
+    (review list #34; it follows them connecting and disconnecting). Words only: Start still starts.
   - One Start.
   - A red row ("1 thing to set up") when a required check is off.
   - Rows for an interrupted trip, with its alarm time and Stop, and for timing ratings not yet given (kept in the trip log as evidence; they don't change the alarm; one tap per
@@ -838,7 +839,10 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     footpaths (`Leg.Walk.path`: the way `WalkGraph` found, not a straight line), where you get on and off, and
     the end as the red pin. Then its timeline (leave, walk, bus with stops and times, change with the wait, arrive),
     then **Use this** or **Start now**. Using it makes a route whose stops are where you get off each bus, named "To <place>"
-    ("To work" updates that route rather than adding another).
+    ("To work" updates that route rather than adding another). A route to anywhere but home or work is a **one-off**
+    (review list #13; Tae, 2026-12-07: "cleared after a while"): it goes 7 days after it was last planned or started
+    (`Route.oneOffMs`, dropped when the app starts, never a running trip's route). Its screen says "Goes in 5 days
+    unless you keep it" with **Keep this route**; renaming it keeps it too.
   - Pasting or sharing Google Maps directions fills From and To.
   - With no routes yet, **Home and work** comes first (PLAN Run 13, T5): "Where's home?", "Where's work?" (an
     address, or "I'm home now"), then the ride to work (leaving now) and home (leaving work at 5 pm). Each step can

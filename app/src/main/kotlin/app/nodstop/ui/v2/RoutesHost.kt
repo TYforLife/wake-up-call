@@ -93,6 +93,7 @@ fun RouteHost(routeId: String?, go: (Screen) -> Unit, back: () -> Unit) {
     if (r != null) {
         val ui = RouteDetailUi(
             r.name, RouteText.stops(r), RouteText.next(r), r.legs.size < MAX_BUSES, RouteText.addLabel(r),
+            oneOff = RouteText.oneOff(r, System.currentTimeMillis()),
         )
         // "Add stop 2": no name to type, straight to the map (PLAN B1).
         val addBus = {
@@ -116,6 +117,7 @@ fun RouteHost(routeId: String?, go: (Screen) -> Unit, back: () -> Unit) {
                 },
                 startFrom = { leg -> start(r.id, leg) },
                 delete = { confirmDelete = true },
+                keep = { app.routes.upsert(r.copy(oneOffMs = null)) },
             ),
             Modifier.statusBarsPadding().navigationBarsPadding(),
         )
@@ -125,7 +127,7 @@ fun RouteHost(routeId: String?, go: (Screen) -> Unit, back: () -> Unit) {
     if (naming && r != null) NameDialog(
         title = "Rename route", label = "Name, e.g. To work", initial = r.name,
         onDismiss = { naming = false },
-        onDone = { name -> naming = false; app.routes.upsert(r.copy(name = name)) },
+        onDone = { name -> naming = false; app.routes.upsert(r.copy(name = name, oneOffMs = null)) },
     )
     if (confirmDelete && r != null) AlertDialog(
         onDismissRequest = { confirmDelete = false },
