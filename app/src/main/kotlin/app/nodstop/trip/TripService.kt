@@ -45,6 +45,7 @@ import app.nodstop.notify.MessageStore
 import app.nodstop.data.ActiveTrip
 import app.nodstop.data.Departures
 import app.nodstop.data.Planner
+import app.nodstop.data.WalkPace
 import app.nodstop.data.Timetable
 import app.nodstop.data.TransitData
 import app.nodstop.data.TransitIndex
@@ -411,6 +412,7 @@ class TripService : Service() {
         _status.value = ui
         dozeBuzz(updated, out.status, now)
         stillWaiting(updated, out.status, now)
+        timeWalk(updated, out.status, now)
         if (changed || now - lastNotifyMs >= 2_000) {
             lastNotifyMs = now
             getSystemService(NotificationManager::class.java).notify(
@@ -452,10 +454,27 @@ class TripService : Service() {
     private fun stillWaiting(t: ActiveTrip, s: Status, nowMs: Long) {
         if (s.phase != Phase.WAITING || t.simulated) return
         val leg = t.legOffset + s.legIndex
-        val board = t.routeId?.let { app.routes.get(it) }?.legs?.getOrNull(leg)?.boardCoords?.let { CoordParser.parse(it) }
-        val boardM = board?.let { b -> s.position?.let { Geo.distanceM(it, b) } }
-        val away = nudges.stillWaiting(leg, waitingSince?.takeIf { it.first == leg }?.second, nowMs, boardM, s.speedKmh) ?: return
+        val away = nudges.stillWaiting(leg, waitingSince?.takeIf { it.first == leg }?.second, nowMs, boardM(t, s), s.speedKmh) ?: return
         Notifications.stillWaiting(this, t.legs.getOrNull(leg)?.name, walkedAway = away)
+    }
+
+    /** How far you are from where you get on this leg's bus, when Plan a trip knows it. */
+    private fun boardM(t: ActiveTrip, s: Status): Double? {
+        val board = t.routeId?.let { app.routes.get(it) }?.legs?.getOrNull(t.legOffset + s.legIndex)?.boardCoords?.let { CoordParser.parse(it) }
+        return board?.let { b -> s.position?.let { Geo.distanceM(it, b) } }
+    }
+
+    /**
+     * Your walking pace (review list #30): a change's walk, from getting off to reaching where you get on, against
+     * Plan a trip's, kept on the phone when it's near enough to be a pace ([WalkPace.sample]). Not on a pretend ride,
+     * nor the walk to the first bus (when you set off isn't known).
+     */
+    private fun timeWalk(t: ActiveTrip, s: Status, nowMs: Long) {
+        if (s.phase != Phase.WAITING || t.simulated || s.legIndex == 0) return
+        val leg = t.legOffset + s.legIndex
+        val walk = t.routeId?.let { app.routes.get(it) }?.legs?.getOrNull(leg)?.walk ?: return
+        val took = nudges.walkTime(leg, nowMs, boardM(t, s)) ?: return
+        WalkPace.sample(walk.metres, walk.seconds, took)?.let(app.settings::addWalkPace)
     }
 
     /** When you started waiting for this leg's bus, and the wait line worked out for that leg and minute. */

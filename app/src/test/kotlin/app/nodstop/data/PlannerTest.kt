@@ -137,6 +137,14 @@ class PlannerTest {
         // Without footpaths at all: the straight line × 1.25, marked as an estimate.
         val j = Planner.plan(ix, tt, LatLng(-36.7805, 174.7505), to, wednesday, hm(6, 50)).first()
         assertTrue(j.legs.filterIsInstance<Planner.Leg.Walk>().all { it.estimated && it.points.isEmpty() })
+        // At your own pace (review list #30): a slower walker's walk takes longer, and they leave earlier for the same bus.
+        val slow = Planner.plan(ix, tt, LatLng(-36.7805, 174.7505), to, wednesday, hm(6, 50), walkMps = 0.9).first()
+        val first = j.firstWalk!!
+        val slowFirst = slow.firstWalk!!
+        assertEquals(Math.ceil(first.meters / 0.9).toInt(), slowFirst.seconds)
+        assertTrue(slowFirst.seconds > first.seconds)
+        assertEquals(j.buses.first().departS, slow.buses.first().departS)
+        assertTrue(slow.leaveS < j.leaveS)
     }
 
     @Test

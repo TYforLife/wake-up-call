@@ -21,6 +21,9 @@ class WaitNudges {
     private var staleFor: Int? = null
     private var waitStartM: Pair<Int, Double>? = null
     private var keyRejectedSaid = false
+    private var walkLeg = -1
+    private var walkStartMs = 0L
+    private var walkTimed = false
 
     /**
      * At [nowS] on [leg], waiting since [sinceS]: whether the next of [departsS] is cancelled ([cancelledS]), and
@@ -52,11 +55,25 @@ class WaitNudges {
         return away
     }
 
+    /**
+     * The walk of a change (review list #30): waiting for [leg] since the first call for it (when you got off the bus
+     * before), its seconds when you first come within [AT_BOARD_M] of where you get on ([boardM]). Once per leg.
+     */
+    fun walkTime(leg: Int, nowMs: Long, boardM: Double?): Int? {
+        if (leg != walkLeg) { walkLeg = leg; walkStartMs = nowMs; walkTimed = false }
+        if (walkTimed || boardM == null || boardM > AT_BOARD_M) return null
+        walkTimed = true
+        return ((nowMs - walkStartMs) / 1000).toInt()
+    }
+
     /** AT turned the key down ([rejected]): say so once a trip. */
     fun keyRejected(rejected: Boolean): Boolean = (rejected && !keyRejectedSaid).also { if (it) keyRejectedSaid = true }
 
     companion object {
         /** Faster than this, you're not walking away from the stop: you may be on the bus. */
         const val WALK_MAX_KMH = 10.0
+
+        /** This close to where you get on, the walk to it is done. */
+        const val AT_BOARD_M = 40.0
     }
 }

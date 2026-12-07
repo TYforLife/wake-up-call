@@ -80,7 +80,6 @@ object Planner {
 
     /** The estimate where footpaths aren't known: the straight line [d] times [DETOUR]. */
     private fun straight(d: Double) = Path(d * DETOUR, emptyList(), estimated = true)
-    private fun secs(walkedM: Double) = Math.ceil(walkedM / WALK_MPS).toInt()
 
     /** The longest walk to the first stop or from the last, along footpaths. */
     const val MAX_WALK_M = 1_300.0
@@ -115,7 +114,9 @@ object Planner {
         walkFrom: Walks? = null, walkTo: Walks? = null,
         /** Walks from a stop along footpaths, for changing buses on foot; null where they aren't known. */
         changeWalks: (Int) -> Walks? = { null },
-    ): List<Journey> = found(ix, tt, from, to, date, departS, walkFrom, walkTo, changeWalks, 12) { best(it).size >= count }
+        /** Your walking pace (review list #30, [WalkPace]), else [WALK_MPS]. */
+        walkMps: Double = WALK_MPS,
+    ): List<Journey> = found(ix, tt, from, to, date, departS, walkFrom, walkTo, changeWalks, walkMps, 12) { best(it).size >= count }
         .let { best(it).take(count) }
 
     /**
@@ -124,16 +125,16 @@ object Planner {
      */
     fun planOptions(
         ix: TransitIndex, tt: Timetable, from: LatLng, to: LatLng, date: LocalDate, departS: Int, count: Int = 5,
-        walkFrom: Walks? = null, walkTo: Walks? = null, changeWalks: (Int) -> Walks? = { null },
-    ): List<Option> = found(ix, tt, from, to, date, departS, walkFrom, walkTo, changeWalks, 18) { options(it).size >= count }
+        walkFrom: Walks? = null, walkTo: Walks? = null, changeWalks: (Int) -> Walks? = { null }, walkMps: Double = WALK_MPS,
+    ): List<Option> = found(ix, tt, from, to, date, departS, walkFrom, walkTo, changeWalks, walkMps, 18) { options(it).size >= count }
         .let { options(it).take(count) }
 
     /** The rides of one search after another from [departS], each from the first leave after the last, until [enough]. */
     private fun found(
         ix: TransitIndex, tt: Timetable, from: LatLng, to: LatLng, date: LocalDate, departS: Int,
-        walkFrom: Walks?, walkTo: Walks?, changeWalks: (Int) -> Walks?, maxSearches: Int, enough: (Collection<Journey>) -> Boolean,
+        walkFrom: Walks?, walkTo: Walks?, changeWalks: (Int) -> Walks?, walkMps: Double, maxSearches: Int, enough: (Collection<Journey>) -> Boolean,
     ): Collection<Journey> {
-        val day = Day(ix, tt, date, changeWalks)
+        val day = Day(ix, tt, date, changeWalks, walkMps)
         val starts = walksNear(ix, from, walkFrom)
         val ends = walksNear(ix, to, walkTo).toMap()
         val found = HashMap<List<Pair<String, Int>>, Journey>()
@@ -193,8 +194,9 @@ object Planner {
         walkFrom: Walks? = null, walkTo: Walks? = null,
         /** Walks from a stop along footpaths, for changing buses on foot; null where they aren't known. */
         changeWalks: (Int) -> Walks? = { null },
+        walkMps: Double = WALK_MPS,
     ): List<Journey> {
-        val day = Day(ix, tt, date, changeWalks)
+        val day = Day(ix, tt, date, changeWalks, walkMps)
         val starts = walksNear(ix, from, walkFrom)
         val ends = walksNear(ix, to, walkTo).toMap()
         val probe = search(day, starts, ends, arriveS - 2 * 3_600)
@@ -237,7 +239,10 @@ object Planner {
      * back a day), sorted by when they leave, with each pattern's earliest and latest offset per stop (so boarding is
      * a binary search, not a scan), and the stops near each stop.
      */
-    private class Day(val ix: TransitIndex, val tt: Timetable, date: LocalDate, private val changeWalks: (Int) -> Walks?) {
+    private class Day(val ix: TransitIndex, val tt: Timetable, date: LocalDate, private val changeWalks: (Int) -> Walks?, val walkMps: Double) {
+        /** A walk's seconds at your pace. */
+        fun secs(walkedM: Double) = Math.ceil(walkedM / walkMps).toInt()
+
         val at = tt.patternsAt(ix.stops.size)
         private val today = tt.services.map { it.runsOn(date) }
         private val yesterday = tt.services.map { it.runsOn(date.minusDays(1)) }
@@ -321,7 +326,7 @@ object Planner {
         if (ends.isEmpty()) return emptyList()
         var marked = HashSet<Int>()
         for ((s, m) in starts) {
-            tau[0][s] = departS + secs(m.meters); best[s] = tau[0][s]; parent[0][s] = Access(m); marked += s
+            tau[0][s] = departS + day.secs(m.meters); best[s] = tau[0][s]; parent[0][s] = Access(m); marked += s
         }
 
         var bestEnd = inf
@@ -358,12 +363,12 @@ object Planner {
             val next = HashSet<Int>()
             for (s in reached) if (tau[k][s] == rideTau[k][s]) next += s
             for (s in reached) for ((t, w) in day.changes(s)) {
-                val arr = rideTau[k][s] + maxOf(secs(w.meters), CHANGE_S)
+                val arr = rideTau[k][s] + maxOf(day.secs(w.meters), CHANGE_S)
                 if (arr < best[t] && arr < limit) { tau[k][t] = arr; best[t] = arr; parent[k][t] = Transfer(s, w); next += t }
             }
             // Arrived: off this bus, then one walk to where you're going.
             for (s in reached) ends[s]?.let { w ->
-                val arr = rideTau[k][s] + secs(w.meters)
+                val arr = rideTau[k][s] + day.secs(w.meters)
                 ways += Triple(k, s, w); arrivals += arr
                 if (arr < bestEnd) bestEnd = arr
             }
@@ -374,13 +379,13 @@ object Planner {
             .map { i -> val (k, s, w) = ways[i]; build(day, parent, rideParent, k, s, w, arrivals[i]) }
     }
 
-    private fun walk(from: Int?, to: Int?, p: Path) = Leg.Walk(from, to, p.meters, secs(p.meters), p.points, p.estimated)
+    private fun walk(day: Day, from: Int?, to: Int?, p: Path) = Leg.Walk(from, to, p.meters, day.secs(p.meters), p.points, p.estimated)
 
     /** [egress]: the walk from where you're going to the last stop (walked the other way). */
     private fun build(day: Day, parent: Array<Array<Step?>>, rideParent: Array<Array<Ride?>>, k: Int, end: Int, egress: Path, arriveS: Int): Journey {
         val tt = day.tt
         val legs = ArrayList<Leg>()
-        legs += walk(end, null, egress.copy(points = egress.points.reversed()))
+        legs += walk(day, end, null, egress.copy(points = egress.points.reversed()))
         var cur = end
         var round = k
         var step: Step? = rideParent[k][end]
@@ -400,11 +405,11 @@ object Planner {
                     step = parent[round][cur]
                 }
                 is Transfer -> {
-                    legs += walk(st.from, cur, st.path)
+                    legs += walk(day, st.from, cur, st.path)
                     cur = st.from
                     step = rideParent[round][cur]
                 }
-                is Access -> { legs += walk(null, cur, st.path); break@loop }
+                is Access -> { legs += walk(day, null, cur, st.path); break@loop }
                 null -> break@loop
             }
         }

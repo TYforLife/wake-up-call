@@ -120,9 +120,9 @@ object PlanText {
      * Plan a trip measured from where you start. Null when it's further than a first walk would go, or when the
      * footpaths there aren't known (no straight-line guess here: the rides already cover it).
      */
-    fun walkInstead(path: Planner.Path?): String? {
+    fun walkInstead(path: Planner.Path?, walkMps: Double = Planner.WALK_MPS): String? {
         if (path == null || path.estimated || path.meters > Planner.MAX_WALK_M) return null
-        val min = maxOf(1, Math.ceil(path.meters / Planner.WALK_MPS / 60).toInt())
+        val min = maxOf(1, Math.ceil(path.meters / walkMps / 60).toInt())
         val dist = if (path.meters < 1_000) "${(path.meters / 10).roundToInt() * 10} m" else String.format(java.util.Locale.US, "%.1f km", path.meters / 1000)
         return "Walk instead · $min min · $dist"
     }

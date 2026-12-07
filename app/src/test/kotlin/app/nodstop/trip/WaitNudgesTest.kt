@@ -84,6 +84,17 @@ class WaitNudgesTest {
     }
 
     @Test
+    fun `a change's walk is timed from getting off to reaching where you get on, once (review list #30)`() {
+        val n = WaitNudges()
+        assertNull(n.walkTime(1, 1_000L, 300.0), "just off the bus")
+        assertNull(n.walkTime(1, 120_000L, 90.0))
+        assertEquals(179, n.walkTime(1, 180_000L, 30.0))
+        assertNull(n.walkTime(1, 200_000L, 10.0), "once")
+        assertNull(n.walkTime(2, 300_000L, 500.0), "the next change starts its own")
+        assertEquals(60, n.walkTime(2, 360_000L, 20.0))
+    }
+
+    @Test
     fun `live times stopping is said once a trip`() {
         val n = WaitNudges()
         assertFalse(n.keyRejected(false))
