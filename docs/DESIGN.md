@@ -807,7 +807,10 @@ screen of a first run opens with the icon and the name instead of Back, and one 
       motor road, footpaths not drawn apart). Pedestrian areas (plazas, concourses) are crossed corner to corner, and a gate or
       other barrier that's locked or closed to walkers isn't walked through. The box reaches
       every allowed walk: 1.3 km at each end (`MAX_WALK_M`), 400 m between buses (`CHANGE_WALK_M`), plus 150 m for
-      the cache's rounding. Walking is 4.5 km/h.
+      the cache's rounding. Walking is 4.5 km/h until the phone has learned your pace (`WalkPace`): each change
+      between buses on a real trip times the walk from stepping off to the next bus's stop (within 40 m), against the
+      planned walk (100 m or more, 0.6–1.8× the plan's time). From 3 such walks the median, clamped to 0.9–1.8× of
+      4.5 km/h, times every walk; the last 10 are kept, on the phone only.
     - Stepping on: a place joins the nearest street network within 250 m (a park, a campus; a fragment of path
       that leads nowhere is skipped), counted in the walk and drawn. A stop is at its nearest path point within 80 m,
       or a reached one at most 20 m further. A stop the footpaths can't reach (across a motorway, on a lane of its

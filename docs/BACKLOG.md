@@ -273,6 +273,9 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
   same list from here to where it goes (2026-12-06). Live with the AT key: "Symonds St at 5:17 · live, 2 min late".
 - [x] **F52. Low battery and power saving at Start** (2026-12-07): above Start, "Battery 12%: plug in if you can"
   (under 15%, not charging) or "Power saving is on: GPS may be slower. The alarm still rings." Words only.
+- [x] **Your walking pace** (2026-12-07): each change between buses on a real trip times your walk to the next
+  stop. From 3 walks, Plan a trip times every walk at your pace (0.9–1.8× of 4.5 km/h), so routes planned after that
+  carry it into "Walk 2 min" and the change warnings. On the phone only. Words only: never moves an alarm.
 - [ ] **F17. Battery saver.** Slower GPS far from your stop, back to 1–2 s near it. A slower rate may only make the
   failsafe fire earlier; the property tests run with it. Battery per trip measured on the A17.
 - [ ] **F26. More saved places** (gym, a friend's), "if clean": only if it reuses Home and work's code as one list

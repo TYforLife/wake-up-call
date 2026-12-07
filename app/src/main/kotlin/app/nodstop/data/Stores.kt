@@ -409,6 +409,14 @@ class Settings(context: Context) {
         val kept = (listOf(p) + recentPlaces.filterNot { it.title == p.title && it.sub == p.sub }).take(MAX_RECENT_PLACES)
         prefs.edit().putString(KEY_RECENT_PLACES, kept.joinToString("\n", transform = ::encodePlace)).apply()
     }
+    /** Your walks' paces, newest first (review list #30, [WalkPace]). On the phone only. */
+    val walkPaces: List<Double> get() = prefs.getString(KEY_WALK_PACES, null)?.split(',')?.mapNotNull { it.toDoubleOrNull() }.orEmpty()
+    fun addWalkPace(mps: Double) {
+        val kept = (listOf(mps) + walkPaces).take(WalkPace.KEEP)
+        prefs.edit().putString(KEY_WALK_PACES, kept.joinToString(",")).apply()
+    }
+    /** Your walking pace for planning, m/s: learned ([WalkPace.pace]), else the usual 4.5 km/h. */
+    val walkMps: Double get() = WalkPace.pace(walkPaces) ?: Planner.WALK_MPS
     val home: Place? get() = place(KEY_HOME)
     val work: Place? get() = place(KEY_WORK)
     fun setHome(p: Place?) = setPlace(KEY_HOME, p)
@@ -446,6 +454,7 @@ class Settings(context: Context) {
         const val KEY_HOME = "place_home"
         const val KEY_RECENT_PLACES = "places_recent"
         const val MAX_RECENT_PLACES = 5
+        const val KEY_WALK_PACES = "walk_paces"
         const val KEY_WORK = "place_work"
         const val KEY_LAST_ROUTE = "last_route_id"
         const val KEY_STARTS = "route_starts"

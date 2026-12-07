@@ -11,7 +11,7 @@ The one exception is planning a trip: its start and end points go to public map 
 
 - **Location.** GPS is used only while a trip you started is running, to know when to wake you. Positions are kept in
   that trip's log in the app's own storage.
-- **Your stops, routes and learned rides.** Kept in the app's own storage.
+- **Your stops, routes, learned rides and walking pace.** Kept in the app's own storage.
 - **Chat notifications (While You Slept, off unless you turn it on).** During a trip, Sleepers can read your chat
   notifications to show what you missed on the alarm screen. They are kept in memory only. They're never saved,
   logged or sent anywhere, and they're gone when the trip ends.

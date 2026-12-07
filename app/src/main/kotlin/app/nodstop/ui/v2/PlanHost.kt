@@ -187,6 +187,8 @@ fun PlanHost(
         val i = ix ?: return@LaunchedEffect
         walkTo = toPos?.let { Footpaths.walks(ctx, it, Planner.MAX_WALK_M, stopsNear(i, it, Planner.ACCESS_M)) }
     }
+    // Your walking pace, learned from your walks between buses (review list #30), else 4.5 km/h.
+    val pace = remember { app.settings.walkMps }
     LaunchedEffect(fromPos, toPos, time, tt, ix, walkFrom, walkTo, changeWalks) {
         val i = ix ?: return@LaunchedEffect
         val t = tt ?: return@LaunchedEffect
@@ -195,10 +197,10 @@ fun PlanHost(
         val changes = changeWalks
         var later = false
         rides = withContext(Dispatchers.Default) {
-            if (time.arrive) Planner.options(Planner.arriveBy(i, t, fromPos, toPos, LocalDate.now(), at, walkFrom = walkFrom, walkTo = walkTo, changeWalks = changes::get))
+            if (time.arrive) Planner.options(Planner.arriveBy(i, t, fromPos, toPos, LocalDate.now(), at, walkFrom = walkFrom, walkTo = walkTo, changeWalks = changes::get, walkMps = pace))
             else {
                 // Like Google's list (BACKLOG F54): rides that do the same job are one option.
-                fun planAt(s: Int) = Planner.planOptions(i, t, fromPos, toPos, LocalDate.now(), s, walkFrom = walkFrom, walkTo = walkTo, changeWalks = changes::get)
+                fun planAt(s: Int) = Planner.planOptions(i, t, fromPos, toPos, LocalDate.now(), s, walkFrom = walkFrom, walkTo = walkTo, changeWalks = changes::get, walkMps = pace)
                 // Nothing now (late at night): the first rides after it, up to 6 hours on (review list #21).
                 planAt(at).ifEmpty { (1..LATER_HOURS).asSequence().map { h -> planAt(at + h * 3_600) }.firstOrNull { it.isNotEmpty() }?.also { later = true }.orEmpty() }
             }
@@ -303,7 +305,7 @@ fun PlanHost(
             },
             canSwap = !fixed,
             canSkip = skip != null,
-            walk = if (editing == null && toPos != null) PlanText.walkInstead(walkFrom?.to(toPos)) else null,
+            walk = if (editing == null && toPos != null) PlanText.walkInstead(walkFrom?.to(toPos), pace) else null,
         ),
         PlanActions(
             back = back,
