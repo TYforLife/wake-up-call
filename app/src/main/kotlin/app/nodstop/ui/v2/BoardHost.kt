@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import app.nodstop.App
+import app.nodstop.data.AtLive
 import app.nodstop.data.Departures
 import app.nodstop.data.Timetable
 import app.nodstop.data.TransitData
@@ -40,7 +42,12 @@ fun BoardHost(back: () -> Unit) {
         while (true) {
             val nowS = LocalTime.now().toSecondOfDay()
             // A bus a minute late is still on the board.
-            rows = withContext(Dispatchers.Default) { BoardText.rows(Departures.board(i, t, p.index, LocalDate.now(), nowS - 60), nowS) }
+            val board = withContext(Dispatchers.Default) { Departures.board(i, t, p.index, LocalDate.now(), nowS - 60) }
+            rows = BoardText.rows(board, nowS)
+            // With the AT key (review list #32): AT's time for the first rows' next bus, only their trip ids sent.
+            val key = App.instance.settings.atKey.value
+            val live = key?.let { k -> AtLive.departures(k, board.mapNotNull { r -> r.firstTrip?.let { Triple(it, p.stop.code, r.times.first()) } }) }
+            if (live != null) rows = BoardText.rows(board, nowS, live)
             delay(60_000)
         }
     }

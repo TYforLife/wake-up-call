@@ -25,11 +25,15 @@ import app.nodstop.data.Departures
 data class BoardRowUi(val title: String, val sub: String)
 
 object BoardText {
-    /** The board's rows (BACKLOG F27): the first time as minutes from [nowS] ("Due" under a minute), then clock times. */
-    fun rows(rows: List<Departures.BoardRow>, nowS: Int): List<BoardRowUi> = rows.map { r ->
-        val first = r.times.first()
+    /**
+     * The board's rows (BACKLOG F27): the first time as minutes from [nowS] ("Due" under a minute), then clock times.
+     * With AT's time for a row's first bus ([liveS], by trip id; review list #32): its minutes by AT's time, "· live".
+     */
+    fun rows(rows: List<Departures.BoardRow>, nowS: Int, liveS: Map<String, Int> = emptyMap()): List<BoardRowUi> = rows.map { r ->
+        val live = r.firstTrip?.let(liveS::get)
+        val first = live ?: r.times.first()
         val wait = (first - nowS) / 60
-        val due = if (wait < 1) "Due" else if (wait < 60) "$wait min" else PlanText.clock(first)
+        val due = (if (wait < 1) "Due" else if (wait < 60) "$wait min" else PlanText.clock(first)) + if (live != null) " live" else ""
         BoardRowUi(
             listOf(r.route, r.headsign).filter { it.isNotBlank() }.joinToString(" · "),
             (listOf(due) + r.times.drop(1).map(PlanText::clock)).joinToString(" · "),

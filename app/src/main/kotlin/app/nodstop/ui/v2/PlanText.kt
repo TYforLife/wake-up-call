@@ -189,9 +189,16 @@ object PlanText {
         else -> null
     }
 
-    /** Your bus's next two from now ([departuresS] soonest first), "866 7:43, 7:51" (BACKLOG F8, F10); null for none. */
-    fun nextBuses(bus: String, departuresS: List<Int>, nowS: Int): String? =
-        departuresS.filter { it >= nowS }.take(2).takeIf { it.isNotEmpty() }?.let { n -> "$bus ${n.joinToString(", ") { clock(it) }}" }
+    /**
+     * Your bus's next two from now ([departuresS] soonest first), "866 7:43, 7:51" (BACKLOG F8, F10); null for none.
+     * With AT's times ([liveS], by timetabled time; review list #29) each leaves at AT's time, a minute late still
+     * counting, and "· live" when the first is AT's.
+     */
+    fun nextBuses(bus: String, departuresS: List<Int>, nowS: Int, liveS: Map<Int, Int> = emptyMap()): String? {
+        val next = departuresS.filter { (liveS[it] ?: it) >= if (liveS.containsKey(it)) nowS - 60 else nowS }.sortedBy { liveS[it] ?: it }.take(2)
+        if (next.isEmpty()) return null
+        return "$bus ${next.joinToString(", ") { clock(liveS[it] ?: it) }}" + if (liveS.containsKey(next.first())) " · live" else ""
+    }
 
     /**
      * While you wait for [route] (BACKLOG F21, F22), from its [departuresS] since you started waiting

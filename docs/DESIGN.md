@@ -679,7 +679,9 @@ screen of a first run opens with the icon and the name instead of Back, and one 
 - **Now, idle** (`now`):
   - A greeting, then "Where are you riding?".
   - Your routes as a radio list, with the likely one selected (`RouteSuggest`: the route you start most at about
-    this time, ±2 h, on this kind of day; else the last started; else the first).
+    this time, ±2 h, on this kind of day; else the last started; else the first). Each with its first bus's next two
+    ("866 7:43, 7:51"); with the AT key, the selected one's by AT's time, one small request a minute while Now is
+    open ("866 7:46, 7:51 · live", `PlanText.nextBuses`, `AtLive.departures`).
   - **Other ways** (BACKLOG F54): the selected route's other ways from here, leaving now: Plan a trip to where it goes
     (`PlanText.destination`: "To work" to Work, "From work" or "To home" to Home, else its last stop), the options
     folded like Google's list. Using one updates that route.

@@ -248,6 +248,7 @@ class PlannerTest {
         val board = Departures.board(ix, tt, farm, wednesday, hm(6, 50))
         val bus = board.first { it.route == "866" }
         assertEquals(listOf(hm(7, 0), hm(7, 30)), bus.times.take(2))
+        assertEquals("1395-866-25200-0-ab12cd34", bus.firstTrip, "the first one's AT id, for its live time")
         assertEquals(board.sortedBy { it.times.first() }, board, "soonest first")
         assertTrue(board.all { r -> r.times.all { it in hm(6, 50)..hm(7, 50) } }, "within the hour")
         assertTrue(Departures.board(ix, tt, farm, wednesday, hm(23, 0)).isEmpty(), "nothing late at night")
