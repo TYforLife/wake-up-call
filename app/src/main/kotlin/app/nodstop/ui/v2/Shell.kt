@@ -1,5 +1,6 @@
 package app.nodstop.ui.v2
 
+import app.nodstop.data.AtLive
 import app.nodstop.data.Departures
 import app.nodstop.data.Planner
 import app.nodstop.engine.CoordParser
@@ -98,6 +99,23 @@ fun NowTab(resumeTick: Int, go: (Screen) -> Unit) {
     if (t == null) NowIdleTab(resumeTick, go) else NowRidingTab(t)
 }
 
+/**
+ * AT's times for the next hour's runs of [r]'s first bus from where you get on (review list #29): timetabled
+ * departure → AT's, both in seconds after midnight. Empty without the timetable or when AT doesn't answer.
+ */
+private suspend fun liveFirstLeg(ctx: android.content.Context, key: String, r: Route, nowS: Int): Map<Int, Int> {
+    val leg = r.legs.firstOrNull() ?: return emptyMap()
+    val bus = leg.bus ?: return emptyMap()
+    val board = leg.boardCoords?.let { CoordParser.parse(it) } ?: return emptyMap()
+    val alight = CoordParser.parse(leg.coords) ?: return emptyMap()
+    val ix = TransitData.get(ctx) ?: return emptyMap()
+    val tt = TransitData.timetable(ctx) ?: return emptyMap()
+    val runs = withContext(Dispatchers.Default) { Departures.runs(ix, tt, bus, board, alight, java.time.LocalDate.now(), nowS - 600, nowS + 3_600) }
+        .mapNotNull { run -> run.tripId?.let { Triple(it, run.boardCode, run.departS) } }
+    val live = AtLive.departures(key, runs) ?: return emptyMap()
+    return runs.mapNotNull { (id, _, dep) -> live[id]?.let { dep to it } }.toMap()
+}
+
 @Composable
 private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
     val ctx = LocalContext.current
@@ -120,14 +138,18 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
         value = withContext(Dispatchers.IO) { lastTripVerdict() }
     }
     // Each route's bus and its next two, "866 7:43, 7:51" (BACKLOG F8), redrawn each minute.
-    val nextBuses by produceState(emptyMap<String, String>(), routes, resumeTick) {
+    // With the AT key, the picked route's bus by AT's times (review list #29): one small request a minute while Now
+    // is open, only its next runs' trip ids sent.
+    val atKey by app.settings.atKey.collectAsState()
+    val nextBuses by produceState(emptyMap<String, String>(), routes, resumeTick, picked, atKey) {
         while (true) {
             val nowS = java.time.LocalTime.now().toSecondOfDay()
+            val live = atKey?.let { k -> routes.firstOrNull { it.id == picked }?.let { r -> liveFirstLeg(ctx, k, r, nowS) } }
             value = routes.mapNotNull { r ->
                 val first = r.legs.firstOrNull()
                 val bus = first?.bus ?: return@mapNotNull null
                 val board = first.boardCoords ?: return@mapNotNull null
-                PlanText.nextBuses(bus, TransitData.todayDepartures(ctx, bus, board), nowS)?.let { r.id to it }
+                PlanText.nextBuses(bus, TransitData.todayDepartures(ctx, bus, board), nowS, live?.takeIf { r.id == picked }.orEmpty())?.let { r.id to it }
             }.toMap()
             kotlinx.coroutines.delay(60_000)
         }

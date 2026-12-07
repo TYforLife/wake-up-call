@@ -55,6 +55,18 @@ object AtLive {
      */
     suspend fun alerts(key: String): GtfsRt.Feed? = withContext(Dispatchers.IO) { get(ALERTS, key) }
 
+    /**
+     * AT's departure times for timetabled runs leaving today, for the words only (Plan a trip, Now, the departures
+     * board; BACKLOG F54, review list #29, #32): [runs] are (AT trip id, stop code, departure in seconds after
+     * midnight). Trip id → AT's time in the same seconds ([LiveMatch.departures]); null when AT doesn't answer.
+     */
+    suspend fun departures(key: String, runs: List<Triple<String, String, Int>>): Map<String, Int>? {
+        val asked = runs.take(MAX_TRIPS)
+        if (asked.isEmpty()) return emptyMap()
+        val midnight = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toEpochSecond()
+        return trips(key, asked.map { it.first })?.let { LiveMatch.departures(it.trips, asked, midnight, System.currentTimeMillis() / 1000) }
+    }
+
     /** Where the buses of the trips [tripIds] are; null when AT doesn't answer. */
     suspend fun vehicles(key: String, tripIds: List<String>): GtfsRt.Feed? = feed(VEHICLES, key, tripIds)
 

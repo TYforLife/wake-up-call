@@ -18,7 +18,6 @@ import androidx.compose.ui.platform.LocalContext
 import app.nodstop.App
 import app.nodstop.data.AddressSearch
 import app.nodstop.data.AtLive
-import app.nodstop.data.LiveMatch
 import app.nodstop.data.FootRouter
 import app.nodstop.data.Footpaths
 import app.nodstop.data.LegDraft
@@ -224,11 +223,10 @@ fun PlanHost(
         val os = rides ?: return@produceState
         val i = ix ?: return@produceState
         if (!time.now) return@produceState
-        val runs = os.mapNotNull { o -> o.lead.buses.first().let { b -> b.tripId?.let { Triple(it, i.stops[b.board].code, b.departS) } } }.take(AtLive.MAX_TRIPS)
+        val runs = os.mapNotNull { o -> o.lead.buses.first().let { b -> b.tripId?.let { Triple(it, i.stops[b.board].code, b.departS) } } }
         if (runs.isEmpty()) return@produceState
         while (true) {
-            val midnight = LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toEpochSecond()
-            AtLive.trips(key, runs.map { it.first })?.let { f -> value = LiveMatch.departures(f.trips, runs, midnight, System.currentTimeMillis() / 1000) }
+            AtLive.departures(key, runs)?.let { value = it }
             delay(LIVE_PLAN_MS)
         }
     }

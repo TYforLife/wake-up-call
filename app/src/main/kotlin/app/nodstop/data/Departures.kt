@@ -33,8 +33,11 @@ object Departures {
         return out.distinct().sorted().take(count)
     }
 
-    /** One line of a stop's departures board (BACKLOG F27): a route and where it's going, and its next times. */
-    data class BoardRow(val route: String, val headsign: String, val times: List<Int>)
+    /**
+     * One line of a stop's departures board (BACKLOG F27): a route and where it's going, and its next times. [firstTrip]:
+     * AT's id for the first of them, for its live time (review list #32); null in a build whose index doesn't keep them.
+     */
+    data class BoardRow(val route: String, val headsign: String, val times: List<Int>, val firstTrip: String? = null)
 
     /**
      * The departures board for stop [stop] (an index into [ix]): every route and direction that leaves from it in the
@@ -44,17 +47,20 @@ object Departures {
     fun board(ix: TransitIndex, tt: Timetable, stop: Int, date: LocalDate, fromS: Int, windowS: Int = 3_600, perRow: Int = 3): List<BoardRow> {
         val today = tt.services.map { it.runsOn(date) }
         val yesterday = tt.services.map { it.runsOn(date.minusDays(1)) }
-        val rows = HashMap<Pair<String, String>, MutableList<Int>>()
+        val rows = HashMap<Pair<String, String>, MutableList<Pair<Int, String?>>>()
         for (p in tt.patterns) {
             for (pos in 0 until p.stops.size - 1) {
                 if (p.stops[pos] != stop) continue
                 for (trip in p.trips) for (sh in listOfNotNull(0.takeIf { today[trip.service] }, (-86_400).takeIf { yesterday[trip.service] })) {
                     val at = tt.at(trip, pos) + sh
-                    if (at in fromS..(fromS + windowS)) rows.getOrPut(p.route to p.headsign) { ArrayList() } += at
+                    if (at in fromS..(fromS + windowS)) rows.getOrPut(p.route to p.headsign) { ArrayList() } += at to tt.tripId(trip)
                 }
             }
         }
-        return rows.map { (k, v) -> BoardRow(k.first, k.second, v.distinct().sorted().take(perRow)) }
+        return rows.map { (k, v) ->
+            val first = v.sortedBy { it.first }
+            BoardRow(k.first, k.second, first.map { it.first }.distinct().take(perRow), first.first().second)
+        }
             .sortedWith(compareBy({ it.times.first() }, { it.route }))
     }
 

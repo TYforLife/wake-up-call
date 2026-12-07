@@ -44,7 +44,8 @@ Sleepers makes only these requests. None of them carries your name, an account o
   whole list of service notices (stops closed or moved, detours; about 100 KB) and matches it to your stops on the
   phone; that request carries nothing about you. While Plan a trip shows rides leaving now, it asks the same way,
   every 30 seconds, about the first bus of each ride shown (their trip numbers only), to show how late or early
-  each is.
+  each is. Now (for the route it has selected) and the departures board ask the same way once a minute while open,
+  about the next buses they show.
 
 Bus stops and timetables come from Auckland Transport's public data, bundled inside the app. Looking them up sends
 nothing.

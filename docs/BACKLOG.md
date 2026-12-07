@@ -357,7 +357,8 @@ Kept and built:
   untyped half of F26 (more saved places) without a second mechanism.
 
 Dropped:
-- The next bus on each route on Now: already there (F8, "866 7:43, 7:51 · …").
+- The next bus on each route on Now: already there (F8, "866 7:43, 7:51 · …"). With the AT key, the selected route's
+  by AT's time, "866 7:46, 7:51 · live" (2026-12-07).
 - "Leave by 7:35" on Now: Now doesn't know you're at the route's start, so it could say the wrong time.
 - Te reo greetings (P4) and native-bird alarms (P1): brand and words are the design session's, and Tae picks them.
 
@@ -424,7 +425,8 @@ Ideas in the spirit of the Pūkeko alarm: what makes Nodstop feel made in Auckla
   before Smales Farm" (or "after reaching"), from the trip log's ring and the bus reaching the stop (`TripVerdict`).
 - [x] **F27. Departures board (2026-11-24).** Routes → Departures: search any stop by name or number, then every
   route and direction leaving it in the next hour, "866 · Britomart / 3 min · 7:51 · 8:02", from the timetable,
-  refreshed each minute (live times with F13). `Departures.board`, `BoardText`.
+  refreshed each minute. With the AT key, each row's next bus by AT's time, "5 min live · 7:51" (2026-12-07).
+  `Departures.board`, `BoardText`.
 - [x] **F8. Suggest the right ride from use (2026-11-24).** Now preselects the route you start most at this time
   (as before) and each route's line leads with its bus's next two: "866 7:43, 7:51 · Smales Farm, then Symonds St",
   redrawn each minute, from the same once-a-day departures the widget uses (`TransitData.todayDepartures`).

@@ -20,6 +20,17 @@ class PlanTextTest {
     )
 
     @Test
+    fun `Now's next buses by AT's time - a minute late still counts, live said (review list #29)`() {
+        val deps = listOf(hm(7, 43), hm(7, 51), hm(8, 2))
+        assertEquals("866 7:43, 7:51", PlanText.nextBuses("866", deps, hm(7, 40)))
+        assertEquals("866 7:46, 7:51 · live", PlanText.nextBuses("866", deps, hm(7, 40), mapOf(hm(7, 43) to hm(7, 46))))
+        // AT has the 7:43 at 7:45: at 7:45:30 it's still coming.
+        assertEquals("866 7:45, 7:51 · live", PlanText.nextBuses("866", deps, hm(7, 45) + 30, mapOf(hm(7, 43) to hm(7, 45))))
+        // Running early, a later one can come first.
+        assertEquals("866 7:51, 7:52", PlanText.nextBuses("866", deps, hm(7, 44), mapOf(hm(8, 2) to hm(7, 52))))
+    }
+
+    @Test
     fun `a saved route's other ways go where it goes (F54)`() {
         val home = PlaceUi("Home", "", app.nodstop.engine.LatLng(1.0, 1.0), PlaceUi.Kind.HOME)
         val work = PlaceUi("Work", "", app.nodstop.engine.LatLng(2.0, 2.0), PlaceUi.Kind.WORK)
