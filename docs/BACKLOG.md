@@ -284,8 +284,10 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
 - [ ] **F26. More saved places** (gym, a friend's), "if clean": only if it reuses Home and work's code as one list
   of places, not a second mechanism. Recent places (2026-12-01) covers the untyped half: ask Tae whether named places
   are still wanted.
-- [ ] **F4. Stop the alarm from the earbuds.** "would like to have. actually pretty nice." A press or squeeze on
-  the earbuds (media button) counts as "I'm awake", held like the volume key so a brush can't stop it.
+- [x] **F4. Stop the alarm from the earbuds.** "would like to have. actually pretty nice." A press or squeeze on
+  the earbuds (media button) counts as "I'm awake", held like the volume key so a brush can't stop it. Done
+  (2026-12-07): a double tap, or two taps within 3 s; one tap does nothing (`EarbudsAck`). Earbuds don't send a
+  hold to the phone (Galaxy Buds keep it for themselves), so two taps stand in for it.
 - [ ] **F38. Other languages** (yes; accessibility not yet: keep the app intuitive). Which languages first: ask Tae.
 
 ## Low

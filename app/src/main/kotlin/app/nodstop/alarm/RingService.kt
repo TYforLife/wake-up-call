@@ -13,6 +13,8 @@ import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.AudioTrack
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -84,6 +86,8 @@ class RingService : Service() {
     private var lastWatchMs: Long? = null
     /** The chosen sound (BACKLOG 3), read once per ring; the beeps if anything about it is wrong. */
     private var sound: ShortArray? = null
+    /** The earbuds' buttons while it rings (BACKLOG F4): a double tap, or two taps, is "I'm awake". */
+    private var buttons: MediaSession? = null
 
     private val loop = object : Runnable {
         override fun run() {
@@ -211,7 +215,33 @@ class RingService : Service() {
             registerReceiver(noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
         }
         noisyRegistered = true
+        buttons = isolated("earbuds buttons", null) { earbudsButtons() }
         handler.post(loop)
+    }
+
+    /**
+     * A media session that's active only while it rings, so the earbuds' taps come here and not to the music it
+     * paused (BACKLOG F4). It plays nothing: the ring's own tone is what makes it the one Android sends them to.
+     */
+    private fun earbudsButtons(): MediaSession {
+        val ack = EarbudsAck()
+        fun awake() {
+            if (!ringing) return
+            RingDiag.acked("earbuds")
+            AlarmActivity.awakeElsewhere(this)
+        }
+        return MediaSession(this, "sleepers-ring").apply {
+            setCallback(object : MediaSession.Callback() {
+                override fun onPlay() { if (ack.tap(SystemClock.elapsedRealtime())) awake() }
+                override fun onPause() { if (ack.tap(SystemClock.elapsedRealtime())) awake() }
+                override fun onSkipToNext() { if (ack.skip()) awake() }
+                override fun onSkipToPrevious() { if (ack.skip()) awake() }
+            }, handler)
+            val taps = PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
+                PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS
+            setPlaybackState(PlaybackState.Builder().setActions(taps).setState(PlaybackState.STATE_PLAYING, 0, 1f).build())
+            isActive = true
+        }
     }
 
     private fun headset(): AudioDeviceInfo? = headsetOf(audio)
@@ -312,6 +342,8 @@ class RingService : Service() {
             if (savedAlarmVol >= 0) isolated("alarm volume restore") { audio.setStreamVolume(AudioManager.STREAM_ALARM, savedAlarmVol, 0) }
             focus?.let { isolated("audio focus release") { audio.abandonAudioFocusRequest(it) } }
             audio.unregisterAudioDeviceCallback(deviceCallback)
+            buttons?.let { b -> isolated("earbuds buttons release") { b.release() } }
+            buttons = null
             if (noisyRegistered) { unregisterReceiver(noisy); noisyRegistered = false }
             // Back to Mute (or your Do Not Disturb), if the ring switched it.
             isolated("ring mode restore") { RingModeController.onRingEnd(this) }

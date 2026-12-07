@@ -44,10 +44,14 @@ import app.nodstop.trip.TripService
 /**
  * The ring (mockup `ring`): black, like the phone's clock. "Wake up", where, one round button to hold.
  * Messages wait for the next screen. [holdProgress] fixes the ring for screenshots. [map]: you and your stop (BACKLOG
- * F44; Google's map, or a flat box in screenshot tests), when the trip knows both.
+ * F44; Google's map, or a flat box in screenshot tests), when the trip knows both. [earbuds]: they're in, so a double
+ * tap on them stops it too (BACKLOG F4).
  */
 @Composable
-fun AlarmRing(text: RingTextUi, holdMs: Int, onAwake: () -> Unit, holdProgress: Float? = null, map: (@Composable (Modifier) -> Unit)? = null) {
+fun AlarmRing(
+    text: RingTextUi, holdMs: Int, onAwake: () -> Unit, holdProgress: Float? = null, map: (@Composable (Modifier) -> Unit)? = null,
+    earbuds: Boolean = false,
+) {
     val c = LocalN.current
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = 28.dp),
@@ -66,7 +70,7 @@ fun AlarmRing(text: RingTextUi, holdMs: Int, onAwake: () -> Unit, holdProgress: 
         }
         HoldToStop(holdMs, onAwake, holdProgress)
         Text(
-            "Hold for 1 second to stop\nor hold volume down", style = NType.secondary.copy(lineHeight = NType.body.lineHeight),
+            if (earbuds) "Hold for 1 second to stop\nor double-tap your earbuds" else "Hold for 1 second to stop\nor hold volume down", style = NType.secondary.copy(lineHeight = NType.body.lineHeight),
             color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 18.dp),
         )
     }
@@ -88,6 +92,7 @@ fun AlarmRingHost(ring: RingService.RingUi, onAwake: () -> Unit, holdMs: Int = 1
         AlarmRing(
             text, holdMs, onAwake,
             map = if (me != null && stop != null && !ring.test) ({ m -> app.nodstop.map.WakeMap(me, stop, t.legName ?: "Your stop", colors, m) }) else null,
+            earbuds = ring.headset,
         )
     }
 }
