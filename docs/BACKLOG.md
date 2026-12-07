@@ -70,6 +70,9 @@ Steps only he can do, the plain answer to "is there no approval?", and the secre
 ### F43. [ ] "Leave in 4 min for the 7:42"
 A nudge timed by the walk to the stop (Google's walking route) and AT's live departure, for a route you take at
 this time. Notification only; it never changes an alarm. `docs/ROADMAP.md` moment 1.
+- Done (2026-12-07): on Now, above Start, for the picked route: "Leave in 4 min for the 7:42 · live", from its
+  planned walk (Google's since Run 16 G2) and AT's time. Next: the same line as a notification while Now isn't open,
+  which needs a way to wake the app that isn't a second alarm (rule 1): ask Tae whether the line on Now is enough.
 
 ### F44. [ ] The wake screen says where you are
 Done (2026-12-01): "300 m · your stop is next" and a still Google map of you and your stop. The photo of the stop is

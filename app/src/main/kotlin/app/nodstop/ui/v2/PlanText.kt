@@ -200,6 +200,26 @@ object PlanText {
         return "$bus ${next.joinToString(", ") { clock(liveS[it] ?: it) }}" + if (liveS.containsKey(next.first())) " · live" else ""
     }
 
+    /** Reach the stop this early: a bus can come a little before its time. */
+    const val AT_STOP_EARLY_S = 60
+    /** Further ahead than this, "Leave in" says nothing. */
+    const val LEAVE_AHEAD_S = 30 * 60
+
+    /**
+     * "Leave in 4 min for the 7:42" (BACKLOG F43): the first of [departuresS] (AT's time from [liveS] when it has one)
+     * you can still reach, walking [walkS] from where the route was planned and arriving [AT_STOP_EARLY_S] early;
+     * "Leave now for the 7:42" when it's time. Null without a walk or a bus in the next [LEAVE_AHEAD_S]. Words only.
+     */
+    fun leaveIn(departuresS: List<Int>, liveS: Map<Int, Int>, walkS: Int?, nowS: Int): String? {
+        val walk = walkS ?: return null
+        val (dep, leave) = departuresS.map { liveS[it] ?: it }.sorted()
+            .map { it to it - walk - AT_STOP_EARLY_S }.firstOrNull { (_, leave) -> leave >= nowS - 30 } ?: return null
+        if (leave - nowS > LEAVE_AHEAD_S) return null
+        val min = (leave - nowS) / 60
+        val live = if (liveS.values.contains(dep)) " · live" else ""
+        return if (min <= 0) "Leave now for the ${clock(dep)}$live" else "Leave in $min min for the ${clock(dep)}$live"
+    }
+
     /**
      * While you wait for [route] (BACKLOG F21, F22), from its [departuresS] since you started waiting
      * ([waitingSinceS]) and the time now ([nowS]), seconds after midnight: "Missed the 8:04? Next NX2 8:12" when one

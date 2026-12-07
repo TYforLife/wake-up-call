@@ -77,7 +77,7 @@ class ScreensV2ScreenshotTest {
 
     // BACKLOG F52: low battery, above Start.
     @Test fun now_low_battery() = shot("now-low-battery") {
-        withTabs(false) { NowIdle(NowIdleUi("Good evening", routes, "home", startWarning = StartText.warning(12, charging = false, powerSave = false)), NowActions()) }
+        withTabs(false) { NowIdle(NowIdleUi("Good evening", routes, "home", startWarning = StartText.warning(12, charging = false, powerSave = false), leave = "Leave in 4 min for the 7:42 · live"), NowActions()) }
     }
     @Test fun now_not_ready() = shot("now-not-ready") { withTabs(false) { NowIdle(NowIdleUi("Good morning", routes, "work", notReady = 1), NowActions()) } }
 

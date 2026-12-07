@@ -148,16 +148,23 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
     // With the AT key, the picked route's bus by AT's times (review list #29): one small request a minute while Now
     // is open, only its next runs' trip ids sent.
     val atKey by app.settings.atKey.collectAsState()
+    // "Leave in 4 min for the 7:42" for the picked route (BACKLOG F43), from its planned walk, with the same times.
+    var leave by remember { mutableStateOf<String?>(null) }
     val nextBuses by produceState(emptyMap<String, String>(), routes, resumeTick, picked, atKey) {
         while (true) {
             val nowS = java.time.LocalTime.now().toSecondOfDay()
             val live = atKey?.let { k -> routes.firstOrNull { it.id == picked }?.let { r -> liveFirstLeg(ctx, k, r, nowS) } }
+            var leaveLine: String? = null
             value = routes.mapNotNull { r ->
                 val first = r.legs.firstOrNull()
                 val bus = first?.bus ?: return@mapNotNull null
                 val board = first.boardCoords ?: return@mapNotNull null
-                PlanText.nextBuses(bus, TransitData.todayDepartures(ctx, bus, board), nowS, live?.takeIf { r.id == picked }.orEmpty())?.let { r.id to it }
+                val deps = TransitData.todayDepartures(ctx, bus, board)
+                val liveS = live?.takeIf { r.id == picked }.orEmpty()
+                if (r.id == picked) leaveLine = PlanText.leaveIn(deps, liveS, first.walk?.seconds, nowS)
+                PlanText.nextBuses(bus, deps, nowS, liveS)?.let { r.id to it }
             }.toMap()
+            leave = leaveLine
             kotlinx.coroutines.delay(60_000)
         }
     }
@@ -179,6 +186,7 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
         sleep = sleep,
         rings = rings,
         startWarning = phone?.let { StartText.warning(it.batteryPct, it.charging, it.powerSave, earbuds, speaker) },
+        leave = leave,
     )
     NowIdle(
         ui,

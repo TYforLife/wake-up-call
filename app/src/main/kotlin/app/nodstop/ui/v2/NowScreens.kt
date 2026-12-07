@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.nodstop.engine.Wake
 
@@ -61,6 +62,8 @@ data class NowIdleUi(
     val rings: SleepUi? = null,
     /** Low battery or power saving, above Start (BACKLOG F52, [StartText]). */
     val startWarning: String? = null,
+    /** "Leave in 4 min for the 7:42" (BACKLOG F43): the picked route's next bus, by its planned walk. */
+    val leave: String? = null,
 )
 
 class NowActions(
@@ -163,6 +166,7 @@ fun NowIdle(ui: NowIdleUi, a: NowActions, modifier: Modifier = Modifier) {
                     Text(it, style = NType.secondary, color = c.fg)
                 }
             }
+            ui.leave?.let { Text(it, style = NType.row, color = c.fg, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) }
             Hint("Wakes you about 45 s before each stop", Modifier.fillMaxWidth().padding(bottom = 12.dp), center = true)
             PrimaryButton("Start", { a.start(selected.id) }, enabled = selected.problem == null)
         }

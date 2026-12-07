@@ -689,6 +689,10 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     you can" under 15% and not charging; "Power saving is on: GPS may be slower. The alarm still rings."; or both in
     one line. Below that, "No earbuds: it'll only vibrate" while no earbuds are connected and the phone speaker is off
     (review list #34; it follows them connecting and disconnecting). Words only: Start still starts.
+  - Above the hint, for the picked route when Plan a trip knows its first walk (BACKLOG F43, `PlanText.leaveIn`):
+    "Leave in 4 min for the 7:42", the first bus you can still reach walking the planned walk and arriving a minute
+    early, by AT's time when there is one ("· live"); "Leave now for the 7:42" when it's time. Nothing when the next
+    is over 30 min away. Redrawn each minute with the next buses. Words only.
   - One Start.
   - A red row ("1 thing to set up") when a required check is off.
   - Rows for an interrupted trip, with its alarm time and Stop, and for timing ratings not yet given (kept in the trip log as evidence; they don't change the alarm; one tap per
