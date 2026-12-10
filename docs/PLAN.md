@@ -968,7 +968,7 @@ and the options, is `docs/design/user-path.md`. Each step is its own PR, merged 
   biggest; "Start <route>". The coming bus stays on the trip map (G8): Now's map would need AT polled before any trip.
 - [x] **P2. After the trip, one card**: the awake pūkeko, how you slept and woke, the rating as three buttons, Share.
 - [x] **P3. Waiting at the stop**: the wait is the big line until you board.
-- [ ] **P4. First open with a map**: home and work picked on a map.
+- [x] **P4. First open with a map**: home and work picked on a map.
 - [ ] **P5. Plan a trip, map on top**, showing the choice you tap.
 - [ ] **P6. Routes with their maps**: a small lite map per route, the next bus, the same search bar.
 - [ ] **P7. Setup and Settings rows**: icons in discs, ticks, sections.

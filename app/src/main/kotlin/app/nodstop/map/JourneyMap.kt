@@ -27,6 +27,8 @@ fun JourneyMap(
     modifier: Modifier = Modifier,
     me: LatLng? = null,
     padding: PaddingValues = PaddingValues(),
+    /** Where to open with nothing to frame: the region's centre, the city in view. */
+    fallback: LatLng? = null,
 ) {
     val density = LocalDensity.current.density
     val camera = rememberCameraPositionState()
@@ -52,6 +54,7 @@ fun JourneyMap(
         val update = when {
             pts.size >= 2 -> CameraUpdateFactory.newLatLngBounds(bounds(pts), (48 * density).toInt())
             pts.size == 1 -> CameraUpdateFactory.newLatLngZoom(pts[0].g(), 15f)
+            fallback != null -> CameraUpdateFactory.newLatLngZoom(fallback.g(), 11f)
             else -> return@LaunchedEffect
         }
         if (framed) camera.animate(update, 500) else camera.move(update)

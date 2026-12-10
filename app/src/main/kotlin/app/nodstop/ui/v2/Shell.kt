@@ -3,6 +3,7 @@ package app.nodstop.ui.v2
 import app.nodstop.data.AtLive
 import app.nodstop.data.Departures
 import app.nodstop.data.Planner
+import app.nodstop.data.Regions
 import app.nodstop.engine.CoordParser
 import app.nodstop.engine.LatLng
 import app.nodstop.data.TransitData
@@ -276,7 +277,7 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
         map = { m ->
             // Below the floating search bar and chips at the top; above the sheet's rounded edge at the bottom.
             val pad = PaddingValues(top = 88.dp + with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }, bottom = 36.dp)
-            JourneyMap(shape ?: JourneyShape.Shape(emptyList(), emptyList()), LocalN.current, m, me = here, padding = pad)
+            JourneyMap(shape ?: JourneyShape.Shape(emptyList(), emptyList()), LocalN.current, m, me = here, padding = pad, fallback = Regions.here.centre)
         },
     )
     offerQuiet?.let { id ->

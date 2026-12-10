@@ -293,14 +293,21 @@ class PlacePickActions(
     val skip: () -> Unit = {},
 )
 
+/**
+ * Home or work, by address (PLAN Run 13, T5). [map] (docs/design/user-path.md step 1): Google's map of where you are,
+ * or of the city, with what you've picked so far; it gives way to the suggestions once you type.
+ */
 @Composable
-fun PlacePickScreen(ui: PlacePickUi, a: PlacePickActions, modifier: Modifier = Modifier) {
+fun PlacePickScreen(ui: PlacePickUi, a: PlacePickActions, modifier: Modifier = Modifier, map: (@Composable (Modifier) -> Unit)? = null) {
     val c = LocalN.current
     Column(modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 24.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             if (ui.brand) BrandRow() else TitleBar { IconCircle(NIcons.Back, "Back", a.back) }
             ScreenTitle(ui.title)
             Lead(ui.lead)
+            if (map != null && ui.query.isEmpty()) {
+                map(Modifier.fillMaxWidth().padding(bottom = 16.dp).height(220.dp).clip(RoundedCornerShape(Tokens.RADIUS_BUTTON.dp)))
+            }
             Box(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.RADIUS_BUTTON.dp)).background(c.fill).padding(horizontal = 16.dp).height(52.dp),
                 contentAlignment = Alignment.CenterStart,

@@ -1,5 +1,7 @@
 package app.nodstop.ui.v2
 
+import app.nodstop.data.Regions
+
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -443,6 +445,12 @@ fun HomeWorkHost(go: (Screen) -> Unit, back: () -> Unit) {
                     skip = { if (home) step = 1 else done() },
                 ),
                 Modifier.statusBarsPadding().navigationBarsPadding(),
+                // You (the pūkeko) and, picking work, home already on it; else the city.
+                map = { m ->
+                    val homePos = if (home) null else saved().first?.pos
+                    val shape = JourneyShape.Shape(emptyList(), listOfNotNull(homePos?.let { JourneyShape.Mark(it, JourneyShape.Mark.Kind.END, "Home") }))
+                    JourneyMap(shape, LocalN.current, m, me = here, fallback = Regions.here.centre)
+                },
             )
         }
         2, 3 -> {

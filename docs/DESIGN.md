@@ -688,7 +688,9 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     Framed to you and the route; picking another route moves the map to it.
   - On the map: a **Where to?** search bar (Plan a trip, BACKLOG F25), and your week as chips: this month's sleep with
     the pūkeko asleep (a tap shares the card, BACKLOG F47), and this week's alarms.
-  - A sheet over the map, the greeting at its top.
+  - A sheet over the map (at most about three quarters of the screen; what's below scrolls), the greeting at its top,
+    then a red row when setup needs you and a row for a trip still on. With nothing to frame, the map opens on
+    Auckland's centre (`Region.centre`).
   - **See how it works** (BACKLOG F49), until tried and only while the phone has no trip log: a 1-minute pretend ride
     to one stop (`TripService.startDemo`: Debug's simulated bus, 1 km out at 40 km/h) through the real alarm path, so
     it rings like a real stop. Simulated: not learned from, not counted in the week's alarms.
@@ -697,7 +699,7 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     Each with its first bus's next one, biggest: "4 min" up to 30 min away, else "7:43", and under it "866 · then
     7:51"; with the AT key, the picked one's by AT's time, one small request a minute while Now is open ("· live",
     `PlanText.nextBus`, `AtLive.departures`).
-  - **Other ways for <route>** (BACKLOG F54), a link under the tiles: the selected route's other ways from here, leaving now: Plan a trip to where it goes
+  - **Other ways for <route>** (BACKLOG F54), a pill under the tiles: the selected route's other ways from here, leaving now: Plan a trip to where it goes
     (`PlanText.destination`: "To work" to Work, "From work" or "To home" to Home, else its last stop), the options
     folded like Google's list. Using one updates that route.
   - Above Start, about the phone (BACKLOG F52, `StartText`, read each time Now comes back): "Battery 12%: plug in if
@@ -715,7 +717,8 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - A red row ("1 thing to set up") when a required check is off.
   - A row for an interrupted trip, with its alarm time and Stop.
   - Starting the first trip offers to quiet other notifications.
-  - **After the trip, one card** (docs/design/user-path.md step 9, `AfterTripText`), at the top of the sheet: the
+  - **After the trip, one card** (docs/design/user-path.md step 9, `AfterTripText`), under the routes so the one you
+    picked stays in view: the
     pūkeko awake, and "You slept 23 min" (that trip's sleep, `Sleep.ride`), else "Your last trip".
     - **Last trip** (PLAN Run 10, A0, `TripVerdict`): one line per stop that had an alarm, read from the trip log,
       including rings that cold-started the app. Calm: "Rang at Harbour St · Buzzed · screen on". Red, with a
@@ -890,6 +893,8 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - With no routes yet, **Home and work** comes first (PLAN Run 13, T5): "Where's home?", "Where's work?" (an
     address, or "I'm home now"), then the ride to work (leaving now) and home (leaving work at 5 pm). Each step can
     be skipped, the ride steps too. Now's empty state opens it too, and Settings → Home and work changes them.
+    Before you type, each opens on Google's map (docs/design/user-path.md step 1): you as the pūkeko when the phone
+    knows where you are, else Auckland's centre (`Region.centre`), and home already pinned while you pick work.
   - **Privacy:** home and work are kept in the phone's settings only, never in a log, the repo or a share. The
     address text you type goes to Google's Places API (`GooglePlaces`, PLAN Run 16 G11: Autocomplete (New) with a
     session token, then the picked place's location only), else to the phone's own geocoder (`Geocoder`), both limited
