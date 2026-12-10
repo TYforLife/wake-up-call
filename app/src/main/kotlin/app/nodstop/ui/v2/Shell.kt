@@ -21,6 +21,10 @@ import kotlin.coroutines.suspendCoroutine
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,6 +70,8 @@ import app.nodstop.widget.TripWidget
 import app.nodstop.data.LegDraft
 import app.nodstop.data.Route
 import app.nodstop.data.RouteSuggest
+import app.nodstop.map.JourneyMap
+import app.nodstop.map.JourneyShape
 import app.nodstop.map.MapModel
 import app.nodstop.map.RideMap
 import app.nodstop.notify.DndController
@@ -166,23 +172,42 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
     // "Leave in 4 min for the 7:42" for the picked route (BACKLOG F43), from its planned walk, with the same times,
     // only while the phone's last known position is where that walk starts.
     var leave by remember { mutableStateOf<String?>(null) }
-    val nextBuses by produceState(emptyMap<String, String>(), routes, resumeTick, picked, atKey) {
+    // Where you are, for the map on Now and "Leave in": the last known position, with no GPS turned on for it.
+    var here by remember { mutableStateOf<LatLng?>(null) }
+    val nextBuses by produceState(emptyMap<String, NextBusUi>(), routes, resumeTick, picked, atKey) {
         while (true) {
             val nowS = java.time.LocalTime.now().toSecondOfDay()
             val live = atKey?.let { k -> routes.firstOrNull { it.id == picked }?.let { r -> liveFirstLeg(ctx, k, r, nowS) } }
             var leaveLine: String? = null
-            val here = lastPosition(ctx)
+            val at = lastPosition(ctx)
+            here = at
             value = routes.mapNotNull { r ->
                 val first = r.legs.firstOrNull()
                 val bus = first?.bus ?: return@mapNotNull null
                 val board = first.boardCoords ?: return@mapNotNull null
                 val deps = TransitData.todayDepartures(ctx, bus, board)
                 val liveS = live?.takeIf { r.id == picked }.orEmpty()
-                if (r.id == picked && PlanText.atWalkStart(here, first.walk)) leaveLine = PlanText.leaveIn(deps, liveS, first.walk?.seconds, nowS)
-                PlanText.nextBuses(bus, deps, nowS, liveS)?.let { r.id to it }
+                if (r.id == picked && PlanText.atWalkStart(at, first.walk)) leaveLine = PlanText.leaveIn(deps, liveS, first.walk?.seconds, nowS)
+                PlanText.nextBus(bus, deps, nowS, liveS)?.let { r.id to it }
             }.toMap()
             leave = leaveLine
             kotlinx.coroutines.delay(60_000)
+        }
+    }
+    // The picked route on Now's map (docs/design/user-path.md step 4): each bus along its road from the timetable.
+    val shown = routes.firstOrNull { it.id == picked } ?: routes.firstOrNull()
+    val shape by produceState<JourneyShape.Shape?>(null, shown) {
+        val r = shown ?: run { value = null; return@produceState }
+        val ix = TransitData.get(ctx)
+        val tt = TransitData.timetable(ctx)
+        value = withContext(Dispatchers.Default) {
+            JourneyShape.ofRoute(r, goesTo(r)?.pos) { i ->
+                val d = r.legs[i]
+                val bus = d.bus
+                val board = d.boardCoords?.let { CoordParser.parse(it) }
+                val alight = CoordParser.parse(d.coords)
+                if (ix == null || tt == null || bus == null || board == null || alight == null) null else Departures.road(ix, tt, bus, board, alight)
+            }
         }
     }
     // Every trip log, read once each (BACKLOG F30): off the main thread.
@@ -196,7 +221,7 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
     }
     val ui = NowIdleUi(
         greeting = Greeting.of(cal.get(Calendar.HOUR_OF_DAY)),
-        routes = routes.map { RouteOption(it.id, it.name, RouteText.withNextBuses(routeSubtitle(it), nextBuses[it.id]), RouteText.problem(it)) },
+        routes = routes.map { RouteOption(it.id, it.name, routeSubtitle(it), RouteText.problem(it), RouteText.goes(it.name), nextBuses[it.id]) },
         selectedId = picked,
         notReady = notReady,
         interruptedAlarm = persisted?.let { app.scheduler.scheduledAtMs?.let(::hm) ?: "" },
@@ -247,7 +272,11 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
                 } else go(Screen.Setup)
             },
         ),
-        Modifier.statusBarsPadding(),
+        map = { m ->
+            // Below the floating search bar and chips at the top; above the sheet's rounded edge at the bottom.
+            val pad = PaddingValues(top = 88.dp + with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }, bottom = 36.dp)
+            JourneyMap(shape ?: JourneyShape.Shape(emptyList(), emptyList()), LocalN.current, m, me = here, padding = pad)
+        },
     )
     offerQuiet?.let { id ->
         AlertDialog(

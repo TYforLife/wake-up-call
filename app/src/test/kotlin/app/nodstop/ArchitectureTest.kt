@@ -185,8 +185,8 @@ class ArchitectureTest {
         fun users(call: String) = ui.filter { f -> code(f).any { (_, l) -> call in l && "fun ${call.substringBefore('(')}" !in l } }.map { it.name }.toSet()
         val mark = users("BrandMark(")
         assertTrue(
-            setOf("Components.kt", "SetupScreens.kt", "AlarmScreens.kt").containsAll(mark),
-            "BrandMark is for BrandRow, Settings (the about line, the pūkeko sound) and after \"I'm awake\" only, not $mark",
+            setOf("Components.kt", "SetupScreens.kt", "AlarmScreens.kt", "NowScreens.kt").containsAll(mark),
+            "BrandMark is for BrandRow, Settings (the about line, the pūkeko sound), Now's sleep chip and after \"I'm awake\" only, not $mark",
         )
         // The alarm: the bird only after "I'm awake", awake; never on the ring itself.
         val alarm = File(app, "ui/v2/AlarmScreens.kt").readText()
@@ -196,7 +196,7 @@ class ArchitectureTest {
         assertTrue(asleepOnAlarm.isEmpty(), "after \"I'm awake\" the bird is awake too: $asleepOnAlarm")
         // You on the map (ROADMAP G7) is the map's; the awake bird goes through BrandMark.
         val markers = users("R.drawable.ic_marker_").filterNot { n -> kt(File(app, "map")).any { it.name == n } }
-        assertTrue(markers.isEmpty(), "the map markers are for the trip map only, not $markers")
+        assertTrue(markers.isEmpty(), "the map markers are the maps' own (the trip map and Now's), not $markers")
         val foreground = users("R.drawable.ic_launcher_foreground")
         assertTrue(
             setOf("Components.kt", "SleepCard.kt").containsAll(foreground),

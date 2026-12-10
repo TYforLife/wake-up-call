@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -163,25 +164,89 @@ fun ListRow(
     }
 }
 
+/**
+ * A choice you pick between, as a tile (docs/design/user-path.md, rule 2): its icon in a disc, a title, a second
+ * line, and at the end what matters most, biggest ([figure], e.g. the next bus's "4 min") over a small line. Picked: the
+ * tile is outlined in `fg` and its disc filled, so a tap always shows.
+ */
+@Composable
+fun ChoiceTile(
+    icon: ImageVector,
+    title: String,
+    subtitle: String?,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitleDanger: Boolean = false,
+    figure: String? = null,
+    figureLine: String? = null,
+) {
+    val c = LocalN.current
+    val shape = RoundedCornerShape(Tokens.RADIUS_BUTTON.dp)
+    Row(
+        modifier.fillMaxWidth().heightIn(min = Tokens.ROW.dp + 8.dp).clip(shape)
+            .background(if (selected) c.bg else c.fill)
+            .border(if (selected) 2.dp else 0.dp, if (selected) c.fg else c.fill, shape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = Tokens.SPACE_4.dp, vertical = Tokens.SPACE_3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Tokens.SPACE_3.dp),
+    ) {
+        Box(
+            Modifier.size(40.dp).clip(CircleShape).background(if (selected) c.primary else c.bg),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, null, tint = if (selected) c.onPrimary else c.fg, modifier = Modifier.size(22.dp)) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = NType.row, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Text(
+                subtitle, style = NType.secondary, color = if (subtitleDanger) c.danger else c.muted,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (figure != null) Column(horizontalAlignment = Alignment.End) {
+            Text(figure, style = NType.figure, color = c.fg)
+            if (figureLine != null) Text(figureLine, style = NType.eyebrow, color = c.muted, maxLines = 1)
+        }
+    }
+}
+
+/**
+ * The search bar floating on a map, like Google Maps' and Uber's (docs/design/user-path.md step 4): it looks like a
+ * field, and a tap opens the search.
+ */
+@Composable
+fun MapSearchBar(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = LocalN.current
+    Row(
+        modifier.fillMaxWidth().height(Tokens.BUTTON.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(c.bg)
+            .clickable(role = Role.Button, onClickLabel = text, onClick = onClick).padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Tokens.SPACE_3.dp),
+    ) {
+        Icon(NIcons.Search, null, tint = c.fg, modifier = Modifier.size(22.dp))
+        Text(text, style = NType.body, color = c.muted)
+    }
+}
+
+/** A small floating line on a map ("You slept 14 h on the bus this month"), with what it's about at its start. */
+@Composable
+fun MapChip(text: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, leading: @Composable () -> Unit) {
+    val c = LocalN.current
+    Row(
+        modifier.heightIn(min = 36.dp).shadow(4.dp, CircleShape).clip(CircleShape).background(c.bg)
+            .let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it }
+            .padding(start = 6.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        leading()
+        Text(text, style = NType.eyebrow, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
 @Composable
 fun Chevron() {
     Icon(NIcons.Chevron, contentDescription = null, tint = LocalN.current.faint, modifier = Modifier.size(20.dp))
-}
-
-/** Pick one route: the likely one is already selected; the Start button below starts it. */
-@Composable
-fun RadioRow(title: String, subtitle: String?, selected: Boolean, onClick: () -> Unit, divider: Boolean = true) {
-    val c = LocalN.current
-    ListRow(
-        title, subtitle, big = true, divider = divider,
-        modifier = Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
-        leading = {
-            Box(
-                Modifier.size(24.dp).clip(CircleShape)
-                    .border(if (selected) 7.dp else 2.dp, if (selected) c.fg else c.faint, CircleShape),
-            )
-        },
-    )
 }
 
 /** An on/off setting: on is black (white at night), off is the hairline grey. */

@@ -61,9 +61,9 @@ class ComponentsScreenshotTest {
     }
 
     @Test fun choices() = shot("choices") {
-        Column {
-            RadioRow("To work", "Central Station, then Harbour St", true, {})
-            RadioRow("From work", "3 buses · Hill Ave", false, {}, divider = false)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChoiceTile(NIcons.Work, "To work", "Central Station, then Harbour St", true, {}, figure = "4 min", figureLine = "866 · then 7:51")
+            ChoiceTile(NIcons.Home, "From work", "3 buses · Hill Ave", false, {}, figure = "17:12", figureLine = "70")
         }
         Segmented(listOf("Auto", "150 m", "250 m", "400 m"), 2, {})
         Column {

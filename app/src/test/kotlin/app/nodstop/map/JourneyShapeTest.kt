@@ -1,6 +1,9 @@
 package app.nodstop.map
 
+import app.nodstop.data.LegDraft
 import app.nodstop.data.Planner
+import app.nodstop.data.Route
+import app.nodstop.data.WalkDraft
 import app.nodstop.data.Planner.Leg
 import app.nodstop.engine.LatLng
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -60,5 +63,40 @@ class JourneyShapeTest {
             app.nodstop.engine.Mode.TRAIN,
             JourneyShape.of(change, from, to, { pos.getValue(it) }, { "Stop $it" }, mode).marks.single { it.label == "Stop 1" }.mode,
         )
+    }
+
+    private fun ll(p: LatLng) = "${p.lat}, ${p.lng}"
+
+    /** To work as Plan a trip saves it: walk to the 866, change to the 70, walk to work. */
+    private val toWork = Route(
+        name = "To work",
+        legs = listOf(
+            LegDraft("Stop 3", ll(pos.getValue(3)), bus = "866", boardName = "Stop 1", boardCoords = ll(pos.getValue(1)), walk = WalkDraft(120.0, 96, listOf(from, pos.getValue(1)))),
+            LegDraft("Stop 4", ll(pos.getValue(4)), bus = "70", boardName = "Stop 3", boardCoords = ll(pos.getValue(3))),
+        ),
+        walkAfter = WalkDraft(90.0, 72, listOf(pos.getValue(4), to)),
+    )
+
+    @Test
+    fun `a saved route on Now's map - its walks, each bus along its road, where you get on and off, the end pinned`() {
+        val road = listOf(pos.getValue(1), pos.getValue(2), pos.getValue(3))
+        val s = JourneyShape.ofRoute(toWork, to) { i -> if (i == 0) road else null }
+        assertEquals(listOf(true, false, false, true), s.lines.map { it.walk })
+        assertEquals(road, s.lines[1].points, "the 866 along its road")
+        assertEquals(listOf(pos[3], pos[4]), s.lines[2].points, "the 70 without a known road: on to off, in a line")
+        assertEquals(listOf("866", "70"), s.lines.filter { !it.walk }.map { it.route })
+        // Stop 3 is where you get off one bus and on the next: marked once.
+        assertEquals(listOf("Stop 1", "Stop 3", "Stop 4"), s.marks.filter { it.kind == JourneyShape.Mark.Kind.STOP }.map { it.label })
+        assertEquals(JourneyShape.Mark(to, JourneyShape.Mark.Kind.END), s.marks.last())
+        assertTrue(s.marks.none { it.kind == JourneyShape.Mark.Kind.START }, "you are the pūkeko on Now's map, not a start mark")
+    }
+
+    @Test
+    fun `a route set by hand is its stops in a line, and a last stop that is where you're going is just the pin`() {
+        val byHand = Route(name = "Route 1", legs = listOf(LegDraft("Stop 2", ll(pos.getValue(2))), LegDraft("Stop 4", ll(pos.getValue(4))), LegDraft("Not set")))
+        val s = JourneyShape.ofRoute(byHand, pos.getValue(4)) { null }
+        assertEquals(listOf(listOf(pos[2], pos[4])), s.lines.map { it.points }, "the first stop has nothing before it; then stop to stop")
+        assertEquals(listOf(JourneyShape.Mark.Kind.STOP, JourneyShape.Mark.Kind.END), s.marks.map { it.kind })
+        assertEquals(JourneyShape.Shape(emptyList(), emptyList()), JourneyShape.ofRoute(Route(name = "Empty", legs = emptyList()), null) { null })
     }
 }
