@@ -14,7 +14,7 @@ import com.google.maps.android.compose.rememberCameraPositionState
 
 /**
  * A planned ride on Google's map (owner's feedback on Run 13; PLAN Run 16): the buses in route blue through every stop,
- * walks dotted, where you get on and off as white discs, where you're going as the red pin. Framed to the whole ride.
+ * walks dotted, where you get on and off as white discs (a station or a wharf by its train or boat, BACKLOG F29), where you're going as the red pin. Framed to the whole ride.
  */
 @Composable
 fun JourneyMap(shape: JourneyShape.Shape, colors: NColors, modifier: Modifier = Modifier) {
@@ -28,7 +28,7 @@ fun JourneyMap(shape: JourneyShape.Shape, colors: NColors, modifier: Modifier = 
         shape.marks.forEach { m ->
             when (m.kind) {
                 JourneyShape.Mark.Kind.END -> Pin(m.pos, "Where you're going")
-                JourneyShape.Mark.Kind.STOP -> Mark(m.pos, icons.onOff, m.label, z = 2f)
+                JourneyShape.Mark.Kind.STOP -> Mark(m.pos, icons.station(m.mode) ?: icons.onOff, m.label, z = 2f)
                 JourneyShape.Mark.Kind.START -> Mark(m.pos, icons.onOff, "Where you start", z = 2f)
             }
         }

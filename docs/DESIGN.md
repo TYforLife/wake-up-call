@@ -720,7 +720,8 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     - Google's live traffic on the roads. While you wait for a bus Plan a trip knows, the bus coming for you, where AT
       last saw it (a route-blue disc with a white bus; `LiveMatch.nextRun`, `LiveMatch.coming`; PLAN Run 16 G8). Only
       that run's and the next one's AT trip ids are sent (the next one's for its seats, BACKLOG F51), never where you are.
-    - It shows only this trip's stops: your stop as Google's red pin, the others as small white discs, and you as the
+    - It shows only this trip's stops: your stop as Google's red pin, the others as small white discs (a
+      station or a wharf as a blue disc with a white train or boat, BACKLOG F29), and you as the
       pūkeko on Google's blue halo with a heading beam: awake on foot, asleep in the bus's window once you're on it
       (`ic_marker_foot`, `ic_marker_bus`, `MapModel.meKind`; PLAN Run 16 G7). Other maps keep Google's blue dot. No
       circles (Run 14).

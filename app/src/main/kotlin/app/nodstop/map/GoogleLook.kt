@@ -32,6 +32,11 @@ import androidx.compose.ui.platform.LocalDensity
 import app.nodstop.R
 import app.nodstop.engine.LatLng
 import app.nodstop.ui.v2.NColors
+import app.nodstop.ui.v2.NIcons
+import app.nodstop.engine.Mode
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.graphics.vector.toPath
 import com.google.android.gms.maps.GoogleMapOptions
 import com.google.android.gms.maps.model.BitmapDescriptor
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
@@ -127,6 +132,16 @@ internal class MapIcons(ctx: Context, c: MapPalette.Colors, private val density:
     val pukekoBus: BitmapDescriptor = bird(ctx, R.drawable.ic_marker_bus)
     /** The bus coming for you (G8): a route-blue disc with a white bus. */
     val bus: BitmapDescriptor = busIcon(c.route.toInt())
+    /** A station or a wharf on your trip (BACKLOG F29): a dark blue disc with a white train or boat, as Google marks them. */
+    private val train: BitmapDescriptor = glyph(NIcons.TRAIN_STROKES, NIcons.TRAIN_FILLS, c.routeCasing.toInt())
+    private val ferry: BitmapDescriptor = glyph(NIcons.FERRY_STROKES, emptyList(), c.routeCasing.toInt())
+
+    /** The mark of a stop only trains or only ferries call at; null for a bus stop, which keeps its disc. */
+    fun station(mode: Mode): BitmapDescriptor? = when (mode) {
+        Mode.TRAIN -> train
+        Mode.FERRY -> ferry
+        Mode.BUS -> null
+    }
     val beam: BitmapDescriptor = BitmapDescriptorFactory.fromBitmap(beamBitmap())
 
     private fun px(dp: Float) = dp * density
@@ -142,6 +157,32 @@ internal class MapIcons(ctx: Context, c: MapPalette.Colors, private val density:
         cv.drawCircle(mid, mid, px(rDp + strokeDp), p)
         p.color = fill
         cv.drawCircle(mid, mid, px(rDp), p)
+        return BitmapDescriptorFactory.fromBitmap(b)
+    }
+
+    /** A [fill] disc in a white ring with a white icon drawn from the 24-unit path data [strokes] and [fills]. */
+    private fun glyph(strokes: List<String>, fills: List<String>, fill: Int): BitmapDescriptor {
+        val r = px(10f)
+        val size = (2 * (r + px(2f))).toInt() + 2
+        val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val cv = Canvas(b)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val mid = size / 2f
+        p.color = Color.WHITE
+        cv.drawCircle(mid, mid, r + px(2f), p)
+        p.color = fill
+        cv.drawCircle(mid, mid, r, p)
+        val icon = px(14f)
+        cv.translate(mid - icon / 2, mid - icon / 2)
+        cv.scale(icon / 24f, icon / 24f)
+        p.color = Color.WHITE
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 2f
+        p.strokeCap = Paint.Cap.ROUND
+        p.strokeJoin = Paint.Join.ROUND
+        strokes.forEach { cv.drawPath(addPathNodes(it).toPath().asAndroidPath(), p) }
+        p.style = Paint.Style.FILL
+        fills.forEach { cv.drawPath(addPathNodes(it).toPath().asAndroidPath(), p) }
         return BitmapDescriptorFactory.fromBitmap(b)
     }
 
