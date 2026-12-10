@@ -79,7 +79,7 @@ fun RoutesList(rows: List<RouteRowUi>, a: RoutesActions, modifier: Modifier = Mo
             )
             ListRow(
                 "Departures", "Any stop's next buses", onClick = a.board,
-                leading = { IconDisc(NIcons.Bell) }, trailing = { Chevron() },
+                leading = { IconDisc(NIcons.Clock) }, trailing = { Chevron() },
             )
             if (rows.isEmpty()) Lead("Add the buses you take, and where you get off.")
             else Eyebrow("Your routes")
