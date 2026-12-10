@@ -58,7 +58,10 @@ class RoutesActions(
     val board: () -> Unit = {},
 )
 
-/** Your routes as rows; a problem is the row's red second line (PLAN Run 9, M5). */
+/**
+ * Your routes as rows, each with where it goes in a disc; a problem is the row's red second line (PLAN Run 9, M5).
+ * Plan a trip is the same "Where to?" bar as Now's (docs/design/user-path.md step 10).
+ */
 @Composable
 fun RoutesList(rows: List<RouteRowUi>, a: RoutesActions, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 24.dp)) {
@@ -68,24 +71,27 @@ fun RoutesList(rows: List<RouteRowUi>, a: RoutesActions, modifier: Modifier = Mo
                 IconCircle(NIcons.Plus, "Add a route", a.add)
             }
             // The quickest way to a route with all its stops (feedback round 4): search, or paste Google Maps directions.
+            MapSearchBar("Where to?", a.find, Modifier.padding(vertical = 8.dp))
             // No routes yet: home and work by address sets up both commutes (PLAN Run 13, T5).
             if (rows.isEmpty()) ListRow(
                 "Home and work", "Type two addresses: both commutes, every stop", onClick = a.homeWork,
-                leading = { Icon(NIcons.Now, null, tint = LocalN.current.fg) }, trailing = { Chevron() },
-            )
-            ListRow(
-                "Plan a trip", "Where to, leaving now: buses and times", onClick = a.find,
-                leading = { Icon(NIcons.Search, null, tint = LocalN.current.fg) }, trailing = { Chevron() },
+                leading = { IconDisc(NIcons.Home) }, trailing = { Chevron() },
             )
             ListRow(
                 "Departures", "Any stop's next buses", onClick = a.board,
-                leading = { Icon(NIcons.Bell, null, tint = LocalN.current.fg) }, trailing = { Chevron() },
+                leading = { IconDisc(NIcons.Bell) }, trailing = { Chevron() },
             )
             if (rows.isEmpty()) Lead("Add the buses you take, and where you get off.")
+            else Eyebrow("Your routes")
             rows.forEachIndexed { i, r ->
+                val icon = when (RouteText.goes(r.title)) {
+                    RouteOption.Goes.HOME -> NIcons.Home
+                    RouteOption.Goes.WORK -> NIcons.Work
+                    RouteOption.Goes.ELSEWHERE -> NIcons.Routes
+                }
                 ListRow(
                     r.title, r.subtitle, big = true, subtitleDanger = r.problem, divider = i < rows.lastIndex,
-                    onClick = { a.open(r.id) }, trailing = { Chevron() },
+                    onClick = { a.open(r.id) }, leading = { IconDisc(icon) }, trailing = { Chevron() },
                 )
             }
         }
@@ -122,9 +128,12 @@ class RouteDetailActions(
     val keep: () -> Unit = {},
 )
 
-/** A route as its stops on a line; one button for the next thing it needs (PLAN Run 9, M5). */
+/**
+ * A route as its stops on a line; one button for the next thing it needs (PLAN Run 9, M5). [map] (docs/design/
+ * user-path.md step 10): Google's map of the route under its name.
+ */
 @Composable
-fun RouteDetail(ui: RouteDetailUi, a: RouteDetailActions, modifier: Modifier = Modifier) {
+fun RouteDetail(ui: RouteDetailUi, a: RouteDetailActions, modifier: Modifier = Modifier, map: (@Composable (Modifier) -> Unit)? = null) {
     val c = LocalN.current
     Column(modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 24.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -146,6 +155,7 @@ fun RouteDetail(ui: RouteDetailUi, a: RouteDetailActions, modifier: Modifier = M
                 Text(line, style = NType.secondary, color = c.muted)
                 LinkButton("Keep this route", a.keep)
             }
+            map?.invoke(Modifier.fillMaxWidth().padding(top = 12.dp).height(200.dp).clip(RoundedCornerShape(Tokens.RADIUS_BUTTON.dp)))
             Spacer(Modifier.height(20.dp))
             ui.stops.forEachIndexed { i, s -> StopStep(s, last = i == ui.stops.lastIndex) { a.openStop(s.leg) } }
             if (ui.canAddBus) LinkButton(ui.addLabel, a.addBus)

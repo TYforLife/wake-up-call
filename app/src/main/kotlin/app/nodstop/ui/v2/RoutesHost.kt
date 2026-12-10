@@ -1,5 +1,9 @@
 package app.nodstop.ui.v2
 
+import app.nodstop.data.Regions
+
+import app.nodstop.map.JourneyMap
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -120,6 +124,7 @@ fun RouteHost(routeId: String?, go: (Screen) -> Unit, back: () -> Unit) {
                 keep = { app.routes.upsert(r.copy(oneOffMs = null)) },
             ),
             Modifier.statusBarsPadding().navigationBarsPadding(),
+            map = { m -> rememberRouteShape(r)?.let { JourneyMap(it, LocalN.current, m, fallback = Regions.here.centre) } ?: Box(m.background(LocalN.current.fill)) },
         )
     }
 

@@ -206,6 +206,7 @@ class ScreensV2ScreenshotTest {
                 "Set Hill Ave", canAddBus = true,
             ),
             RouteDetailActions(),
+            map = flatMap,
         )
     }
 
@@ -286,6 +287,7 @@ class ScreensV2ScreenshotTest {
                 ),
             ),
             PlanActions(),
+            map = flatMap,
         )
     }
 
@@ -356,6 +358,7 @@ class ScreensV2ScreenshotTest {
                 canSkip = true,
             ),
             PlanActions(),
+            map = flatMap,
         )
     }
 }

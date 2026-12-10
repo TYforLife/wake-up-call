@@ -824,9 +824,12 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - Under it, the weather at the stop (BACKLOG F31): "Light rain, 14°" (`WeatherText`), from Open-Meteo, asked once
     with the stop's area rounded to 0.01° (about 1 km). Nothing when it doesn't answer; never on a test ring.
   - Then While you slept as plain rows (tap one to share it), then Done.
-- **Routes** (`routes`): **Plan a trip** (PLAN Run 13, T4), like Google's:
+- **Routes** (`routes`): a "Where to?" bar (the same as Now's), Departures, then your routes, each with where it goes in
+  a disc (a house, a bag; docs/design/user-path.md step 10). **Plan a trip** (PLAN Run 13, T4), like Google's:
   - From (Your location by default) and To, each with suggestions as you type: Home and Work, addresses, then AT
     stops. A swap button, and a **Leave now** chip: tap it for **Leave at** or **Arrive by** and a time.
+  - Google's map above the list once From and To are set (docs/design/user-path.md step 3): the first ride, as
+    Google shows its best one, else where you start and where you're going.
   - Rides from the bundled timetable (`Timetable`, `Planner`: RAPTOR, up to 3 buses): "7:38 → 8:20 · 42 min", bus
     chips "866 › 70", "Walk 4 min · Central Station at 7:42". Times are the timetable's, not live.
     - **Options, like Google's list** (BACKLOG F54, `Planner.planOptions`, `Planner.options`): rides that get on and
@@ -909,7 +912,7 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - + makes "Route N" with Stop 1 and opens the map at once (PLAN Run 11, B1): save it and the route is ready. Back
     out and it's gone. No names to type.
 - **A route** (`route`):
-  - The name (tap to rename), then the stops on a line: a ring for an alarm, dashed for no alarm, red for not set,
+  - The name (tap to rename), Google's map of the route (`JourneyShape.ofRoute`, as on Now), then the stops on a line: a ring for an alarm, dashed for no alarm, red for not set,
     each with "Alarm 45 s before · within 250 m".
   - "Add stop 2" (up to 3) opens the map straight away; backing out without saving drops it. Stops are "Stop 1",
     "Stop 2" until you tap a name to change it. A route with one stop set is ready.

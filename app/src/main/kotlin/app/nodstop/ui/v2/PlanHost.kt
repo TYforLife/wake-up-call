@@ -378,6 +378,15 @@ fun PlanHost(
             skip = { skip?.invoke() },
         ),
         Modifier.statusBarsPadding().navigationBarsPadding(),
+        // The first ride on the map, as Google shows its best one; before there's one, where you start and where you go.
+        map = if (fromPos != null && toPos != null) { m ->
+            val first = rs?.firstOrNull()?.lead
+            val shape = remember(first, fromPos, toPos, i) {
+                if (first != null && i != null) JourneyShape.of(first, fromPos, toPos, { i.stops[it].pos }, { i.stops[it].name }, i::modeOf)
+                else JourneyShape.Shape(emptyList(), listOf(JourneyShape.Mark(fromPos, JourneyShape.Mark.Kind.START), JourneyShape.Mark(toPos, JourneyShape.Mark.Kind.END)))
+            }
+            JourneyMap(shape, LocalN.current, m)
+        } else null,
     )
     if (picking) TimeDialog(
         time, LocalTime.now().toSecondOfDay(),

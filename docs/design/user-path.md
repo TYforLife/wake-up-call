@@ -47,8 +47,8 @@ Taps count from the launcher icon.
 
 ### 3. Your first ride (To work, From work)
 - **Today:** Plan a trip's choices are text rows; the map shows only in a ride's detail.
-- **Change:** the map is on top and shows the choice you tap; tapping another redraws it. "Use this" stays the one
-  button.
+- **Change:** the map is on top and shows the first ride, as Google shows its best one; tapping a ride opens it with
+  its own map, as today. "Use this" stays the one button.
 
 ### 4. Every day: open the app (Now, idle). The landing page.
 - **Today:** "Good morning", "Where are you riding?", radio rows, "Other ways", "Where to?", and a black Start under
@@ -88,8 +88,8 @@ Taps count from the launcher icon.
 
 ### 10. Routes
 - **Today:** "Plan a trip", "Departures", then route names on white.
-- **Change:** each route shows a small picture of its map (Google's lite map, cheap), the next bus, and its tile
-  opens the route. "Plan a trip" becomes the same search bar as Now.
+- **Change:** "Plan a trip" becomes the same "Where to?" bar as Now; each route has where it goes in a disc (a house,
+  a bag); a route opens on its map, above its stops.
 
 ### 11. Settings
 - **Today:** a plain list. It works.
