@@ -643,6 +643,21 @@ object RingWeekText {
     }
 }
 
+/** The card on Now after a trip (docs/design/user-path.md step 9). */
+object AfterTripText {
+    const val RATE = "How was the ring timing?"
+
+    /** The timing, as three buttons: what each says, and what the trip log keeps. */
+    val RATINGS = listOf("Too early" to "too_early", "Good" to "good", "Too late" to "too_late")
+
+    /** "You slept 23 min" when the trip counted a minute or more; else "Your last trip", or the rating's question alone. */
+    fun headline(sleptMs: Long?, verdicts: Boolean): String = when {
+        sleptMs != null && sleptMs >= 60_000 -> "You slept ${SleepText.duration(sleptMs)}"
+        verdicts -> "Your last trip"
+        else -> RATE
+    }
+}
+
 object SleepText {
     /**
      * "You slept 14 h on the bus this month" / "3 h 20 min this week · last ride 25 min". Null until a ride this month

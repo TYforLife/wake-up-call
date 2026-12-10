@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,6 +73,8 @@ data class NowIdleUi(
     val rate: List<RateLeg> = emptyList(),
     /** Did each alarm of the last trip reach you (PLAN Run 10, A0)? Empty: nothing to say. */
     val lastTrip: List<app.nodstop.alarm.VerdictLine> = emptyList(),
+    /** How long you slept on the last trip, for its card's headline ([AfterTripText]). */
+    val lastSleptMs: Long? = null,
     /** Sleep on the bus this month (BACKLOG F30), or null for nothing to say yet. */
     val sleep: SleepUi? = null,
     /** This week's alarms, the proof it works (roadmap moment 9), or null before any stop counts. */
@@ -187,30 +191,52 @@ private fun NowStatus(ui: NowIdleUi, a: NowActions) {
             trailing = { Pill("Stop", a.stopInterrupted) },
         )
     }
-    if (ui.lastTrip.isNotEmpty()) {
-        Eyebrow("Last trip")
-        ui.lastTrip.forEach { v ->
-            ListRow(
-                v.title, v.detail, subtitleDanger = v.bad,
-                leading = if (v.bad) ({ Icon(NIcons.Warn, null, tint = c.danger) }) else null,
-                trailing = if (v.bad) ({ Pill("Send", a.sendReport) }) else null,
-            )
+    if (ui.lastTrip.isNotEmpty() || ui.rate.isNotEmpty()) AfterTripCard(ui, a)
+}
+
+/**
+ * After the trip, one card (docs/design/user-path.md step 9): the pūkeko awake with you, how long you slept, whether
+ * each alarm reached you, and the timing as three big buttons per stop. Done clears it.
+ */
+@Composable
+private fun AfterTripCard(ui: NowIdleUi, a: NowActions) {
+    val c = LocalN.current
+    val headline = AfterTripText.headline(ui.lastSleptMs, ui.lastTrip.isNotEmpty())
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(RoundedCornerShape(Tokens.RADIUS_BUTTON.dp)).background(c.fill)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            BrandMark(40.dp, awake = true)
+            Text(headline, style = NType.rowBig, color = c.fg)
         }
-        LinkButton("OK", a.dismissLastTrip)
-    }
-    if (ui.rate.isNotEmpty()) {
-        Eyebrow("How was the ring timing?")
+        ui.lastTrip.forEach { v ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(v.title, style = NType.row, color = if (v.bad) c.danger else c.fg)
+                    Text(v.detail, style = NType.secondary, color = if (v.bad) c.danger else c.muted)
+                }
+                if (v.bad) Pill("Send", a.sendReport)
+            }
+        }
+        if (ui.rate.isNotEmpty() && headline != AfterTripText.RATE) Text(AfterTripText.RATE, style = NType.eyebrow, color = c.muted, modifier = Modifier.padding(top = 4.dp))
         for (l in ui.rate) {
-            Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(l.stop, style = NType.row, color = c.fg)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for ((label, value) in listOf("Too early" to "too_early", "Good" to "good", "Too late" to "too_late")) {
-                        Pill(label, { a.rate(l.leg, value) })
-                    }
+            Text(l.stop, style = NType.row, color = c.fg)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((label, value) in AfterTripText.RATINGS) {
+                    Box(
+                        Modifier.weight(1f).height(Tokens.TAP.dp).clip(RoundedCornerShape(Tokens.RADIUS_CONTROL.dp)).background(c.bg)
+                            .clickable(role = Role.Button, onClick = { a.rate(l.leg, value) }),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(label, style = NType.button, color = c.fg) }
                 }
             }
         }
-        LinkButton("Skip", a.skipRating)
+        LinkButton("Done", {
+            if (ui.lastTrip.isNotEmpty()) a.dismissLastTrip()
+            if (ui.rate.isNotEmpty()) a.skipRating()
+        })
     }
 }
 

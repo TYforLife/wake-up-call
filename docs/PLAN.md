@@ -966,7 +966,7 @@ and the options, is `docs/design/user-path.md`. Each step is its own PR, merged 
 - [x] **P1. Now is a map.** Google's map on top with you (the pūkeko on foot), the picked route, its walk, where you
   get on and off; a "Where to?" bar and your week (the sleeping pūkeko) on the map; routes as tiles with the next bus
   biggest; "Start <route>". The coming bus on this map moves to P3.
-- [ ] **P2. After the trip, one card**: the awake pūkeko, how you slept and woke, the rating as three buttons, Share.
+- [x] **P2. After the trip, one card**: the awake pūkeko, how you slept and woke, the rating as three buttons, Share.
 - [ ] **P3. Waiting at the stop**: the wait is the big line until you board.
 - [ ] **P4. First open with a map**: home and work picked on a map.
 - [ ] **P5. Plan a trip, map on top**, showing the choice you tap.

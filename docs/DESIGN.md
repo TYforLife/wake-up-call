@@ -713,16 +713,17 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - One button that names the route it starts: **Start To work**, with "Wakes you about 45 s before each stop" under
     it. No routes yet: "Where do you ride?" and **Set up home and work**.
   - A red row ("1 thing to set up") when a required check is off.
-  - Rows for an interrupted trip, with its alarm time and Stop, and for timing ratings not yet given (kept in the trip log as evidence; they don't change the alarm; one tap per
-    leg).
+  - A row for an interrupted trip, with its alarm time and Stop.
   - Starting the first trip offers to quiet other notifications.
-  - **Last trip** (PLAN Run 10, A0, `TripVerdict`): one line per stop that had an alarm, read from the trip log,
-    including rings that cold-started the app.
-    - Calm: "Rang at Harbour St · Buzzed · screen on".
-    - Red, with a one-tap Send (the hidden log and the ring report): "Didn't ring at Harbour St", "May not have
-      buzzed: phone on Mute without access", or "The alarm screen didn't open".
-    - Neutral when you got off or stopped first.
-    - OK hides it.
+  - **After the trip, one card** (docs/design/user-path.md step 9, `AfterTripText`), at the top of the sheet: the
+    pūkeko awake, and "You slept 23 min" (that trip's sleep, `Sleep.ride`), else "Your last trip".
+    - **Last trip** (PLAN Run 10, A0, `TripVerdict`): one line per stop that had an alarm, read from the trip log,
+      including rings that cold-started the app. Calm: "Rang at Harbour St · Buzzed · screen on". Red, with a
+      one-tap Send (the hidden log and the ring report): "Didn't ring at Harbour St", "May not have buzzed: phone on
+      Mute without access", or "The alarm screen didn't open". Neutral when you got off or stopped first.
+    - "How was the ring timing?": each stop not yet rated, with three big buttons (Too early, Good, Too late), one
+      tap per stop. Kept in the trip log as evidence; they don't change the alarm.
+    - Done clears the card.
 - **Now, riding** (`riding`, `riding-night`, `gps-lost`, `transfer`):
   - A full-bleed Google map (PLAN Run 16; `SleepersMap`, `MapPalette`):
     - Google's own map, with its streets, places and bus stops. At night it uses Google's night map.
