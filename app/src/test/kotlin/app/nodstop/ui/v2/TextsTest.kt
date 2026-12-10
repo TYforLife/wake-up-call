@@ -59,6 +59,26 @@ class TextsTest {
     }
 
     @Test
+    fun `waiting for a known bus, the wait is the big line until you're on it (user path, step 5)`() {
+        val now = 1_000_000L
+        fun waiting(leg: Int, inS: Int) = trip(status(phase = Phase.WAITING, leg = leg), leg = leg).copy(waitNextMs = now + inS * 1000L)
+        val first = TripSheetText.of(waiting(0, 200), clock, nowMs = now, nextBus = "871 due 7:43, then 7:51 · live", bus = "871")
+        assertEquals(
+            TripSheetUi("Waiting for the 871", "3 min", "871 due 7:43, then 7:51 · live", true, "Get off at Central Station. Alarm set until you're on it.", false, "I'm off this bus"),
+            first,
+        )
+        assertEquals("Now", TripSheetText.of(waiting(0, 30), clock, nowMs = now, nextBus = "871 due 7:43", bus = "871").stop)
+        assertEquals("7:45", TripSheetText.of(waiting(0, 3_600), clock, nowMs = now, nextBus = "871 due 8:43", bus = "871").stop, "over 30 min: the clock")
+        val change = TripSheetText.of(waiting(1, 120), clock, nowMs = now, nextBus = "Missed the 8:04? Next 866 8:12", bus = "866")
+        assertEquals("Waiting for the 866" to "Skip this bus", change.eyebrow to change.action)
+        assertEquals("Other ways from here", change.otherWays)
+        // Without the bus or its next run, as before; and never once you're on it.
+        assertEquals("Get off at", TripSheetText.of(waiting(0, 200), clock, nowMs = now, bus = null).eyebrow)
+        assertEquals("Get off at", TripSheetText.of(trip(status(phase = Phase.WAITING, leg = 0), leg = 0), clock, nowMs = now, bus = "871").eyebrow)
+        assertEquals("Harbour St", TripSheetText.of(trip(status()).copy(waitNextMs = now), clock, nowMs = now, bus = "866").stop)
+    }
+
+    @Test
     fun `missed or cancelled while waiting - the sheet offers other ways from here (F22)`() {
         val missed = TripSheetText.of(trip(status(phase = Phase.WAITING)), clock, nextBus = "Missed the 8:04? Next NX2 8:12")
         assertEquals("Other ways from here", missed.otherWays)

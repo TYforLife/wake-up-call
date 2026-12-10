@@ -794,7 +794,12 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     - Waiting: "4.1 km · waiting for the bus". For a route made by Plan a trip, each stop also knows its bus and
       where you get on (`LegDraft.bus`, display only, never the alarm), so waiting says "871 due 7:43, then 7:51"
       from the timetable (`Departures`), refreshed each minute.
-    - After changing buses: "Off at X · next stop", "Waiting for bus 2", and Skip this bus.
+    - **The wait is the big line** while that bus's next run is known (docs/design/user-path.md step 5,
+      `TripUi.waitNextMs`, `PlanText.nextDeparture`): "Waiting for the 871", then "3 min" where the stop goes ("Now"
+      under a minute, the clock past 30 min; AT's time when it has one, a cancelled run skipped), the wait line under
+      it, and "Get off at Central Station. Alarm set until you're on it." It turns into "Get off at" once you're on.
+    - After changing buses: "Off at X · next stop", "Waiting for bus 2", and Skip this bus; with the next bus known,
+      the wait as above, and Skip this bus.
     - GPS lost: the map greys out, the figures show their age, and a red line says when it rings at the latest
       (the failsafe).
     - **It folds to one line** for more map (PLAN B3, `CompactSheetText`): "Harbour St · 6 min · alarm 7:45",

@@ -225,15 +225,27 @@ object PlanText {
         val next = upcoming(departuresS, nowS, liveS).take(2)
         val first = next.firstOrNull() ?: return null
         val at = liveS[first] ?: first
-        val wait = at - nowS
-        val big = when {
-            wait < 60 -> "Now"
-            wait <= COUNTDOWN_S -> "${wait / 60} min"
-            else -> clock(at)
-        }
         val then = next.getOrNull(1)?.let { " · then ${clock(liveS[it] ?: it)}" }.orEmpty()
-        return NextBusUi(big, bus + then + if (liveS.containsKey(first)) " · live" else "")
+        return NextBusUi(wait(at - nowS, clock(at)), bus + then + if (liveS.containsKey(first)) " · live" else "")
     }
+
+    /** A bus [waitS] away, leaving at [at] ("7:42"): "Now" under a minute, "4 min" up to [COUNTDOWN_S], else [at]. */
+    fun wait(waitS: Int, at: String): String = when {
+        waitS < 60 -> "Now"
+        waitS <= COUNTDOWN_S -> "${waitS / 60} min"
+        else -> at
+    }
+
+    /**
+     * The next run you're waiting for, by timetabled time: the first of [departuresS] not cancelled ([cancelledS]) and
+     * still to come, by AT's time where [liveS] has one (a minute late still counting); null for none.
+     */
+    private fun nextRun(departuresS: List<Int>, liveS: Map<Int, Int>, nowS: Int, cancelledS: Set<Int>): Int? =
+        departuresS.filter { it !in cancelledS && (liveS[it] ?: it) >= nowS - 60 }.minByOrNull { liveS[it] ?: it }
+
+    /** When the next run you're waiting for leaves ([nextRun]), by AT's time where it has one; null for none. */
+    fun nextDeparture(departuresS: List<Int>, liveS: Map<Int, Int>, nowS: Int, cancelledS: Set<Int> = emptySet()): Int? =
+        nextRun(departuresS, liveS, nowS, cancelledS)?.let { liveS[it] ?: it }
 
     /**
      * The wait line says the bus went without you or was cancelled (BACKLOG F22): the trip sheet offers "Other ways
@@ -320,7 +332,7 @@ object PlanText {
         val effective = running.map { liveS[it] ?: it }.sorted()
         val gone = nextCancelled(departuresS, liveS, nowS, cancelledS)
         val line = waitLine(route, effective, waitingSinceS, nowS, sooner)
-        val next = running.filter { (liveS[it] ?: it) >= nowS - 60 }.minByOrNull { liveS[it] ?: it }
+        val next = nextRun(departuresS, liveS, nowS, cancelledS)
         val withLive = line?.let { if (next != null && liveS.containsKey(next)) "$it · live" else it }
             ?.let { l -> seats(next, running, liveS, nowS, occupancy)?.let { "$l · $it" } ?: l }
         return gone?.let { "The ${clock(it)} is cancelled" + (withLive?.let { w -> " · $w" } ?: "") } ?: withLive
