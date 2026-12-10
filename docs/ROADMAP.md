@@ -84,7 +84,8 @@ step is in brackets.
   - Sleep stats.
 - **Next:**
   - ✓ **One line of trust on the lock screen:** "Smales Farm in 6 min" / "Wakes you 400 m before · about 8:12".
-  - **F2. Ready check:** earbuds in, volume up, battery enough.
+  - ✓ **F2. Ready check:** "No earbuds: it'll only vibrate" and the battery line above Start; the ring sets its own
+    volume.
   - ✓ **G6. The right sections on the map:** the road ridden fades to grey, the road ahead stays blue, and every stop
     to come is a small dot.
   - ✓ **G7. You as the pūkeko**: awake on foot, asleep in the bus's window.

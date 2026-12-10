@@ -168,7 +168,8 @@ project (`sleepers`, the same one as the Play upload account) with free-trial cr
   is the one the ring was for: after a quick get-off that wasn't one, it was the stop before this leg's, and "Get back
   to" used to plan to the wrong one (fixed with `Status.passedLeg`).
 - **Done when:**
-  - [ ] Detection is pure and tested: on time; the bus left without you; you're on a different bus; no timetable.
+  - [x] Detection is pure and tested: on time; the bus left without you; no timetable (`PlanText.waitLine`,
+        `PlanTextTest`); you're on a different bus (`LiveMatch`, `TextsTest`).
   - [x] Re-planning uses the existing planner (`Planner`), one way to plan.
   - [ ] Changing the rest of the trip is an ordinary leg update: any alarm it changes may only get earlier
         (property test), and a stop still ahead is never dropped silently.
@@ -301,8 +302,10 @@ its own kind welcome joke (Product direction). Don't start until Tae says the MV
 
 ## Low
 
-- [ ] **F2. Ready check at Start** (later): earbuds battery, volume, Mute access. Done (2026-12-07, review list #34):
-  "No earbuds: it'll only vibrate" above Start when none are connected and the speaker is off.
+- [x] **F2. Ready check at Start** (later): earbuds battery, volume, Mute access. Done (2026-12-07, review list #34):
+  "No earbuds: it'll only vibrate" above Start when none are connected and the speaker is off. Closed 2026-12-10:
+  battery and power saving are F52's line; Mute access is Now's "things to set up" row; the volume needs no check, as
+  the ring sets its own volume (`RingService`); and Android has no public way to read an earbud's battery.
 - [ ] **F11. Voice** ("Hey Google, wake me at…"), not at the bus stop.
 - [ ] **F12. Samsung Modes and Routines** start the trip, if Samsung allows it.
 - [x] **F21. Transfer guide** as text in the trip notification ("Walk to Stop C, 2 min · NX2 in 6 min"), not a
