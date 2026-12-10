@@ -119,7 +119,8 @@ first stop (a short hop with good GPS: due, then pushed 5 s out every 2 s until 
 - **Quick get-off** (after "I'm awake"): within 150 m of the stop at
   walking pace for 10 s, the leg ends at once instead of after 45 s. Then the old stop is watched for 2 min:
   if you were really still on the bus (a red light near the stop) and it rides on past, it rings
-  "You passed your stop"; acking that keeps you on the current leg.
+  "You passed your stop"; acking that keeps you on the current leg. "You're awake" then names the old stop
+  (`Status.passedLeg`), so "Get back to" plans to the stop you passed, not the next one.
 - **Getting off ends the leg**, not an ack and not a timer. That 45 s is you standing at the transfer
   or walking away; a bus dwell is shorter. The spot where that slow spell began is where you got off.
 - **An ack only counts as "awake for this stop" when the stop was ≤ 3 min away.** An early safety ring

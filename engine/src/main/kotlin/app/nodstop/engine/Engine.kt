@@ -78,6 +78,8 @@ data class EngineState(
     val watchMinD: Double = Double.MAX_VALUE,
     /** The OVERSHOOT ring now ringing is for [watchStop] (the previous leg), not this one. */
     val prevStopRing: Boolean = false,
+    /** The leg whose stop the last ring said you rode past (OVERSHOOT, once acked), for the screen after it; the next ring clears it. */
+    val passedLeg: Int? = null,
     /** Urgent rings so far this trip (at most MAX_URGENT_RINGS). */
     val urgentRings: Int = 0,
     /** While an URGENT alarm is pending or ringing: the alarm it would otherwise have, restored after the ack. */
@@ -128,7 +130,7 @@ class Engine(val cfg: Config = Config()) {
             is Input.Rang -> when (s.phase) {
                 Phase.WAITING, Phase.RIDING, Phase.AWAKE ->
                     s.copy(phase = Phase.RINGING, resumePhase = s.phase, ringReason = s.alarmReason,
-                        alarmAtMs = input.tMs + reringMs, alarmReason = s.alarmReason)
+                        alarmAtMs = input.tMs + reringMs, alarmReason = s.alarmReason, passedLeg = null)
                 Phase.RINGING -> s.copy(alarmAtMs = input.tMs + reringMs, alarmReason = s.ringReason)
                 else -> s
             }
@@ -238,9 +240,12 @@ class Engine(val cfg: Config = Config()) {
         val back = s.resumePhase ?: Phase.RIDING
         return when (s.ringReason) {
             // Rode past the stop you'd just left (quick get-off was wrong): you're on this leg still, get off now.
-            AlarmReason.OVERSHOOT -> if (s.prevStopRing) rearm(s.copy(phase = back, ackMs = nowMs, prevStopRing = false), nowMs)
-            // You know you passed it: this leg is over.
-            else advance(s, nowMs)
+            AlarmReason.OVERSHOOT -> if (s.prevStopRing) {
+                rearm(s.copy(phase = back, ackMs = nowMs, prevStopRing = false), nowMs).copy(passedLeg = s.legIndex - 1)
+            } else {
+                // You know you passed it: this leg is over.
+                advance(s, nowMs).copy(passedLeg = s.legIndex)
+            }
             // A safety ring for something further on: carry on as you were.
             AlarmReason.NO_GPS, AlarmReason.NEXT_LEG -> rearm(s.copy(phase = back, ackMs = nowMs), nowMs)
             // An urgent message: never "awake for this stop" (you may doze off again). Carry on exactly as before.
@@ -760,6 +765,7 @@ class Engine(val cfg: Config = Config()) {
             stopsLeft = s.courseAtM?.let { at -> s.leg?.course?.stopsLeft(at) },
             offRoad = offRoad(s, age),
             pickedPast = s.pickedPast,
+            passedLeg = s.passedLeg,
         )
     }
 

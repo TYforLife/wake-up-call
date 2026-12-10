@@ -275,9 +275,16 @@ class TextsTest {
 
     @Test
     fun `passed your stop - off at the next one, and the way back is one tap (F23)`() {
-        val t = trip(status(phase = Phase.AWAKE, ring = AlarmReason.OVERSHOOT))
+        val t = trip(status(phase = Phase.DONE, ring = AlarmReason.OVERSHOOT).copy(passedLeg = 1))
         assertEquals(AwakeUi("Get off at the next stop", "You passed Harbour St.", backTo = "Harbour St"), AwakeText.of(t))
         assertEquals(null, AwakeText.of(trip(status(phase = Phase.AWAKE, ring = AlarmReason.WAKE))).backTo)
+        // How far back it is, from where you are now.
+        val stops = listOf(LatLng(-36.80, 174.75), LatLng(-36.84, 174.76))
+        val far = t.copy(legStops = stops, status = t.status.copy(position = LatLng(-36.8427, 174.76)))
+        assertEquals("You passed Harbour St, 300 m back.", AwakeText.of(far).line)
+        // A get-off that wasn't one: you're on the next leg, but it was the stop before that you passed.
+        val early = trip(status(phase = Phase.RIDING, ring = AlarmReason.OVERSHOOT).copy(passedLeg = 0)).copy(legStops = stops)
+        assertEquals(AwakeUi("Get off at the next stop", "You passed Central Station.", backTo = "Central Station"), AwakeText.of(early))
     }
 
     @Test

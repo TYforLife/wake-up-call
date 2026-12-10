@@ -143,6 +143,10 @@ class EngineExtrasTest {
         val r = Harness(cfg).run(FixPlan().inputs(sim, T0, listOf(Trips.leg(Plane.origin)), Random(17)), ackAfterMs = 5_000)
         assertEquals(listOf(AlarmReason.WAKE, AlarmReason.OVERSHOOT), r.ringReasons.take(2))
         assertTrue(r.rings[1] > Trips.arrivalMs(sim))
+        // After "I'm awake" for the wake ring nothing was passed; after the second, this stop was.
+        val acks = r.steps.filter { it.input is Input.Ack && it.before.phase == Phase.RINGING }
+        assertEquals(null, acks[0].state.passedLeg)
+        assertEquals(0, acks[1].state.passedLeg)
     }
 
     @Test

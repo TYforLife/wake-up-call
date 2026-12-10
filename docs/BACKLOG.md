@@ -164,6 +164,9 @@ project (`sleepers`, the same one as the Play upload account) with free-trial cr
 - 2026-12-07: missed or cancelled while waiting, the sheet offers **Other ways from here**: Plan a trip from where
   you are to where the trip goes, and Start now replaces the trip with a one-off route through the usual start (no
   engine change, so nothing about the alarm moves).
+- 2026-12-10: "You passed Symonds St, 300 m back." (straight from where you are, updated as you go). The stop named
+  is the one the ring was for: after a quick get-off that wasn't one, it was the stop before this leg's, and "Get back
+  to" used to plan to the wrong one (fixed with `Status.passedLeg`).
 - **Done when:**
   - [ ] Detection is pure and tested: on time; the bus left without you; you're on a different bus; no timetable.
   - [x] Re-planning uses the existing planner (`Planner`), one way to plan.

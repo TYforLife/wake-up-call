@@ -170,6 +170,8 @@ data class Status(
     val wake: Wake? = null,
     /** Stops skipped by the pick at Start to reach this leg; 0 once you're past it or on a later leg. */
     val pickedPast: Int = 0,
+    /** The leg whose stop you rode past, said by the last ring ("You passed Symonds St"); null after any other ring. */
+    val passedLeg: Int? = null,
     /** On the bus's road: how far along it you are (metres from where you got on), and the stops still to come, yours included. */
     val alongM: Double? = null,
     val stopsLeft: Int? = null,

@@ -49,7 +49,8 @@ step is in brackets.
   - It suggests the route you usually take at this time, with its next two buses on Now.
   - It shows a list of rides like Google's, with a map.
 - **Next:**
-  - **G11. Search Google's places** ("Commercial Bay", a café, a friend's street) with autocomplete [Places].
+  - ✓ **G11. Search Google's places** ("Commercial Bay", a café, a friend's street) with autocomplete [Places], once
+    Places API (New) is on the key; the phone's address search until then.
   - ✓ **G12. Plan a trip checked against Google's transit route**, to catch a better ride or a wrong stop [Routes, transit].
   - ✓ **"Leave in 4 min for the 7:42"** on Now, timed by Google's walk to the stop and AT's live departure, only when
     you're where the walk starts [Routes walking, AT]. F43; as a notification: Tae's call.
@@ -118,7 +119,8 @@ step is in brackets.
 
 ### 7. Missed it anyway: "Get me back"
 - **Today:** "I'm off this bus" from the notification. After "You passed your stop", Get back to it from Plan a trip;
-  after a missed or cancelled bus, **Other ways from here** (F22, 2026-12-07).
+  after a missed or cancelled bus, **Other ways from here** (F22, 2026-12-07). "You passed Symonds St, 300 m back"
+  (2026-12-10).
 - **Next:** **F22 + F23.** If you go past your stop, it says so at once and tells you the fastest way back, such as
   "Get off at the next stop: walk 6 min back, or the 82 back in 4 min" [Routes, transit and walking; AT live].
 
