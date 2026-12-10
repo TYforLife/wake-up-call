@@ -210,7 +210,12 @@ fun AlarmAwakeHost(
         }
         AlarmAwake(
             AwakeText.of(t, test, walkAfter, nextLeg).copy(weather = weather), kind, lines, digest.otherNotifications, onShare, onFix, onDone,
-            onBack = { t?.let { tr -> tr.legStops.getOrNull(tr.legIndex)?.let { onBack(tr.legName ?: "your stop", it) } } },
+            onBack = {
+                t?.let { tr ->
+                    val i = tr.status.passedLeg ?: tr.legIndex
+                    tr.legStops.getOrNull(i)?.let { onBack(tr.legNames.getOrNull(i) ?: "your stop", it) }
+                }
+            },
         )
     }
 }

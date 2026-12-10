@@ -49,6 +49,9 @@ class QuickAlightTest {
         val ack = r.steps.first { it.input is Input.Ack && it.before.ringReason == AlarmReason.OVERSHOOT && it.before.legIndex == 1 }
         assertEquals(1, ack.state.legIndex, "acking 'passed your stop' for the old stop must not skip this leg")
         assertNotEquals(Phase.DONE, ack.state.phase)
+        // The screen after it names the stop you passed (the old one), not this leg's.
+        assertEquals(0, ack.state.passedLeg)
+        assertEquals(0, Engine(cfg).status(ack.state, ack.input.tMs).passedLeg)
     }
 
     @Test

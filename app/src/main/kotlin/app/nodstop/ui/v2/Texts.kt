@@ -3,6 +3,7 @@ package app.nodstop.ui.v2
 import app.nodstop.data.Planner
 import app.nodstop.engine.AlarmReason
 import app.nodstop.engine.Config
+import app.nodstop.engine.Geo
 import app.nodstop.engine.Phase
 import app.nodstop.engine.Wake
 import app.nodstop.trip.TripService
@@ -288,9 +289,14 @@ object AwakeText {
         val s = t.status
         val stop = t.legName ?: "your stop"
         val next = t.legNames.getOrNull(t.legIndex + 1)
+        // The stop the ring said you rode past: this leg's, or the one before after a get-off that wasn't one.
+        val passed = s.passedLeg?.let { i -> t.legNames.getOrNull(i)?.let { it to t.legStops.getOrNull(i) } }
         return when {
-            // Passed it (BACKLOG F23): off at the next stop, then the way back is one tap.
-            s.ringReason == AlarmReason.OVERSHOOT -> AwakeUi("Get off at the next stop", "You passed $stop.", backTo = stop)
+            // Passed it (BACKLOG F23): off at the next stop, how far back it is, then the way back is one tap.
+            passed != null -> {
+                val back = passed.second?.let { at -> s.position?.let { Geo.distanceM(it, at) } }
+                AwakeUi("Get off at the next stop", "You passed ${passed.first}${back?.let { ", ${TripService.distance(it)} back" }.orEmpty()}.", backTo = passed.first)
+            }
             s.phase == Phase.AWAKE || s.phase == Phase.DONE -> AwakeUi(
                 "Get off at $stop",
                 listOfNotNull(
