@@ -13,6 +13,8 @@ data class PlaceUi(
     val kind: Kind,
     /** A stop only trains or only ferries call at shows as one (BACKLOG F29). */
     val mode: app.nodstop.engine.Mode = app.nodstop.engine.Mode.BUS,
+    /** Google's place (PLAN Run 16 G11): [pos] is null until it's picked. */
+    val placeId: String? = null,
 ) {
     enum class Kind { HERE, HOME, WORK, ADDRESS, STOP }
 }
@@ -172,6 +174,9 @@ object PlanText {
         if (q.isEmpty()) return (start + mine + recent).distinctBy { it.title to it.sub }
         return (start + mine + recent.take(2) + addresses.take(4) + stops.take(4)).distinctBy { it.title to it.sub }.take(8)
     }
+
+    /** Google's places are credited under the list when shown without its map (Places API policies). */
+    fun credit(suggestions: List<PlaceUi>): String? = if (suggestions.any { it.placeId != null }) "Places from Google Maps" else null
 
     /** An address in a few words: "12 Queen Street, Auckland Central". */
     fun addressLabel(number: String?, street: String?, suburb: String?, full: String?): Pair<String, String> {

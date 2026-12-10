@@ -20,10 +20,10 @@ object AddressSearch {
     data class Found(val number: String?, val street: String?, val suburb: String?, val full: String?, val pos: LatLng)
 
     /** Roughly the Auckland region: Wellsford to Pukekohe, Muriwai to Waiheke. */
-    private const val SOUTH = -37.40
-    private const val WEST = 174.20
-    private const val NORTH = -36.10
-    private const val EAST = 175.40
+    internal const val SOUTH = -37.40
+    internal const val WEST = 174.20
+    internal const val NORTH = -36.10
+    internal const val EAST = 175.40
 
     suspend fun find(ctx: Context, query: String, max: Int = 5): List<Found> {
         if (query.trim().length < 3 || !Geocoder.isPresent()) return emptyList()
@@ -49,4 +49,8 @@ object AddressSearch {
             Found(it.subThoroughfare, it.thoroughfare, it.subLocality ?: it.locality, it.getAddressLine(0), LatLng(it.latitude, it.longitude))
         }
     }
+
+    /** Where a place shown as [title] and [sub] is ("Britomart", "Queen Street, Auckland CBD"), or null. */
+    suspend fun first(ctx: Context, title: String, sub: String): LatLng? =
+        find(ctx, listOf(title, sub).filter { it.isNotBlank() }.joinToString(", "), max = 1).firstOrNull()?.pos
 }

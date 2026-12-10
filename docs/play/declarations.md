@@ -29,6 +29,7 @@ learned rides and captured chat notifications on the phone. A few requests do go
   walk of a ride you open, and the trip's start and end points with its time, go to Google's Routes API (PLAN Run 16
   G2, G12);
 - a pasted `maps.app.goo.gl` link sent to Google, to open it;
+- what you type to find a place, and the ID of the one you pick, to Google's Places API (PLAN Run 16 G11);
 - the stop's area, rounded to about 1 km, to Open-Meteo for the weather on "You're awake".
 
 Over-declaring costs nothing, so declare location fully:
@@ -38,7 +39,8 @@ Over-declaring costs nothing, so declare location fully:
 | Does your app collect or share any of the required user data types? | Yes |
 | Location → **Precise location** and **Approximate location** | Collected: **Yes**. Shared: **Yes** (public OpenStreetMap services and Google's Routes API, to plan walks; Open-Meteo, the stop's area to about 1 km, for the weather). Processed ephemerally: **Yes**. Required: **No** (only Plan a trip and the map). Purpose: **App functionality**. |
 | Device or other IDs; App info and performance → **Crash logs**, **Diagnostics** | Collected: **Yes**, by Google's Maps SDK (its pseudonymous ID, device data, crashes). Shared: **No**. Processed ephemerally: **No**. Required: **Yes**. Purpose: **App functionality**, **Analytics**. |
-| Messages, contacts, personal info, files, app activity | Not collected (While You Slept reads notifications in memory on the phone only, DESIGN §10 W3) |
+| App activity → **In-app search history** | Collected: **Yes**. Shared: **Yes** (Google's Places API, what you type to find a place). Processed ephemerally: **Yes**. Required: **No**. Purpose: **App functionality**. |
+| Messages, contacts, personal info, files, other app activity | Not collected (While You Slept reads notifications in memory on the phone only, DESIGN §10 W3) |
 | Is all user data encrypted in transit? | Yes (https only) |
 | Do you provide a way for users to request that their data be deleted? | Nothing is kept off the phone. Uninstalling deletes everything; Settings → Debug → **Forget all learned stops** deletes learned rides. |
 

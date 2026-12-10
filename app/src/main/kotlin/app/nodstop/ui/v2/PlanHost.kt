@@ -1,5 +1,6 @@
 package app.nodstop.ui.v2
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -20,6 +21,7 @@ import app.nodstop.data.AddressSearch
 import app.nodstop.data.AtLive
 import app.nodstop.data.FootRouter
 import app.nodstop.data.Footpaths
+import app.nodstop.data.GooglePlaces
 import app.nodstop.data.GoogleTransit
 import app.nodstop.data.GoogleWalks
 import app.nodstop.data.LegDraft
@@ -59,7 +61,22 @@ private fun Settings.Place.ui(kind: PlaceUi.Kind) = PlaceUi(if (kind == PlaceUi.
 /** Home and work as places to plan from or to, when set. */
 fun saved(): Pair<PlaceUi?, PlaceUi?> = App.instance.settings.let { it.home?.ui(PlaceUi.Kind.HOME) to it.work?.ui(PlaceUi.Kind.WORK) }
 
-/** Places matching what you typed: home and work, addresses (Geocoder, after a pause) and AT stops. */
+/**
+ * A place you picked, with its position: Google's suggestions get theirs now (PLAN Run 16 G11), else the phone's
+ * Geocoder finds the same words. Null when neither answers.
+ */
+private suspend fun located(ctx: Context, p: PlaceUi): PlaceUi? {
+    val id = p.placeId
+    if (p.pos != null || id == null) return p
+    GooglePlaces.position(ctx, id)?.let { return p.copy(pos = it) }
+    return AddressSearch.first(ctx, p.title, p.sub)?.let { p.copy(pos = it, placeId = null) }
+}
+
+/** [p] as kept on the phone; a Google place keeps its ID and when its position was fetched ([GooglePlaces.keepFresh]). */
+private fun kept(p: PlaceUi, at: LatLng, title: String = p.title, sub: String = p.sub) =
+    Settings.Place(at.lat, at.lng, title, sub, p.placeId, p.placeId?.let { System.currentTimeMillis() })
+
+/** Places matching what you typed: home and work, addresses (Google's, else the Geocoder's, after a pause) and AT stops. */
 @Composable
 private fun rememberSuggestions(query: String, ix: TransitIndex?, here: LatLng?, withHere: Boolean): List<PlaceUi> {
     val ctx = LocalContext.current
@@ -68,10 +85,13 @@ private fun rememberSuggestions(query: String, ix: TransitIndex?, here: LatLng?,
         addresses = emptyList()
         if (query.trim().length < 3) return@LaunchedEffect
         delay(350)
-        addresses = AddressSearch.find(ctx, query).map { f ->
-            val (t, s) = PlanText.addressLabel(f.number, f.street, f.suburb, f.full)
-            PlaceUi(t, s, f.pos, PlaceUi.Kind.ADDRESS)
-        }
+        addresses = GooglePlaces.find(ctx, query).map { PlaceUi(it.title, it.sub, null, PlaceUi.Kind.ADDRESS, placeId = it.placeId) }
+            .ifEmpty {
+                AddressSearch.find(ctx, query).map { f ->
+                    val (t, s) = PlanText.addressLabel(f.number, f.street, f.suburb, f.full)
+                    PlaceUi(t, s, f.pos, PlaceUi.Kind.ADDRESS)
+                }
+            }
     }
     val stops = remember(query, ix, here) {
         ix?.search(query, here, limit = 4).orEmpty().map { h ->
@@ -80,7 +100,9 @@ private fun rememberSuggestions(query: String, ix: TransitIndex?, here: LatLng?,
         }
     }
     val (home, work) = remember { saved() }
-    val recents = remember { App.instance.settings.recentPlaces.map { PlaceUi(it.title, it.sub, LatLng(it.lat, it.lng), PlaceUi.Kind.ADDRESS) } }
+    val recents = remember {
+        App.instance.settings.recentPlaces.map { PlaceUi(it.title, it.sub, LatLng(it.lat, it.lng), PlaceUi.Kind.ADDRESS, placeId = it.placeId) }
+    }
     return PlanText.suggestions(query, home, work, stops, addresses, withHere, recents)
 }
 
@@ -333,17 +355,20 @@ fun PlanHost(
             edit = { f -> if (!fixed) { editing = f; query = "" } },
             query = { q -> if (!readLink(q)) query = q },
             pick = { n ->
-                suggestions.getOrNull(n)?.let { p ->
-                    if (editing == PlanField.FROM) from = p else {
-                        to = p
-                        // Somewhere other than home or work: offered next time without typing (ideas round 4).
-                        val at = p.pos
-                        if (at != null && (p.kind == PlaceUi.Kind.ADDRESS || p.kind == PlaceUi.Kind.STOP)) {
-                            app.settings.addRecentPlace(Settings.Place(at.lat, at.lng, p.title, p.sub))
+                val field = editing
+                suggestions.getOrNull(n)?.let { picked ->
+                    scope.launch {
+                        // Google's place has no position until it's picked; if it can't be found, the list stays.
+                        val p = located(ctx, picked) ?: return@launch
+                        if (field == PlanField.FROM) from = p else {
+                            to = p
+                            // Somewhere other than home or work: offered next time without typing (ideas round 4).
+                            val at = p.pos
+                            if (at != null && (p.kind == PlaceUi.Kind.ADDRESS || p.kind == PlaceUi.Kind.STOP)) app.settings.addRecentPlace(kept(p, at))
                         }
+                        editing = null; query = ""
                     }
-                }
-                editing = null; query = ""
+                } ?: run { editing = null; query = "" }
             },
             swap = { val f = from; to?.let { from = it }; to = f },
             time = { picking = true },
@@ -375,6 +400,7 @@ private fun footRoute(i: TransitIndex, w: Planner.Leg.Walk, from: LatLng, to: La
 fun HomeWorkHost(go: (Screen) -> Unit, back: () -> Unit) {
     val ctx = LocalContext.current
     val settings = App.instance.settings
+    val scope = rememberCoroutineScope()
     var step by remember { mutableIntStateOf(0) }
     var ix by remember { mutableStateOf<TransitIndex?>(null) }
     LaunchedEffect(Unit) { ix = TransitData.get(ctx) }
@@ -408,7 +434,11 @@ fun HomeWorkHost(go: (Screen) -> Unit, back: () -> Unit) {
                 PlacePickActions(
                     back = { if (step == 0) back() else step -= 1 },
                     query = { query = it },
-                    pick = { n -> suggestions.getOrNull(n)?.let { p -> p.pos?.let { save(Settings.Place(it.lat, it.lng, p.title, p.sub)) } } },
+                    pick = { n ->
+                        suggestions.getOrNull(n)?.let { picked ->
+                            scope.launch { located(ctx, picked)?.let { p -> p.pos?.let { save(kept(p, it)) } } }
+                        }
+                    },
                     here = { here?.let { save(Settings.Place(it.lat, it.lng, if (home) "Home" else "Work", "Where you were when you set it")) } },
                     skip = { if (home) step = 1 else done() },
                 ),

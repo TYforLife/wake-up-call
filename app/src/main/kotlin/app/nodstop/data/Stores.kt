@@ -399,27 +399,46 @@ class Settings(context: Context) {
     fun setLastRouteId(id: String) { prefs.edit().putString(KEY_LAST_ROUTE, id).apply() }
 
     /** The first trip's start asked about a quiet trip (once, PLAN R2). */
-    /** Home and work (PLAN Run 13, T5): "lat,lng|title|sub", on the phone only (never in the repo or a log). */
-    data class Place(val lat: Double, val lng: Double, val title: String, val sub: String)
+    /**
+     * Home and work (PLAN Run 13, T5): "lat,lng|title|sub", on the phone only (never in the repo or a log). A place
+     * from Google adds "|placeId|atMs": its ID and when its position was fetched ([GooglePlaces.keepFresh]).
+     */
+    data class Place(
+        val lat: Double, val lng: Double, val title: String, val sub: String, val placeId: String? = null, val atMs: Long? = null,
+    ) {
+        fun encode(): String {
+            fun clean(t: String) = t.replace('|', ' ').replace('\n', ' ')
+            val google = placeId?.let { "|${clean(it)}|${atMs ?: 0L}" }.orEmpty()
+            return "$lat,$lng|${clean(title)}|${clean(sub)}$google"
+        }
 
-    private fun decodePlace(s: String): Place? {
-        val f = s.split('|')
-        val ll = f[0].split(',')
-        val lat = ll.getOrNull(0)?.toDoubleOrNull()
-        val lng = ll.getOrNull(1)?.toDoubleOrNull()
-        return if (lat == null || lng == null) null else Place(lat, lng, f.getOrElse(1) { "" }, f.getOrElse(2) { "" })
+        companion object {
+            fun decode(s: String): Place? {
+                val f = s.split('|')
+                val ll = f[0].split(',')
+                val lat = ll.getOrNull(0)?.toDoubleOrNull()
+                val lng = ll.getOrNull(1)?.toDoubleOrNull()
+                val id = f.getOrNull(3)?.takeIf { it.isNotEmpty() }
+                return if (lat == null || lng == null) null else Place(lat, lng, f.getOrElse(1) { "" }, f.getOrElse(2) { "" }, id, f.getOrNull(4)?.toLongOrNull())
+            }
+        }
     }
-    private fun encodePlace(p: Place) = "${p.lat},${p.lng}|${p.title.replace('|', ' ').replace('\n', ' ')}|${p.sub.replace('|', ' ').replace('\n', ' ')}"
-    private fun place(key: String): Place? = prefs.getString(key, null)?.let(::decodePlace)
+    private fun place(key: String): Place? = prefs.getString(key, null)?.let(Place::decode)
     private fun setPlace(key: String, p: Place?) {
-        prefs.edit().apply { if (p == null) remove(key) else putString(key, encodePlace(p)) }.apply()
+        prefs.edit().apply { if (p == null) remove(key) else putString(key, p.encode()) }.apply()
     }
 
     /** Where you last planned to go, newest first, on the phone only (ideas round 4): Plan a trip offers them untyped. */
-    val recentPlaces: List<Place> get() = prefs.getString(KEY_RECENT_PLACES, null)?.split('\n')?.mapNotNull(::decodePlace).orEmpty()
+    val recentPlaces: List<Place> get() = prefs.getString(KEY_RECENT_PLACES, null)?.split('\n')?.mapNotNull(Place::decode).orEmpty()
     fun addRecentPlace(p: Place) {
         val kept = (listOf(p) + recentPlaces.filterNot { it.title == p.title && it.sub == p.sub }).take(MAX_RECENT_PLACES)
-        prefs.edit().putString(KEY_RECENT_PLACES, kept.joinToString("\n", transform = ::encodePlace)).apply()
+        prefs.edit().putString(KEY_RECENT_PLACES, kept.joinToString("\n", transform = Place::encode)).apply()
+    }
+    /** Only the recent places [keep] says yes to ([GooglePlaces.keepFresh]). */
+    fun keepRecentPlaces(keep: (Place) -> Boolean) {
+        val all = recentPlaces
+        val kept = all.filter(keep)
+        if (kept.size != all.size) prefs.edit().putString(KEY_RECENT_PLACES, kept.joinToString("\n", transform = Place::encode)).apply()
     }
     /** Your walks' paces, newest first (review list #30, [WalkPace]). On the phone only. */
     val walkPaces: List<Double> get() = prefs.getString(KEY_WALK_PACES, null)?.split(',')?.mapNotNull { it.toDoubleOrNull() }.orEmpty()
