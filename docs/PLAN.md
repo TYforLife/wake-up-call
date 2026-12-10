@@ -957,6 +957,21 @@ The rest of Run 16, ordered in `docs/ROADMAP.md` (the rider's needs first). Each
 3. Two fingers turn the map, and the compass sets north back up.
 4. The trip draws your bus's road in colour and the rest grey.
 
+## Run 17: The user path, redesigned (owner, 2026-12-10)
+
+"I hate the landing page, no map, no visual things, and the buttons are not obvious, and clicking is not intuitive.
+Fix all… Try to incorporate hints of Pukeko." Then: "First plan the entire user path." The plan, with the benchmarks
+and the options, is `docs/design/user-path.md`. Each step is its own PR, merged when green. The ring path doesn't change.
+
+- [ ] **P1. Now is a map.** Google's map on top with you (the pūkeko on foot), the picked route, its walk, where you
+  get off and the coming bus; a "Where to?" bar on the map; routes as tiles with the next bus biggest; "Start <route>".
+- [ ] **P2. After the trip, one card**: the awake pūkeko, how you slept and woke, the rating as three buttons, Share.
+- [ ] **P3. Waiting at the stop**: the wait is the big line until you board.
+- [ ] **P4. First open with a map**: home and work picked on a map.
+- [ ] **P5. Plan a trip, map on top**, showing the choice you tap.
+- [ ] **P6. Routes with their maps**: a small lite map per route, the next bus, the same search bar.
+- [ ] **P7. Setup and Settings rows**: icons in discs, ticks, sections.
+
 ## Later (not for automated runs yet)
 These come after Gate C:
 - privacy explanation and onboarding before the permission screens;
