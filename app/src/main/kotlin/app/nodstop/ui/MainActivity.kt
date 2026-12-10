@@ -169,6 +169,8 @@ private fun AppRoot(
         val st = App.instance.settings
         Footpaths.prefetch(ctx, Footpaths.commute(st.home?.let { LatLng(it.lat, it.lng) }, st.work?.let { LatLng(it.lat, it.lng) }, routes))
     }
+    // Google's positions of home and work, fetched again before its 30 days run out (PLAN Run 16 G11).
+    LaunchedEffect(Unit) { app.nodstop.data.GooglePlaces.keepFresh(ctx, App.instance.settings, System.currentTimeMillis()) }
 
     LaunchedEffect(pendingShare.value) {
         val text = pendingShare.value ?: return@LaunchedEffect

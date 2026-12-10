@@ -945,8 +945,9 @@ The rest of Run 16, ordered in `docs/ROADMAP.md` (the rider's needs first). Each
   bus's stops first, from LEARN.md L0's rides), only when AT's live feed is missing and only in the last 10 minutes, at
   about 5 calls a trip. A car's time is a lower bound on the bus's, so it may only make the alarm earlier (rule 6):
   `LiveTest`-style property tests, with traffic wrong both ways. Needs the caps on (G0 step 4).
-- [ ] **G11. Google's places** in Plan a trip and Home and work: Places Autocomplete (New). Keep the place ID and
-  refresh its position within 30 days (Service Terms caching).
+- [x] **G11. Google's places** in Plan a trip and Home and work (2026-12-10): Places Autocomplete (New). Keep the place ID and
+  refresh its position within 30 days (Service Terms caching). Needs Places API (New) on the key; until then the
+  Geocoder answers as before.
 - [x] **G12. Plan a trip checked by Google** (2026-12-07; shown, not logged yet): Google's transit route for the same trip, shown when it beats ours, and
   logged on the phone when ours looks wrong.
 

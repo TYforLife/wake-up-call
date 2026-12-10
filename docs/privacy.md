@@ -37,6 +37,10 @@ Sleepers makes only these requests. None of them carries your name, an account o
     position), with the app's own key. Google's answers are kept on the phone for 30 days at most, then deleted.
   - Each plan also asks Google's Routes API for its own bus ride between the same start and end points at the same
     time, to say when Google finds a better one. Its answer isn't kept.
+- **Searching for a place** (Plan a trip, Home and work). What you type goes to Google's Places API
+  (places.googleapis.com), limited to the Auckland region, and the place you pick is looked up there for its position.
+  Google's position is kept with the place for 30 days at most: home and work are looked up again before then. Without
+  an answer from Google, what you type goes to your phone's own address search (Android's Geocoder) instead.
 - **The weather at your stop.** When an alarm wakes you, Sleepers asks Open-Meteo (api.open-meteo.com) for the
   weather at the stop's rough area, rounded to about 1 km, to show it on "You're awake".
 - **Google Maps short links** (maps.app.goo.gl) that you paste or share into Sleepers are opened with Google, to turn

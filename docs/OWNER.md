@@ -210,6 +210,10 @@ new, or repeats something, add it here in the same PR.
   Run 16 G2–G4): "I have set the cost alert from 1 dollar onwards, so when there is just me, the app should be fine."
   So Routes, Roads and the rest of Run 16 can call Google while he is the only user; G5's relay still comes first
   before going public. Then: "continue using your credits, for all the backlogs."
+- 2026-12-10: "Make the call for trivial things. Keep coding. And next features." Small choices (wording, where a
+  line goes, a default) are ours to make and mention in the report, not to ask about. Calls made that day: F43's
+  "Leave in N min" stays a line on Now, not a notification (that would need a second wake-up, CLAUDE.md rule 1); G11
+  uses Google's places with the Geocoder as the fallback until Places API (New) is on his key.
 
 ## Things he has decided; don't change them unless he asks
 - **Name: Sleepers**, with a capital S (2026-11-25). The name people see comes from `Brand.NAME`; `ArchitectureTest`

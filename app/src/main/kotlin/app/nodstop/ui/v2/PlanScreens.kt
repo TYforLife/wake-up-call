@@ -106,6 +106,7 @@ fun PlanTripScreen(ui: PlanUi, a: PlanActions, modifier: Modifier = Modifier) {
                     leading = { Icon(placeIcon(s), null, tint = c.muted) },
                 )
             }
+            PlanText.credit(ui.suggestions)?.let { Hint(it, Modifier.padding(top = 8.dp)) }
         } else {
             Row(Modifier.padding(top = 12.dp, bottom = 4.dp)) { Pill(ui.time, a.time) }
             ui.walk?.let { ListRow(it, null, leading = { Icon(NIcons.Now, null, tint = LocalN.current.muted) }) }
@@ -311,6 +312,7 @@ fun PlacePickScreen(ui: PlacePickUi, a: PlacePickActions, modifier: Modifier = M
             ui.suggestions.forEachIndexed { i, s ->
                 ListRow(s.title, s.sub.takeIf { it.isNotEmpty() }, divider = i < ui.suggestions.lastIndex, onClick = { a.pick(i) }, leading = { Icon(placeIcon(s), null, tint = c.muted) })
             }
+            PlanText.credit(ui.suggestions)?.let { Hint(it, Modifier.padding(top = 8.dp)) }
             ui.note?.let { Hint(it, Modifier.padding(top = 12.dp)) }
         }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LinkButton("Skip", a.skip) }

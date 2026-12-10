@@ -872,8 +872,11 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     address, or "I'm home now"), then the ride to work (leaving now) and home (leaving work at 5 pm). Each step can
     be skipped, the ride steps too. Now's empty state opens it too, and Settings → Home and work changes them.
   - **Privacy:** home and work are kept in the phone's settings only, never in a log, the repo or a share. The
-    address text you type goes only to the phone's own geocoder (`Geocoder`, which is Google's on his phone), limited
-    to Auckland. The timetable is offline. For footpaths, only a square around a place (about 3 km across at
+    address text you type goes to Google's Places API (`GooglePlaces`, PLAN Run 16 G11: Autocomplete (New) with a
+    session token, then the picked place's location only), else to the phone's own geocoder (`Geocoder`), both limited
+    to Auckland. A Google place keeps its place ID and when its position was fetched: home and work are fetched again
+    from day 20 and never kept past day 30 (Places terms), and recent places past day 30 are dropped. The list says
+    "Places from Google Maps" under Google's suggestions. The timetable is offline. For footpaths, only a square around a place (about 3 km across at
     each end, 1 km at a change stop) goes to OpenStreetMap's Overpass API (like the map tiles the map already
     loads), and, when no footpaths can be had, only the walk's points go to FOSSGIS's foot router. Both with a
     generic client name: never an address or a name. The walks of a ride you open send their two ends to Google's
