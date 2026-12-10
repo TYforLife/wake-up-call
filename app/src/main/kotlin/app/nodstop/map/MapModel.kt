@@ -6,6 +6,7 @@ import app.nodstop.engine.CoordParser
 import app.nodstop.engine.Course
 import app.nodstop.engine.LatLng
 import app.nodstop.engine.Learned
+import app.nodstop.engine.Mode
 import app.nodstop.engine.Phase
 import app.nodstop.engine.Wake
 
@@ -27,6 +28,8 @@ object MapModel {
         val alarm: Boolean,
         val routeId: String = "",
         val legIndex: Int = 0,
+        /** A stop got to by train or ferry shows its station's mark (BACKLOG F29). */
+        val mode: Mode = Mode.BUS,
     )
 
     data class Layers(
@@ -119,7 +122,7 @@ object MapModel {
             val p = CoordParser.parse(leg.coords) ?: return@forEachIndexed
             val current = r.name == currentRouteName && i == currentLeg
             val l = learned(p)
-            pins += Pin(p, leg.name.ifBlank { "${r.name} ${i + 1}" }, current, leg.alarmEnabled, r.id, i)
+            pins += Pin(p, leg.name.ifBlank { "${r.name} ${i + 1}" }, current, leg.alarmEnabled, r.id, i, leg.mode)
             if (!seen.add(Route.stopKey(p))) return@forEachIndexed // a stop shared by two routes: once is enough
             l ?: return@forEachIndexed
             l.tracks.forEach { t -> if (t.points.size >= 2) tracks += t.points.map { it.pos } }

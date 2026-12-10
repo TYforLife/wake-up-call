@@ -318,7 +318,7 @@ fun PlanHost(
             RideActions(back = { selected = null }, use = { use(sel, false) }, start = { use(sel, true) }),
             Modifier.statusBarsPadding().navigationBarsPadding(),
             map = if (fromPos != null && toPos != null) { m ->
-                val shape = remember(sel) { JourneyShape.of(sel, fromPos, toPos, { i.stops[it].pos }, { i.stops[it].name }) }
+                val shape = remember(sel) { JourneyShape.of(sel, fromPos, toPos, { i.stops[it].pos }, { i.stops[it].name }, i::modeOf) }
                 JourneyMap(shape, LocalN.current, m)
             } else null,
         )

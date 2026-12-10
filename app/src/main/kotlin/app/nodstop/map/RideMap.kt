@@ -107,10 +107,10 @@ fun RideMap(
                     onDrag = { on, wake -> dragLabel = if (!on) null else wake?.let { "Wakes you ${Scale.distance(it.metres)} before ${pin.label}" } ?: "Drop it on the bus's road" },
                 ) { onWakeDrag(pin, it) }
             }
-            // Other stops of this trip: small white discs. Your stop: the red pin.
+            // Other stops of this trip: small white discs, a station or a wharf by its train or boat. Your stop: the red pin.
             layers.pins.forEach { p ->
                 val onTap = if (p in editable) ({ tap(p) }) else null
-                if (p.current) Pin(p.pos, p.label, onTap) else Mark(p.pos, icons.stop, p.label, onClick = onTap)
+                if (p.current) Pin(p.pos, p.label, onTap) else Mark(p.pos, icons.station(p.mode) ?: icons.stop, p.label, onClick = onTap)
             }
             comingBus?.let { Mark(it, icons.bus, "Your bus, coming", z = 4.5f) }
             me?.let { Me(it, rememberHeading(it), icons, meKind) }

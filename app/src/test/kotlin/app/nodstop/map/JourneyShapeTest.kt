@@ -46,4 +46,19 @@ class JourneyShapeTest {
         assertEquals(listOf(from, pos[1]), e.lines[0].points)
         assertTrue(e.lines[0].estimated)
     }
+
+    @Test
+    fun `a station or a wharf is marked as one, and where a train meets a bus it's the station`() {
+        val mode = { r: String -> if (r == "866") app.nodstop.engine.Mode.TRAIN else app.nodstop.engine.Mode.BUS }
+        val s = JourneyShape.of(j, from, to, { pos.getValue(it) }, { "Stop $it" }, mode)
+        val stops = s.marks.filter { it.kind == JourneyShape.Mark.Kind.STOP }
+        assertEquals(listOf(app.nodstop.engine.Mode.TRAIN, app.nodstop.engine.Mode.TRAIN, app.nodstop.engine.Mode.BUS), stops.map { it.mode })
+        // Off the train at 3, then a walk to 4: each stop once, in ride order.
+        assertEquals(listOf("Stop 1", "Stop 3", "Stop 4"), stops.map { it.label })
+        val change = j.copy(legs = listOf(Leg.Bus("70", "Botany", 2, 1, 0, 50, 1, path = listOf(2, 1))) + j.legs.drop(1))
+        assertEquals(
+            app.nodstop.engine.Mode.TRAIN,
+            JourneyShape.of(change, from, to, { pos.getValue(it) }, { "Stop $it" }, mode).marks.single { it.label == "Stop 1" }.mode,
+        )
+    }
 }

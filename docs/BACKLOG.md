@@ -67,12 +67,13 @@ Steps only he can do, the plain answer to "is there no approval?", and the secre
         check, and the 12 testers for 14 days a new personal account needs before production.
 - **Name and ID decided** (2026-11-28): **Sleepers**, `app.sleepers`. Play developer account: verified.
 
-### F43. [ ] "Leave in 4 min for the 7:42"
+### F43. [x] "Leave in 4 min for the 7:42"
 A nudge timed by the walk to the stop (Google's walking route) and AT's live departure, for a route you take at
 this time. Notification only; it never changes an alarm. `docs/ROADMAP.md` moment 1.
 - Done (2026-12-07): on Now, above Start, for the picked route: "Leave in 4 min for the 7:42 · live", from its
-  planned walk (Google's since Run 16 G2) and AT's time. Next: the same line as a notification while Now isn't open,
-  which needs a way to wake the app that isn't a second alarm (rule 1): ask Tae whether the line on Now is enough.
+  planned walk (Google's since Run 16 G2) and AT's time. Decided (2026-12-10, Tae: "make the call for trivial
+  things"): the line on Now is enough. A notification while Now isn't open would need a second way to wake the app
+  (rule 1).
 
 ### F44. [ ] The wake screen says where you are
 Done (2026-12-01): "300 m · your stop is next" and a still Google map of you and your stop. The photo of the stop is
@@ -108,7 +109,7 @@ project (`sleepers`, the same one as the Play upload account) with free-trial cr
   snapped shapes can't ship in the app. Quotas and a budget alert are set from day one (PLAN Run 16 G0).
 - New dependencies (Maps SDK) need their one-line reason (CLAUDE.md rule 5, DESIGN §5).
 
-### F29. [ ] Trains and ferries
+### F29. [x] Trains and ferries
 "Yes. Add soon." AT's trains and ferries, not just buses.
 - **Done when:**
   - [x] Plan a trip, stop search and the map show stations and wharves with train and ferry icons, and rides
@@ -125,7 +126,8 @@ project (`sleepers`, the same one as the Play upload account) with free-trial cr
   - [x] Stations and wharves in search: a train or ferry icon and "Train station" / "Ferry wharf" (`modeAt`).
   - [x] A stop set by hand at a station (the stop editor, within 40 m of one) is a train leg, a wharf a ferry leg
         (`TransitIndex.modeNear`).
-  - Next: the train and ferry icons on the map.
+  - [x] The train and ferry icons on the map (2026-12-10): a station or a wharf where you get on or off in Plan a
+        trip, and a trip's stop got to by train or ferry, is a blue disc with a white train or boat (`MapIcons.station`).
 
 ### F3. [ ] Buzz on the watch: Coros first, Galaxy Watch too
 "and for Coros as well. I use coros. somewhat high prio." The ring buzzes the wrist.

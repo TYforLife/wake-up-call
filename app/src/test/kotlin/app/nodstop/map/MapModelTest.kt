@@ -37,6 +37,11 @@ class MapModelTest {
         assertEquals(listOf(LatLng(-36.7719, 174.7501), smales.let { LatLng(-36.7719, 174.7501) }).first(), MapModel.frame(null, l).last())
     }
 
+    @Test fun `a stop got to by train or ferry keeps its mode, so the map marks the station (BACKLOG F29)`() {
+        val r = Route(name = "Train", legs = listOf(LegDraft("Britomart", "-36.8443, 174.7676", mode = app.nodstop.engine.Mode.TRAIN), LegDraft("Bond Cres", "-36.7719, 174.7501")))
+        assertEquals(listOf(app.nodstop.engine.Mode.TRAIN, app.nodstop.engine.Mode.BUS), MapModel.layers(listOf(r), { null }).pins.map { it.mode })
+    }
+
     @Test fun `the map shows only this trip's route, else the one you picked or last used (PLAN R4)`() {
         val a = routes[0]
         val b = routes[1]
