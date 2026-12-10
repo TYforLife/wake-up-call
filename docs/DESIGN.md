@@ -681,29 +681,37 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     is off. After that it opens from Now's red row, or when a trip can't start.
   - The optional checks are not here: Live trip progress is in Settings, and chat notification access is in
     Important contacts.
-- **Now, idle** (`now`):
-  - A greeting, then "Where are you riding?".
+- **Now, idle** (`now`, `now-empty`, `now-week`; docs/design/user-path.md step 4): the same shape as riding.
+  - A full-bleed Google map (`JourneyMap`) with you as the pūkeko on foot (the phone's last known position, no GPS
+    turned on for it) and the picked route (`JourneyShape.ofRoute`): its walks, each bus along its road from the
+    timetable (`Departures.road`; else on to off in a line), where you get on and off, and where it goes as the pin.
+    Framed to you and the route; picking another route moves the map to it.
+  - On the map: a **Where to?** search bar (Plan a trip, BACKLOG F25), and your week as chips: this month's sleep with
+    the pūkeko asleep (a tap shares the card, BACKLOG F47), and this week's alarms.
+  - A sheet over the map, the greeting at its top.
   - **See how it works** (BACKLOG F49), until tried and only while the phone has no trip log: a 1-minute pretend ride
     to one stop (`TripService.startDemo`: Debug's simulated bus, 1 km out at 40 km/h) through the real alarm path, so
     it rings like a real stop. Simulated: not learned from, not counted in the week's alarms.
-  - Your routes as a radio list, with the likely one selected (`RouteSuggest`: the route you start most at about
-    this time, ±2 h, on this kind of day; else the last started; else the first). Each with its first bus's next two
-    ("866 7:43, 7:51"); with the AT key, the selected one's by AT's time, one small request a minute while Now is
-    open ("866 7:46, 7:51 · live", `PlanText.nextBuses`, `AtLive.departures`).
-  - **Other ways** (BACKLOG F54): the selected route's other ways from here, leaving now: Plan a trip to where it goes
+  - Your routes as tiles (`ChoiceTile`: a house for home, a bag for work), with the likely one picked (`RouteSuggest`:
+    the route you start most at about this time, ±2 h, on this kind of day; else the last started; else the first).
+    Each with its first bus's next one, biggest: "4 min" up to 30 min away, else "7:43", and under it "866 · then
+    7:51"; with the AT key, the picked one's by AT's time, one small request a minute while Now is open ("· live",
+    `PlanText.nextBus`, `AtLive.departures`).
+  - **Other ways for <route>** (BACKLOG F54), a link under the tiles: the selected route's other ways from here, leaving now: Plan a trip to where it goes
     (`PlanText.destination`: "To work" to Work, "From work" or "To home" to Home, else its last stop), the options
     folded like Google's list. Using one updates that route.
   - Above Start, about the phone (BACKLOG F52, `StartText`, read each time Now comes back): "Battery 12%: plug in if
     you can" under 15% and not charging; "Power saving is on: GPS may be slower. The alarm still rings."; or both in
     one line. Below that, "No earbuds: it'll only vibrate" while no earbuds are connected and the phone speaker is off
     (review list #34; it follows them connecting and disconnecting). Words only: Start still starts.
-  - Above the hint, for the picked route when Plan a trip knows its first walk (BACKLOG F43, `PlanText.leaveIn`):
-    "Leave in 4 min for the 7:42", the first bus you can still reach walking the planned walk and arriving a minute
+  - Above Start, with pūkeko footprints, for the picked route when Plan a trip knows its first walk (BACKLOG F43,
+    `PlanText.leaveIn`): "Leave in 4 min for the 7:42", the first bus you can still reach walking the planned walk and arriving a minute
     early, by AT's time when there is one ("· live"); "Leave now for the 7:42" when it's time. Nothing when the next
     is over 30 min away. Only while the phone's last known position (no GPS turned on for it) is within 200 m of
     where that walk starts (`PlanText.atWalkStart`): anywhere else the time would be wrong (ideas round 4). Redrawn
     each minute with the next buses. Words only.
-  - One Start.
+  - One button that names the route it starts: **Start To work**, with "Wakes you about 45 s before each stop" under
+    it. No routes yet: "Where do you ride?" and **Set up home and work**.
   - A red row ("1 thing to set up") when a required check is off.
   - Rows for an interrupted trip, with its alarm time and Stop, and for timing ratings not yet given (kept in the trip log as evidence; they don't change the alarm; one tap per
     leg).

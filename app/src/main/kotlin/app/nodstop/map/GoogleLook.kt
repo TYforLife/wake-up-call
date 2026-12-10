@@ -284,8 +284,8 @@ internal fun Pin(pos: LatLng, label: String, onClick: (() -> Unit)? = null) {
 }
 
 /**
- * You, with the beam turned to [bearing] when known (it turns with the map). [pukeko]: on the trip map, the pūkeko on
- * foot or on the bus (PLAN Run 16 G7; the brand rules keep it to the trip map); else Google's blue dot.
+ * You, with the beam turned to [bearing] when known (it turns with the map). [pukeko]: on the trip map and Now's map,
+ * the pūkeko on foot or on the bus (PLAN Run 16 G7, docs/design/user-path.md step 4); else Google's blue dot.
  */
 @Composable
 @GoogleMapComposable

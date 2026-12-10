@@ -19,6 +19,9 @@ data class PlaceUi(
     enum class Kind { HERE, HOME, WORK, ADDRESS, STOP }
 }
 
+/** A route's next bus on its tile: the wait ("4 min") and the bus ("866 · then 7:51"). */
+data class NextBusUi(val wait: String, val bus: String)
+
 /** One ride in the list, like Google's: "7:42 → 8:20", "38 min", the buses, and how it starts. */
 data class RideUi(val times: String, val minutes: String, val buses: List<String>, val sub: String)
 
@@ -141,10 +144,10 @@ object PlanText {
      * Where a saved route goes, for its other ways (BACKLOG F54): "To work" to Work, "To home" or "From work" to Home
      * (when they're set), else its last stop ([lastStop]).
      */
-    fun destination(routeName: String, lastStop: PlaceUi?, home: PlaceUi?, work: PlaceUi?): PlaceUi? = when (routeName.trim().lowercase()) {
-        "to work" -> work
-        "to home", "from work" -> home
-        else -> null
+    fun destination(routeName: String, lastStop: PlaceUi?, home: PlaceUi?, work: PlaceUi?): PlaceUi? = when (RouteText.goes(routeName)) {
+        RouteOption.Goes.WORK -> work
+        RouteOption.Goes.HOME -> home
+        RouteOption.Goes.ELSEWHERE -> null
     } ?: lastStop
 
     /** "Leave now", "Leave at 8:30", "Arrive by 8:30". */
@@ -201,9 +204,35 @@ object PlanText {
      * counting, and "· live" when the first is AT's.
      */
     fun nextBuses(bus: String, departuresS: List<Int>, nowS: Int, liveS: Map<Int, Int> = emptyMap()): String? {
-        val next = departuresS.filter { (liveS[it] ?: it) >= if (liveS.containsKey(it)) nowS - 60 else nowS }.sortedBy { liveS[it] ?: it }.take(2)
+        val next = upcoming(departuresS, nowS, liveS).take(2)
         if (next.isEmpty()) return null
         return "$bus ${next.joinToString(", ") { clock(liveS[it] ?: it) }}" + if (liveS.containsKey(next.first())) " · live" else ""
+    }
+
+    /** [departuresS] still to come, soonest first, by AT's time where [liveS] has one (a minute late still counts). */
+    private fun upcoming(departuresS: List<Int>, nowS: Int, liveS: Map<Int, Int>): List<Int> =
+        departuresS.filter { (liveS[it] ?: it) >= if (liveS.containsKey(it)) nowS - 60 else nowS }.sortedBy { liveS[it] ?: it }
+
+    /** Up to this far ahead, a route's next bus is counted down in minutes; later, it's a clock time. */
+    const val COUNTDOWN_S = 30 * 60
+
+    /**
+     * A route's next bus as its tile shows it (docs/design/user-path.md step 4): the wait, biggest ("4 min", "Now", or
+     * "7:42" when it's more than [COUNTDOWN_S] away), and the bus with the one after ("866 · then 7:51", "· live" when
+     * the first is AT's time). Null for none, by the same rules as [nextBuses].
+     */
+    fun nextBus(bus: String, departuresS: List<Int>, nowS: Int, liveS: Map<Int, Int> = emptyMap()): NextBusUi? {
+        val next = upcoming(departuresS, nowS, liveS).take(2)
+        val first = next.firstOrNull() ?: return null
+        val at = liveS[first] ?: first
+        val wait = at - nowS
+        val big = when {
+            wait < 60 -> "Now"
+            wait <= COUNTDOWN_S -> "${wait / 60} min"
+            else -> clock(at)
+        }
+        val then = next.getOrNull(1)?.let { " · then ${clock(liveS[it] ?: it)}" }.orEmpty()
+        return NextBusUi(big, bus + then + if (liveS.containsKey(first)) " · live" else "")
     }
 
     /**

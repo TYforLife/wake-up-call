@@ -11,6 +11,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -34,17 +38,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.nodstop.engine.Wake
 
-/** One route on Now: what to call it, its stops in a line, and a problem that stops it starting. */
-data class RouteOption(val id: String, val title: String, val subtitle: String, val problem: String? = null)
+/**
+ * One route on Now: what to call it, its stops in a line, and a problem that stops it starting. [goes]: its icon;
+ * [next]: its next bus, the biggest thing on its tile.
+ */
+data class RouteOption(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val problem: String? = null,
+    val goes: Goes = Goes.ELSEWHERE,
+    val next: NextBusUi? = null,
+) {
+    enum class Goes { HOME, WORK, ELSEWHERE }
+}
 
 /** A leg to rate after a trip, in one tap (the end-of-trip fallback for legs the notification didn't ask). */
 data class RateLeg(val leg: Int, val stop: String)
 
-/** Everything Now shows when no trip runs (mockup `now`). */
+/** Everything Now shows when no trip runs (docs/design/user-path.md step 4). */
 data class NowIdleUi(
     val greeting: String,
     val routes: List<RouteOption>,
@@ -88,97 +103,142 @@ class NowActions(
     val demo: () -> Unit = {},
 )
 
-/** Now, idle: your likely route already picked, one Start (PLAN Run 8, M3). */
+/** A route's icon: where it goes. */
+private fun RouteOption.icon() = when (goes) {
+    RouteOption.Goes.HOME -> NIcons.Home
+    RouteOption.Goes.WORK -> NIcons.Work
+    RouteOption.Goes.ELSEWHERE -> NIcons.Routes
+}
+
+/**
+ * Now, idle (docs/design/user-path.md step 4): the same shape as riding. Google's map ([map]) shows you and the picked
+ * route, with "Where to?" and your week floating on it; the sheet holds your routes as tiles, the next bus biggest, and
+ * one button that names the route it starts. The likely route is one tap; another is two.
+ */
 @Composable
-fun NowIdle(ui: NowIdleUi, a: NowActions, modifier: Modifier = Modifier) {
+fun NowIdle(ui: NowIdleUi, a: NowActions, map: @Composable (Modifier) -> Unit, modifier: Modifier = Modifier) {
     val c = LocalN.current
     val selected = ui.routes.firstOrNull { it.id == ui.selectedId } ?: ui.routes.firstOrNull()
-    Column(modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 24.dp)) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            ScreenTitle(ui.greeting)
-            if (ui.routes.isEmpty()) {
-                Lead("Add the buses you take, and where you get off.")
-            } else {
-                Lead("Where are you riding?")
-            }
-            if (ui.notReady > 0) ListRow(
-                if (ui.notReady == 1) "1 thing to set up" else "${ui.notReady} things to set up",
-                "So the alarm always reaches you", subtitleDanger = true, onClick = a.fixSetup,
-                leading = { Icon(NIcons.Warn, null, tint = c.danger) }, trailing = { Chevron() },
-            )
-            if (ui.demo) ListRow(
-                "See how it works", "A 1-minute pretend ride that rings", onClick = a.demo,
-                leading = { Icon(NIcons.Bell, null, tint = c.fg) }, trailing = { Chevron() },
-            )
-            ui.interruptedAlarm?.let { at ->
-                ListRow(
-                    "A trip is still on", if (at.isEmpty()) "The app was closed during it" else "Its alarm is set for $at",
-                    trailing = { Pill("Stop", a.stopInterrupted) },
-                )
-            }
-            if (ui.lastTrip.isNotEmpty()) {
-                Eyebrow("Last trip")
-                ui.lastTrip.forEach { v ->
-                    ListRow(
-                        v.title, v.detail, subtitleDanger = v.bad,
-                        leading = if (v.bad) ({ Icon(NIcons.Warn, null, tint = c.danger) }) else null,
-                        trailing = if (v.bad) ({ Pill("Send", a.sendReport) }) else null,
-                    )
-                }
-                LinkButton("OK", a.dismissLastTrip)
-                Spacer(Modifier.height(8.dp))
-            }
-            ui.routes.forEachIndexed { i, r ->
-                RadioRow(r.title, r.problem ?: r.subtitle, r.id == selected?.id, { a.select(r.id) }, divider = i < ui.routes.lastIndex)
-            }
-            selected?.takeIf { it.problem == null }?.let { r ->
-                ListRow(
-                    "Other ways", "Every bus for ${r.title} from here", onClick = { a.otherWays(r.id) },
-                    leading = { Icon(NIcons.Routes, null, tint = c.fg) }, trailing = { Chevron() },
-                )
-            }
-            if (ui.routes.isNotEmpty()) ListRow(
-                "Where to?", "A one-off trip, from one search", onClick = a.whereTo, divider = false,
-                leading = { Icon(NIcons.Search, null, tint = c.fg) }, trailing = { Chevron() },
-            )
-            ui.rings?.let { z ->
-                Spacer(Modifier.height(16.dp))
-                ListRow(z.title, z.line, divider = false)
-            }
-            ui.sleep?.let { z ->
-                Spacer(Modifier.height(if (ui.rings == null) 16.dp else 0.dp))
-                ListRow(z.title, z.line, divider = false, onClick = a.shareSleep, trailing = { Pill("Share", a.shareSleep) })
-            }
-            if (ui.rate.isNotEmpty()) {
-                Spacer(Modifier.height(24.dp))
-                Eyebrow("How was the ring timing?")
-                for (l in ui.rate) {
-                    Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(l.stop, style = NType.row, color = c.fg)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            for ((label, value) in listOf("Too early" to "too_early", "Good" to "good", "Too late" to "too_late")) {
-                                Pill(label, { a.rate(l.leg, value) })
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val sheetMax = maxHeight * 0.64f
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                map(Modifier.fillMaxSize())
+                Column(
+                    Modifier.statusBarsPadding().padding(horizontal = 16.dp).padding(top = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    MapSearchBar("Where to?", a.whereTo)
+                    // The pūkeko asleep beside your sleep, as on the card you share (docs/design/system README, Brand).
+                    ui.sleep?.let { z -> MapChip(z.title, onClick = a.shareSleep) { BrandMark(26.dp) } }
+                    ui.rings?.let { z ->
+                        MapChip(z.title) {
+                            Box(Modifier.size(26.dp).clip(CircleShape).background(c.fill), contentAlignment = Alignment.Center) {
+                                Icon(NIcons.Check, null, tint = c.fg, modifier = Modifier.size(16.dp))
                             }
                         }
                     }
                 }
-                LinkButton("Skip", a.skipRating)
             }
-        }
-        if (selected == null) {
-            PrimaryButton("Set up home and work", a.addRoute)
-        } else {
-            ui.startWarning?.let {
-                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(NIcons.Warn, null, tint = c.fg, modifier = Modifier.size(16.dp))
-                    Text(it, style = NType.secondary, color = c.fg)
+            // The sheet overlaps the map by its rounded corners, as while riding.
+            Sheet(Modifier.offsetUp(28).heightIn(max = sheetMax)) {
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    Text(ui.greeting, style = NType.eyebrow, color = c.muted, modifier = Modifier.padding(bottom = 4.dp))
+                    NowStatus(ui, a)
+                    if (ui.routes.isEmpty()) {
+                        Text("Where do you ride?", style = NType.rowBig, color = c.fg)
+                        Lead("Add home and work, and ${Brand.NAME} finds your buses and every stop to wake you at.")
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                            ui.routes.forEach { r ->
+                                ChoiceTile(
+                                    r.icon(), r.title, r.problem ?: r.subtitle, r.id == selected?.id, { a.select(r.id) },
+                                    subtitleDanger = r.problem != null, figure = r.next?.wait, figureLine = r.next?.bus,
+                                )
+                            }
+                        }
+                        selected?.takeIf { it.problem == null }?.let { r ->
+                            LinkButton("Other ways for ${r.title}", { a.otherWays(r.id) })
+                        }
+                    }
                 }
+                NowStart(ui, a, selected)
             }
-            ui.leave?.let { Text(it, style = NType.row, color = c.fg, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) }
-            Hint("Wakes you about 45 s before each stop", Modifier.fillMaxWidth().padding(bottom = 12.dp), center = true)
-            PrimaryButton("Start", { a.start(selected.id) }, enabled = selected.problem == null)
         }
     }
+}
+
+/** What needs you before a ride, at the top of the sheet: setup, a trip still on, the last trip, the rating. */
+@Composable
+private fun NowStatus(ui: NowIdleUi, a: NowActions) {
+    val c = LocalN.current
+    if (ui.notReady > 0) ListRow(
+        if (ui.notReady == 1) "1 thing to set up" else "${ui.notReady} things to set up",
+        "So the alarm always reaches you", subtitleDanger = true, onClick = a.fixSetup,
+        leading = { Icon(NIcons.Warn, null, tint = c.danger) }, trailing = { Chevron() },
+    )
+    if (ui.demo) ListRow(
+        "See how it works", "A 1-minute pretend ride that rings", onClick = a.demo,
+        leading = { Icon(NIcons.Bell, null, tint = c.fg) }, trailing = { Chevron() },
+    )
+    ui.interruptedAlarm?.let { at ->
+        ListRow(
+            "A trip is still on", if (at.isEmpty()) "The app was closed during it" else "Its alarm is set for $at",
+            trailing = { Pill("Stop", a.stopInterrupted) },
+        )
+    }
+    if (ui.lastTrip.isNotEmpty()) {
+        Eyebrow("Last trip")
+        ui.lastTrip.forEach { v ->
+            ListRow(
+                v.title, v.detail, subtitleDanger = v.bad,
+                leading = if (v.bad) ({ Icon(NIcons.Warn, null, tint = c.danger) }) else null,
+                trailing = if (v.bad) ({ Pill("Send", a.sendReport) }) else null,
+            )
+        }
+        LinkButton("OK", a.dismissLastTrip)
+    }
+    if (ui.rate.isNotEmpty()) {
+        Eyebrow("How was the ring timing?")
+        for (l in ui.rate) {
+            Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(l.stop, style = NType.row, color = c.fg)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((label, value) in listOf("Too early" to "too_early", "Good" to "good", "Too late" to "too_late")) {
+                        Pill(label, { a.rate(l.leg, value) })
+                    }
+                }
+            }
+        }
+        LinkButton("Skip", a.skipRating)
+    }
+}
+
+/** The foot of the sheet: when to leave, what could stop the alarm, and the one button. */
+@Composable
+private fun NowStart(ui: NowIdleUi, a: NowActions, selected: RouteOption?) {
+    val c = LocalN.current
+    if (selected == null) {
+        Spacer(Modifier.height(8.dp))
+        PrimaryButton("Set up home and work", a.addRoute)
+        return
+    }
+    ui.startWarning?.let {
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(NIcons.Warn, null, tint = c.fg, modifier = Modifier.size(16.dp))
+            Text(it, style = NType.secondary, color = c.fg)
+        }
+    }
+    ui.leave?.let {
+        // The walk to the stop, in pūkeko prints (docs/design/system README, Brand).
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Footprints(c.muted, Modifier.size(16.dp, 28.dp))
+            Text(it, style = NType.row, color = c.fg)
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    PrimaryButton("Start ${selected.title}", { a.start(selected.id) }, enabled = selected.problem == null)
+    Hint("Wakes you about 45 s before each stop", Modifier.fillMaxWidth().padding(top = 6.dp), center = true)
 }
 
 /**

@@ -141,6 +141,15 @@ object Departures {
     }
 
     /**
+     * The road of [route] from [board] to [alight]: the feed's shape, else its stops in a line; null if the timetable
+     * doesn't know that ride. For the map only (Now's route, docs/design/user-path.md step 4).
+     */
+    fun road(ix: TransitIndex, tt: Timetable, route: String, board: LatLng, alight: LatLng): List<LatLng>? {
+        val (p, a, b) = leg(ix, tt, route, board, alight) ?: return null
+        return tt.road(tt.patterns.indexOf(p), a, b) ?: (a..b).map { ix.stops[p.stops[it]].pos }
+    }
+
+    /**
      * The bus's road from [board] to [alight] (DESIGN §2.7): the feed's shape (or its stops in a line where it has
      * none), each stop it calls at with its distance along the road, timed by the run of [route] that leaves [board]
      * nearest [atS] (seconds after midnight of [date]); untimed when no run leaves within 2 hours of it. Also when that

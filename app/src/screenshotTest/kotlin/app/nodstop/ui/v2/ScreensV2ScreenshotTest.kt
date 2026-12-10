@@ -40,8 +40,8 @@ class ScreensV2ScreenshotTest {
     }
 
     private val routes = listOf(
-        RouteOption("work", "To work", "Central Station, then Harbour St"),
-        RouteOption("home", "From work", "3 buses · Hill Ave"),
+        RouteOption("work", "To work", "Central Station, then Harbour St", goes = RouteOption.Goes.WORK, next = NextBusUi("4 min", "866 · then 7:51")),
+        RouteOption("home", "From work", "3 buses · Hill Ave", goes = RouteOption.Goes.HOME, next = NextBusUi("17:12", "70")),
     )
 
     @Composable
@@ -54,7 +54,24 @@ class ScreensV2ScreenshotTest {
 
     private val riding = TripSheetUi("Get off at", "Harbour St", "6 min · 2.3 km", false, "Alarm about 7:45", false, "I'm off this bus")
 
-    @Test fun now() = shot("now") { withTabs(false) { NowIdle(NowIdleUi("Good morning", routes, "work"), NowActions()) } }
+    @Test fun now() = shot("now") { withTabs(false) { NowIdle(NowIdleUi("Good morning", routes, "work"), NowActions(), flatMap) } }
+
+    /** No routes yet: the map, "Where to?", and one button to set up home and work. */
+    @Test fun now_empty() = shot("now-empty") { withTabs(false) { NowIdle(NowIdleUi("Good morning", emptyList(), null), NowActions(), flatMap) } }
+
+    /** Your week on the map: the pūkeko asleep beside your sleep, and the alarms that got through. */
+    @Test fun now_week() = shot("now-week", dark = true) {
+        withTabs(false) {
+            NowIdle(
+                NowIdleUi(
+                    "Good evening", routes, "home", leave = "Leave in 4 min for the 17:12",
+                    sleep = SleepUi("You slept 14 h on the bus this month", "3 h 20 min this week"),
+                    rings = SleepUi("This week: 9 stops, all woken in time", "All rang 30–60 s before your stop"),
+                ),
+                NowActions(), flatMap,
+            )
+        }
+    }
 
     /** The sleep card as it's shared (BACKLOG F47): the pūkeko asleep above this month's sleep. */
     @Test fun sleep_card() = shot("sleep-card") {
@@ -70,16 +87,16 @@ class ScreensV2ScreenshotTest {
         withTabs(false) {
             NowIdle(
                 NowIdleUi("Good evening", routes, "home", sleep = SleepUi("You slept 14 h on the bus this month", "3 h 20 min this week · last ride 25 min")),
-                NowActions(),
+                NowActions(), flatMap,
             )
         }
     }
 
     // BACKLOG F52: low battery, above Start.
     @Test fun now_low_battery() = shot("now-low-battery") {
-        withTabs(false) { NowIdle(NowIdleUi("Good evening", routes, "home", startWarning = StartText.warning(12, charging = false, powerSave = false), leave = "Leave in 4 min for the 7:42 · live"), NowActions()) }
+        withTabs(false) { NowIdle(NowIdleUi("Good evening", routes, "home", startWarning = StartText.warning(12, charging = false, powerSave = false), leave = "Leave in 4 min for the 7:42 · live"), NowActions(), flatMap) }
     }
-    @Test fun now_not_ready() = shot("now-not-ready") { withTabs(false) { NowIdle(NowIdleUi("Good morning", routes, "work", notReady = 1), NowActions()) } }
+    @Test fun now_not_ready() = shot("now-not-ready") { withTabs(false) { NowIdle(NowIdleUi("Good morning", routes, "work", notReady = 1), NowActions(), flatMap) } }
 
     @Test fun now_last_trip() = shot("now-last-trip") {
         withTabs(false) {
@@ -91,7 +108,7 @@ class ScreensV2ScreenshotTest {
                         app.nodstop.alarm.VerdictLine("Harbour St", "Rang at Harbour St", "May not have buzzed: phone on Mute without access", true),
                     ),
                 ),
-                NowActions(),
+                NowActions(), flatMap,
             )
         }
     }
