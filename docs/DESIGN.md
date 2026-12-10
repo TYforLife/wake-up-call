@@ -664,7 +664,8 @@ night, so the app doesn't flash another colour while it opens; its splash icon i
 screen of a first run opens with the icon and the name instead of Back, and one line on what the app does
 (`BrandRow`, `SetupText.WELCOME`).
 
-- **Setup** (`setup`): "Before your first ride", one list:
+- **Setup** (`setup`): "Before your first ride", "2 of 5 done" (`SetupText.progress`), one list as a checklist: each
+  row's number in a disc, a filled tick once allowed (docs/design/user-path.md step 2):
   - Notifications; Over the lock screen (full-screen intent); Exact alarms; Buzz on Mute (Do Not Disturb access);
     Location while riding.
   - An Alarm notifications row only when the alarm channel is turned off or down.
@@ -942,7 +943,8 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - Shared directions: a new route whose stops are the directions' waypoints and destination. The start is dropped:
     it's where you get on.
   - Receiving only (`ShareIn`).
-- **Settings** (`settings`):
+- **Settings** (`settings`): in three sections, Your commute, Waking you and Help, each row that opens with its icon
+  in a disc (docs/design/user-path.md step 11):
   - Home and work: the two places, and the steps to change them (PLAN Run 13).
   - Alarm sound: the chosen sound, and the list (§5 Ring ladder).
   - Live buses (BACKLOG F13): your own free AT API key, pasted once.

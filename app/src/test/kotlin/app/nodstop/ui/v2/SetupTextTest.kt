@@ -87,4 +87,11 @@ class SetupTextTest {
         assertTrue(SetupText.liveCheck(app.nodstop.data.AtLive.Check.Down(503)).contains("(503)"))
         assertTrue(SetupText.liveCheck(app.nodstop.data.AtLive.Check.Down(null)).contains("isn't answering. Your key is saved"))
     }
+
+    @Test
+    fun `setup counts what's done (user path, step 2)`() {
+        fun row(ok: Boolean) = SetupRowUi("x", "X", "", ok)
+        assertEquals("2 of 5 done", SetupText.progress(listOf(row(true), row(true), row(false), row(false), row(false))))
+        assertEquals("All done", SetupText.progress(listOf(row(true), row(true))))
+    }
 }

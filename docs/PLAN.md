@@ -973,7 +973,8 @@ and the options, is `docs/design/user-path.md`. Each step is its own PR, merged 
   and where you go); tapping a ride opens it with its own map, as before.
 - [x] **P6. Routes with their maps**: the same "Where to?" bar as Now, each route's icon (home, work) in a disc, and
   a route opens on its map. A map per row was dropped: a list of live maps is heavy, and the route's own screen has it.
-- [ ] **P7. Setup and Settings rows**: icons in discs, ticks, sections.
+- [x] **P7. Setup and Settings rows**: Setup as a numbered checklist with "2 of 5 done"; Settings in three sections,
+  icons in discs.
 
 ## Later (not for automated runs yet)
 These come after Gate C:

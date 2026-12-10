@@ -34,6 +34,8 @@ object NIcons {
     val Warn = icon("warn", 2f, listOf("M12 4l9 16H3z", "M12 10v4M12 17v.5"))
     val Plus = icon("plus", 2f, listOf("M12 5v14M5 12h14"))
     val Search = icon("search", 1.8f, listOf(circle(11f, 11f, 6f), "M16 16l4 4"))
+    /** Someone: Important contacts. */
+    val Person = icon("person", 1.8f, listOf(circle(12f, 8f, 3.5f), "M5 20a7 7 0 0 1 14 0"))
     /** Where a route goes (docs/design/user-path.md, step 4): home, a house; work, a bag. */
     val Home = icon("home", 1.8f, listOf("M4 11l8-7 8 7", "M6 9.5V20h12V9.5", "M10 20v-5h4v5"))
     val Work = icon("work", 1.8f, listOf("M4 9a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z", "M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2", "M4 13h16"))
