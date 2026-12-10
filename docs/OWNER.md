@@ -215,6 +215,12 @@ new, or repeats something, add it here in the same PR.
   "Leave in N min" stays a line on Now, not a notification (that would need a second wake-up, CLAUDE.md rule 1); G11
   uses Google's places with the Geocoder as the fallback until Places API (New) is on his key.
 
+- 2026-12-10, the landing page: "I hate the landing page, no map, no visual things, and the buttons are not
+  obvious, and clicking is not intuitive. Fix all. Make the application 100k download worthy in NZ… Research hard
+  as well and bench mark successful apps." Then "First plan the entire user path", then build. He wants pūkeko
+  hints. The plan is `docs/design/user-path.md` (PLAN Run 17). Every screen about a place shows the map; every tap
+  target must look tappable; the screen's button names what it does.
+
 ## Things he has decided; don't change them unless he asks
 - **Name: Sleepers**, with a capital S (2026-11-25). The name people see comes from `Brand.NAME`; `ArchitectureTest`
   keeps the old name off every screen. The application ID is `app.sleepers` (above).
