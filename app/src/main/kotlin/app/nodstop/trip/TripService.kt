@@ -99,6 +99,8 @@ class TripService : Service() {
          * (BACKLOG F21, F22). One line for the sheet and the notification alike; null otherwise.
          */
         val waitLine: String? = null,
+        /** While you wait for that bus: when the next one leaves (AT's time when it has one), for the sheet's "3 min". */
+        val waitNextMs: Long? = null,
         /** While you wait: where AT last saw the bus you're waiting for, for the map (PLAN Run 16 G8). Display only. */
         val comingBus: LatLng? = null,
         /** On the bus: AT sees one of your bus's runs riding with you (DESIGN §2.8), so the sheet can say you're on it. */
@@ -403,10 +405,11 @@ class TripService : Service() {
             app.trips.save(updated); lastPersistMs = now
         }
 
+        val wait = waitFor(updated, out.status, now)
         val ui = TripUi(
             updated.routeName, updated.legs.map { it.name }, updated.legs.map { it.stop }, updated.legIndex, out.status, updated.simulated,
             updated.startedMs, updated.legs.map { it.wake }, updated.legs.map { it.course }, updated.legs.map { it.mode },
-            waitLine(updated, out.status, now),
+            wait.line, wait.nextMs,
             comingBus?.takeIf { it.first == updated.legOffset + out.status.legIndex && out.status.phase == Phase.WAITING && now - it.second <= LIVE_FRESH_MS }?.third,
             onYourBus = out.status.phase == Phase.RIDING && yourTrip?.first == updated.legOffset + out.status.legIndex,
             otherBus = otherBus?.takeIf { out.status.phase == Phase.RIDING && it.first == updated.legOffset + out.status.legIndex }?.second,
@@ -479,16 +482,20 @@ class TripService : Service() {
         WalkPace.sample(walk.metres, walk.seconds, took)?.let(app.settings::addWalkPace)
     }
 
-    /** When you started waiting for this leg's bus, and the wait line worked out for that leg and minute. */
+    /** When you started waiting for this leg's bus, and the wait worked out for that leg and minute. */
     private var waitingSince: Pair<Int, Long>? = null
-    private var waitCache: Pair<String, String?>? = null
+    private var waitCache: Pair<String, Wait>? = null
+
+    /** While you wait: the wait line, and when the next bus leaves (epoch ms; null when not known). */
+    private data class Wait(val line: String?, val nextMs: Long?)
 
     /**
      * While you wait for a bus Plan a trip knows: its timetabled departures from where you get on since you started
-     * waiting, as `PlanText.waitLine` words (BACKLOG F21, F22). Worked out once a minute. Display only.
+     * waiting, as `PlanText.waitLine` words (BACKLOG F21, F22), and when the next one leaves. Worked out once a minute.
+     * Display only.
      */
-    private fun waitLine(t: ActiveTrip, s: Status, nowMs: Long): String? {
-        if (s.phase != Phase.WAITING) { waitingSince = null; return null }
+    private fun waitFor(t: ActiveTrip, s: Status, nowMs: Long): Wait {
+        if (s.phase != Phase.WAITING) { waitingSince = null; return Wait(null, null) }
         val leg = t.legOffset + s.legIndex
         val since = waitingSince?.takeIf { it.first == leg }?.second ?: nowMs.also { waitingSince = leg to it }
         val clock = java.time.LocalTime.now().toSecondOfDay()
@@ -505,6 +512,7 @@ class TripService : Service() {
         val occupancy = occupancyDeps?.takeIf { it.first == leg && nowMs - it.second <= LIVE_FRESH_MS }?.third.orEmpty()
         val key = "$leg|${clock / 60}|${live.hashCode()}|${cancelled.hashCode()}|${occupancy.hashCode()}|${walkLeftS?.let { (it / 30).toInt() }}"
         waitCache?.takeIf { it.first == key }?.let { return it.second }
+        var nextMs: Long? = null
         val line = run {
             val ix = index ?: return@run null
             val tt = timetable ?: return@run null
@@ -516,10 +524,12 @@ class TripService : Service() {
             val sooner = alight?.let { Departures.sooner(ix, tt, bus, board, it, java.time.LocalDate.now(), clock - 60) }
             val departs = Departures.next(ix, tt, board, bus, java.time.LocalDate.now(), sinceS - 60, count = 12)
             dozeDeps = Triple(leg, bus, departs)
+            nextMs = PlanText.nextDeparture(departs, live, clock, cancelled)?.let { nowMs + (it - clock) * 1000L }
             PlanText.liveWaitLine(bus, departs, live, sinceS, clock, sooner, cancelled, occupancy)
         }.let { PlanText.walkFirst(walkLeftS, draft0?.boardName, it) }
-        waitCache = key to line
-        return line
+        val wait = Wait(line, nextMs)
+        waitCache = key to wait
+        return wait
     }
 
     /**

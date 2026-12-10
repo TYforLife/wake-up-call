@@ -19,7 +19,7 @@ Sleepers is an alarm for sleeping on the bus. Its design follows what the most-u
 - **The bird appears in few places, so it stays special** (the owner picked these, 2026-12-01): the launcher, the splash, the system's one-colour places, the Play Store, and inside the app:
   - asleep, as `BrandMark`, where the app says who it is: the first screen of a first run (`BrandRow`) and the about line at the foot of Settings;
   - asleep, on the sleep card you share from Now (`SleepCard`), above "I slept" (Tae, 2026-12-02), and beside your sleep on Now's map (its chip, Tae 2026-12-10: "hints of Pukeko");
-  - awake (`BrandMark(awake = true)`): beside "Pūkeko" in Alarm sound (his own recordings), and next to "Now" after "I'm awake": the icon's bird sleeps, and wakes with you;
+  - awake (`BrandMark(awake = true)`): beside "Pūkeko" in Alarm sound (his own recordings), next to "Now" after "I'm awake", and on the card on Now after the trip ("You slept 23 min"): the icon's bird sleeps, and wakes with you;
   - as you on the trip map (ROADMAP G7) and on Now's map: `ic_marker_foot` on foot (the awake bird in a disc, under Google's blue halo and heading beam) and `ic_marker_bus` once you're on the bus (asleep, in a rounded square: the bus window). Every other map keeps Google's blue dot;
   - as footprints: a walk in the trip and plan lists is a trail of three-toed pūkeko prints (`Footprints`, in `faint`), not a dot and a line, and so is "Leave in 4 min" on Now. The map's walking line stays Google's.
 

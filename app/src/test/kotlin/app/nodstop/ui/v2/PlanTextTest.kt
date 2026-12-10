@@ -162,6 +162,16 @@ class PlanTextTest {
     }
 
     @Test
+    fun `the next run you wait for - AT's time, not a cancelled one`() {
+        fun s(h: Int, m: Int) = h * 3600 + m * 60
+        val deps = listOf(s(7, 43), s(7, 51))
+        assertEquals(s(7, 43), PlanText.nextDeparture(deps, emptyMap(), s(7, 40)))
+        assertEquals(s(7, 46), PlanText.nextDeparture(deps, mapOf(s(7, 43) to s(7, 46)), s(7, 40)))
+        assertEquals(s(7, 51), PlanText.nextDeparture(deps, emptyMap(), s(7, 40), cancelledS = setOf(s(7, 43))))
+        assertEquals(null, PlanText.nextDeparture(deps, emptyMap(), s(8, 0)))
+    }
+
+    @Test
     fun `a route goes home, to work or elsewhere, by its name`() {
         assertEquals(RouteOption.Goes.WORK, RouteText.goes("To work"))
         assertEquals(RouteOption.Goes.HOME, RouteText.goes(" from Work "))

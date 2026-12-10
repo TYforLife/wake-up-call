@@ -68,8 +68,7 @@ Taps count from the launcher icon.
 ### 5. At the stop, waiting (Now, riding, before the bus)
 - **Today:** the trip map and "Get off at" from the first second. The coming bus shows on the map (G8).
 - **Change:** until you board, the sheet's big line is the wait: "866 in 3 min", with the walk if you're still
-  walking. Then it turns into "Get off at". The coming bus is already on this map (G8); Now's idle map gets it here
-  too, from the same AT vehicle feed.
+  walking. Then it turns into "Get off at". The coming bus is already on this map (G8).
 
 ### 6. On the bus, dozing
 - **Today:** good (map, sheet, notification, lock screen). Keep it.

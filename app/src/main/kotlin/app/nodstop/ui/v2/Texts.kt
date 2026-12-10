@@ -80,6 +80,8 @@ object TripSheetText {
         val skip = if (s.pickedPast > 0 && first >= 0 && (s.phase == Phase.WAITING || s.phase == Phase.RIDING)) {
             "Started past ${t.legNames[t.legIndex - 1]}" to "Start at ${t.legNames[first]}"
         } else null
+        // Waiting for a bus whose next run is known (docs/design/user-path.md step 5): the wait is the big line.
+        val due = t.waitNextMs?.takeIf { waiting && bus != null }
         return withSkip(when {
             gpsLost -> TripSheetUi(
                 eyebrow = "Get off at", stop = stop,
@@ -87,6 +89,13 @@ object TripSheetText {
                 figureMuted = true,
                 alarm = alarmAt?.let { "GPS lost. Alarm at $it at the latest." } ?: "GPS lost.",
                 alarmDanger = true, action = "I'm off this $v",
+            )
+            due != null -> TripSheetUi(
+                eyebrow = "Waiting for the $bus", stop = PlanText.wait(((due - nowMs) / 1000).toInt(), clock(due)),
+                figure = nextBus ?: "", figureMuted = true,
+                alarm = "Get off at $stop. Alarm set until you're on it.", alarmDanger = false,
+                action = if (transfer) "Skip this $v" else "I'm off this $v",
+                otherWays = OTHER_WAYS.takeIf { PlanText.offersOtherWays(nextBus) },
             )
             transfer -> TripSheetUi(
                 eyebrow = "Off at ${t.legNames[t.legIndex - 1]} · next stop", stop = stop,
@@ -640,6 +649,21 @@ object RingWeekText {
             else -> "$inWindow of ${leads.size} rang 30–60 s before your stop"
         }
         return SleepUi(title, line)
+    }
+}
+
+/** The card on Now after a trip (docs/design/user-path.md step 9). */
+object AfterTripText {
+    const val RATE = "How was the ring timing?"
+
+    /** The timing, as three buttons: what each says, and what the trip log keeps. */
+    val RATINGS = listOf("Too early" to "too_early", "Good" to "good", "Too late" to "too_late")
+
+    /** "You slept 23 min" when the trip counted a minute or more; else "Your last trip", or the rating's question alone. */
+    fun headline(sleptMs: Long?, verdicts: Boolean): String = when {
+        sleptMs != null && sleptMs >= 60_000 -> "You slept ${SleepText.duration(sleptMs)}"
+        verdicts -> "Your last trip"
+        else -> RATE
     }
 }
 

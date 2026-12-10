@@ -162,7 +162,7 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
     val speaker by app.settings.speakerLastResort.collectAsState()
     var verdictTick by remember { mutableIntStateOf(0) }
     // Read off the main thread: a long ride's log is thousands of lines.
-    val lastTrip by produceState<Pair<String, List<VerdictLine>>?>(null, resumeTick, stopTick, verdictTick) {
+    val lastTrip by produceState<LastTrip?>(null, resumeTick, stopTick, verdictTick) {
         value = withContext(Dispatchers.IO) { lastTripVerdict() }
     }
     // Each route's bus and its next two, "866 7:43, 7:51" (BACKLOG F8), redrawn each minute.
@@ -226,7 +226,8 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
         notReady = notReady,
         interruptedAlarm = persisted?.let { app.scheduler.scheduledAtMs?.let(::hm) ?: "" },
         rate = rating?.legs?.map { (leg, name) -> RateLeg(leg, name) }.orEmpty(),
-        lastTrip = lastTrip?.second.orEmpty(),
+        lastTrip = lastTrip?.lines.orEmpty(),
+        lastSleptMs = lastTrip?.sleptMs,
         sleep = sleep,
         rings = rings,
         startWarning = phone?.let { StartText.warning(it.batteryPct, it.charging, it.powerSave, earbuds, speaker) },
@@ -263,7 +264,7 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
                 }
             },
             sendReport = { reportMissedAlarm(ctx) },
-            dismissLastTrip = { lastTrip?.first?.let { app.settings.setVerdictSeen(it) }; verdictTick++ },
+            dismissLastTrip = { lastTrip?.file?.let { app.settings.setVerdictSeen(it) }; verdictTick++ },
             demo = {
                 if (Readiness.canStartTrip(ctx)) {
                     app.settings.setDemoSeen()
@@ -346,8 +347,11 @@ private fun ringsThisWeek(): SleepUi? {
     return RingWeekText.of(App.instance.traces.ringOutcomes(monday.atStartOfDay(zone).toInstant().toEpochMilli()))
 }
 
-/** The last trip's log and what it says about each alarm, unless dismissed or a trip is still saved (PLAN A0). */
-private fun lastTripVerdict(): Pair<String, List<VerdictLine>>? {
+/** The last trip's log ([file]), what it says about each alarm ([lines]), and how long you slept on it. */
+private class LastTrip(val file: String, val lines: List<VerdictLine>, val sleptMs: Long?)
+
+/** The last trip, unless dismissed or a trip is still saved (PLAN A0). */
+private fun lastTripVerdict(): LastTrip? {
     val app = App.instance
     if (TripService.status.value != null || app.trips.load() != null) return null
     val f = app.traces.lastTripFile() ?: return null
@@ -358,7 +362,8 @@ private fun lastTripVerdict(): Pair<String, List<VerdictLine>>? {
     // Each stop's alarm, then what the trip used of the battery (BACKLOG F48).
     // Why Android closed the app during it, if it did (review list #22).
     val clock: (Long) -> String = { ms -> java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalTime().let { TripSheetText.hm(it.hour, it.minute) } }
-    return f.name to TripVerdict.of(events).takeIf { it.isNotEmpty() }?.let { it + TripVerdict.exits(events, clock) + listOfNotNull(TripVerdict.battery(events)) }.orEmpty()
+    val verdict = TripVerdict.of(events).takeIf { it.isNotEmpty() }?.let { it + TripVerdict.exits(events, clock) + listOfNotNull(TripVerdict.battery(events)) }.orEmpty()
+    return LastTrip(f.name, verdict, Sleep.ride(lines.asSequence())?.sleptMs)
 }
 
 @Composable

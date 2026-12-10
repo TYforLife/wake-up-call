@@ -107,6 +107,8 @@ class ScreensV2ScreenshotTest {
                         app.nodstop.alarm.VerdictLine("Central Station", "Rang at Central Station", "Buzzed · screen on", false),
                         app.nodstop.alarm.VerdictLine("Harbour St", "Rang at Harbour St", "May not have buzzed: phone on Mute without access", true),
                     ),
+                    lastSleptMs = 23 * 60_000L,
+                    rate = listOf(RateLeg(1, "Harbour St")),
                 ),
                 NowActions(), flatMap,
             )
