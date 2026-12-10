@@ -64,6 +64,8 @@ data class NowIdleUi(
     val startWarning: String? = null,
     /** "Leave in 4 min for the 7:42" (BACKLOG F43): the picked route's next bus, by its planned walk. */
     val leave: String? = null,
+    /** "See how it works": a 1-minute pretend ride that rings ([FirstRun.offersDemo]). */
+    val demo: Boolean = false,
 )
 
 class NowActions(
@@ -82,6 +84,8 @@ class NowActions(
     val otherWays: (String) -> Unit = {},
     /** Share this month's sleep as a card (BACKLOG F47). */
     val shareSleep: () -> Unit = {},
+    /** Start the pretend ride (BACKLOG F49). */
+    val demo: () -> Unit = {},
 )
 
 /** Now, idle: your likely route already picked, one Start (PLAN Run 8, M3). */
@@ -101,6 +105,10 @@ fun NowIdle(ui: NowIdleUi, a: NowActions, modifier: Modifier = Modifier) {
                 if (ui.notReady == 1) "1 thing to set up" else "${ui.notReady} things to set up",
                 "So the alarm always reaches you", subtitleDanger = true, onClick = a.fixSetup,
                 leading = { Icon(NIcons.Warn, null, tint = c.danger) }, trailing = { Chevron() },
+            )
+            if (ui.demo) ListRow(
+                "See how it works", "A 1-minute pretend ride that rings", onClick = a.demo,
+                leading = { Icon(NIcons.Bell, null, tint = c.fg) }, trailing = { Chevron() },
             )
             ui.interruptedAlarm?.let { at ->
                 ListRow(

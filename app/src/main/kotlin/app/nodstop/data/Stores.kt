@@ -460,6 +460,9 @@ class Settings(context: Context) {
     /** Setup was shown once (Continue or Not now): it isn't pushed again; Now's red row still leads there. */
     val setupSeen: Boolean get() = prefs.getBoolean(KEY_SETUP_SEEN, false)
     fun setSetupSeen() { prefs.edit().putBoolean(KEY_SETUP_SEEN, true).apply() }
+    /** "See how it works" was tried (BACKLOG F49): Now stops offering it. */
+    val demoSeen: Boolean get() = prefs.getBoolean(KEY_DEMO_SEEN, false)
+    fun setDemoSeen() { prefs.edit().putBoolean(KEY_DEMO_SEEN, true).apply() }
 
     val quietOffered: Boolean get() = prefs.getBoolean(KEY_QUIET_OFFERED, false)
     fun setQuietOffered() { prefs.edit().putBoolean(KEY_QUIET_OFFERED, true).apply() }
@@ -481,6 +484,7 @@ class Settings(context: Context) {
         const val KEY_ASK_TIMING = "ask_ring_timing"
         const val KEY_QUIET_OFFERED = "quiet_trip_offered"
         const val KEY_SETUP_SEEN = "setup_seen"
+        const val KEY_DEMO_SEEN = "demo_seen"
         const val KEY_VERDICT_SEEN = "verdict_seen"
         const val KEY_HOME = "place_home"
         const val KEY_RECENT_PLACES = "places_recent"

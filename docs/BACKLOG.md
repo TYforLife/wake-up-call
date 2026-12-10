@@ -353,6 +353,7 @@ Kept and built:
 Kept for later:
 - **F49. A pretend ride on first run** (for the public release, with F34): "See how it works: a 1-minute ride that
   rings", the simulated trip Debug already has, so a stranger believes it before trusting it with a real stop.
+  Built 2026-12-10: on Now until tried, only on a phone with no trip log.
 
 Dropped:
 - Merging Now's week and sleep rows into one: loses the "how early" and "this month" lines for one row saved.
