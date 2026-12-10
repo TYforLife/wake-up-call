@@ -228,7 +228,9 @@ class TripService : Service() {
             ACTION_START_SIM -> {
                 val km = intent.getDoubleExtra(EXTRA_SIM_KM, 6.0)
                 val kmh = intent.getDoubleExtra(EXTRA_SIM_KMH, 50.0)
-                val legs = listOf(
+                // The pretend ride (BACKLOG F49): one stop, so it ends once you're off; Debug's has a second.
+                val demo = intent.getBooleanExtra(EXTRA_SIM_DEMO, false)
+                val legs = if (demo) listOf(Leg(DEMO_STOP, SimulatedLocationSource.SIM_DEST)) else listOf(
                     Leg("Sim stop 1 (${fmt(km)} km at ${kmh.roundToInt()} km/h)", SimulatedLocationSource.SIM_DEST),
                     Leg(
                         "Sim stop 2 (${fmt(SimulatedLocationSource.LEG2_KM)} km further)",
@@ -236,7 +238,7 @@ class TripService : Service() {
                     ),
                 )
                 val sim = SimulatedLocationSource(SimulatedLocationSource.SIM_DEST, km, kmh, now)
-                begin(null, "Simulated trip", legs, 0, false, null, true, now, null, sim, simKm = km, simKmh = kmh)
+                begin(null, if (demo) "Pretend ride" else "Simulated trip", legs, 0, false, null, true, now, null, sim, simKm = km, simKmh = kmh)
             }
             ACTION_RESUME -> {
                 val old = app.trips.load()
@@ -783,6 +785,11 @@ class TripService : Service() {
         private const val EXTRA_FROM_LEG = "from_leg"
         private const val EXTRA_SIM_KM = "sim_km"
         private const val EXTRA_SIM_KMH = "sim_kmh"
+        private const val EXTRA_SIM_DEMO = "sim_demo"
+        /** The pretend ride (BACKLOG F49): 1 km out at 40 km/h, 90 s to the stop, so the alarm rings about a minute in. */
+        private const val DEMO_KM = 1.0
+        private const val DEMO_KMH = 40.0
+        const val DEMO_STOP = "Your pretend stop"
         private const val TICK_MS = 5_000L
         /** AT updates its feed at least every 30 s (DESIGN §2.8). */
         private const val LIVE_MS = 30_000L
@@ -816,6 +823,10 @@ class TripService : Service() {
 
         fun startSim(ctx: Context, km: Double, kmh: Double) = send(ctx, Intent(ctx, TripService::class.java)
             .setAction(ACTION_START_SIM).putExtra(EXTRA_SIM_KM, km).putExtra(EXTRA_SIM_KMH, kmh))
+
+        /** "See how it works" (BACKLOG F49): a 1-minute pretend ride to one stop, through the real alarm. */
+        fun startDemo(ctx: Context) = send(ctx, Intent(ctx, TripService::class.java)
+            .setAction(ACTION_START_SIM).putExtra(EXTRA_SIM_KM, DEMO_KM).putExtra(EXTRA_SIM_KMH, DEMO_KMH).putExtra(EXTRA_SIM_DEMO, true))
 
         /** After "I'm awake" on a ring that came from a cold start: continue the same leg. */
         fun resumeAfterColdRing(ctx: Context) = send(ctx, Intent(ctx, TripService::class.java).setAction(ACTION_RESUME))

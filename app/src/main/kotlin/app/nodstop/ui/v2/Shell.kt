@@ -189,6 +189,8 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
     val shareScope = rememberCoroutineScope()
     val sleep by produceState<SleepUi?>(null, resumeTick) { value = withContext(Dispatchers.IO) { sleepOnTheBus() } }
     val rings by produceState<SleepUi?>(null, resumeTick) { value = withContext(Dispatchers.IO) { ringsThisWeek() } }
+    // Any trip log at all, for "See how it works" (BACKLOG F49); not known yet: not offered, so it never flashes.
+    val anyTrip by produceState<Boolean?>(null, resumeTick) { value = withContext(Dispatchers.IO) { app.traces.lastTripFile() != null } }
     val startNow: (String) -> Unit = { id ->
         if (Readiness.canStartTrip(ctx)) TripService.startRoute(ctx, id) else go(Screen.Setup)
     }
@@ -204,6 +206,7 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
         rings = rings,
         startWarning = phone?.let { StartText.warning(it.batteryPct, it.charging, it.powerSave, earbuds, speaker) },
         leave = leave,
+        demo = FirstRun.offersDemo(app.settings.demoSeen, rode = anyTrip ?: true),
     )
     NowIdle(
         ui,
@@ -236,6 +239,13 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
             },
             sendReport = { reportMissedAlarm(ctx) },
             dismissLastTrip = { lastTrip?.first?.let { app.settings.setVerdictSeen(it) }; verdictTick++ },
+            demo = {
+                if (Readiness.canStartTrip(ctx)) {
+                    app.settings.setDemoSeen()
+                    TripService.startDemo(ctx)
+                    go(Screen.Trip)
+                } else go(Screen.Setup)
+            },
         ),
         Modifier.statusBarsPadding(),
     )

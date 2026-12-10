@@ -72,6 +72,13 @@ class SetupTextTest {
     }
 
     @Test
+    fun `see how it works - offered until tried, never once you've ridden (F49)`() {
+        assertEquals(true, FirstRun.offersDemo(demoSeen = false, rode = false))
+        assertEquals(false, FirstRun.offersDemo(demoSeen = true, rode = false), "tried it")
+        assertEquals(false, FirstRun.offersDemo(demoSeen = false, rode = true), "your own rides are the proof")
+    }
+
+    @Test
     fun `live buses - the Settings line and what a key check says`() {
         assertEquals("Off: add your AT key", SetupText.liveBuses(false))
         assertEquals("On, with your AT key", SetupText.liveBuses(true))

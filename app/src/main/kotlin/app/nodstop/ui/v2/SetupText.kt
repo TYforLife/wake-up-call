@@ -20,6 +20,12 @@ object FirstRun {
     /** After home and work: the permissions the alarm needs, if any are off and Setup was never shown. */
     fun afterHomeWork(setupSeen: Boolean, needsAttention: Boolean): Step =
         if (!setupSeen && needsAttention) Step.SETUP else Step.NONE
+
+    /**
+     * "See how it works" on Now (BACKLOG F49): a stranger believes it before trusting it with a real stop. Offered until
+     * tried, and never once there's a trip log on the phone ([rode]).
+     */
+    fun offersDemo(demoSeen: Boolean, rode: Boolean): Boolean = !demoSeen && !rode
 }
 
 object SetupText {
