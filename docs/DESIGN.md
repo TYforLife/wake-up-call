@@ -664,7 +664,8 @@ night, so the app doesn't flash another colour while it opens; its splash icon i
 screen of a first run opens with the icon and the name instead of Back, and one line on what the app does
 (`BrandRow`, `SetupText.WELCOME`).
 
-- **Setup** (`setup`): "Before your first ride", one list:
+- **Setup** (`setup`): "Before your first ride", "2 of 5 done" (`SetupText.progress`), one list as a checklist: each
+  row's number in a disc, a filled tick once allowed (docs/design/user-path.md step 2):
   - Notifications; Over the lock screen (full-screen intent); Exact alarms; Buzz on Mute (Do Not Disturb access);
     Location while riding.
   - An Alarm notifications row only when the alarm channel is turned off or down.
@@ -688,7 +689,9 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     Framed to you and the route; picking another route moves the map to it.
   - On the map: a **Where to?** search bar (Plan a trip, BACKLOG F25), and your week as chips: this month's sleep with
     the pūkeko asleep (a tap shares the card, BACKLOG F47), and this week's alarms.
-  - A sheet over the map, the greeting at its top.
+  - A sheet over the map (at most about three quarters of the screen; what's below scrolls), the greeting at its top,
+    then a red row when setup needs you and a row for a trip still on. With nothing to frame, the map opens on
+    Auckland's centre (`Region.centre`).
   - **See how it works** (BACKLOG F49), until tried and only while the phone has no trip log: a 1-minute pretend ride
     to one stop (`TripService.startDemo`: Debug's simulated bus, 1 km out at 40 km/h) through the real alarm path, so
     it rings like a real stop. Simulated: not learned from, not counted in the week's alarms.
@@ -697,7 +700,7 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     Each with its first bus's next one, biggest: "4 min" up to 30 min away, else "7:43", and under it "866 · then
     7:51"; with the AT key, the picked one's by AT's time, one small request a minute while Now is open ("· live",
     `PlanText.nextBus`, `AtLive.departures`).
-  - **Other ways for <route>** (BACKLOG F54), a link under the tiles: the selected route's other ways from here, leaving now: Plan a trip to where it goes
+  - **Other ways for <route>** (BACKLOG F54), a pill under the tiles: the selected route's other ways from here, leaving now: Plan a trip to where it goes
     (`PlanText.destination`: "To work" to Work, "From work" or "To home" to Home, else its last stop), the options
     folded like Google's list. Using one updates that route.
   - Above Start, about the phone (BACKLOG F52, `StartText`, read each time Now comes back): "Battery 12%: plug in if
@@ -715,7 +718,8 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - A red row ("1 thing to set up") when a required check is off.
   - A row for an interrupted trip, with its alarm time and Stop.
   - Starting the first trip offers to quiet other notifications.
-  - **After the trip, one card** (docs/design/user-path.md step 9, `AfterTripText`), at the top of the sheet: the
+  - **After the trip, one card** (docs/design/user-path.md step 9, `AfterTripText`), under the routes so the one you
+    picked stays in view: the
     pūkeko awake, and "You slept 23 min" (that trip's sleep, `Sleep.ride`), else "Your last trip".
     - **Last trip** (PLAN Run 10, A0, `TripVerdict`): one line per stop that had an alarm, read from the trip log,
       including rings that cold-started the app. Calm: "Rang at Harbour St · Buzzed · screen on". Red, with a
@@ -821,9 +825,12 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - Under it, the weather at the stop (BACKLOG F31): "Light rain, 14°" (`WeatherText`), from Open-Meteo, asked once
     with the stop's area rounded to 0.01° (about 1 km). Nothing when it doesn't answer; never on a test ring.
   - Then While you slept as plain rows (tap one to share it), then Done.
-- **Routes** (`routes`): **Plan a trip** (PLAN Run 13, T4), like Google's:
+- **Routes** (`routes`): a "Where to?" bar (the same as Now's), Departures, then your routes, each with where it goes in
+  a disc (a house, a bag; docs/design/user-path.md step 10). **Plan a trip** (PLAN Run 13, T4), like Google's:
   - From (Your location by default) and To, each with suggestions as you type: Home and Work, addresses, then AT
     stops. A swap button, and a **Leave now** chip: tap it for **Leave at** or **Arrive by** and a time.
+  - Google's map above the list once From and To are set (docs/design/user-path.md step 3): the first ride, as
+    Google shows its best one, else where you start and where you're going.
   - Rides from the bundled timetable (`Timetable`, `Planner`: RAPTOR, up to 3 buses): "7:38 → 8:20 · 42 min", bus
     chips "866 › 70", "Walk 4 min · Central Station at 7:42". Times are the timetable's, not live.
     - **Options, like Google's list** (BACKLOG F54, `Planner.planOptions`, `Planner.options`): rides that get on and
@@ -890,6 +897,8 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - With no routes yet, **Home and work** comes first (PLAN Run 13, T5): "Where's home?", "Where's work?" (an
     address, or "I'm home now"), then the ride to work (leaving now) and home (leaving work at 5 pm). Each step can
     be skipped, the ride steps too. Now's empty state opens it too, and Settings → Home and work changes them.
+    Before you type, each opens on Google's map (docs/design/user-path.md step 1): you as the pūkeko when the phone
+    knows where you are, else Auckland's centre (`Region.centre`), and home already pinned while you pick work.
   - **Privacy:** home and work are kept in the phone's settings only, never in a log, the repo or a share. The
     address text you type goes to Google's Places API (`GooglePlaces`, PLAN Run 16 G11: Autocomplete (New) with a
     session token, then the picked place's location only), else to the phone's own geocoder (`Geocoder`), both limited
@@ -904,7 +913,7 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - + makes "Route N" with Stop 1 and opens the map at once (PLAN Run 11, B1): save it and the route is ready. Back
     out and it's gone. No names to type.
 - **A route** (`route`):
-  - The name (tap to rename), then the stops on a line: a ring for an alarm, dashed for no alarm, red for not set,
+  - The name (tap to rename), Google's map of the route (`JourneyShape.ofRoute`, as on Now), then the stops on a line: a ring for an alarm, dashed for no alarm, red for not set,
     each with "Alarm 45 s before · within 250 m".
   - "Add stop 2" (up to 3) opens the map straight away; backing out without saving drops it. Stops are "Stop 1",
     "Stop 2" until you tap a name to change it. A route with one stop set is ready.
@@ -934,7 +943,8 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - Shared directions: a new route whose stops are the directions' waypoints and destination. The start is dropped:
     it's where you get on.
   - Receiving only (`ShareIn`).
-- **Settings** (`settings`):
+- **Settings** (`settings`): in three sections, Your commute, Waking you and Help, each row that opens with its icon
+  in a disc (docs/design/user-path.md step 11):
   - Home and work: the two places, and the steps to change them (PLAN Run 13).
   - Alarm sound: the chosen sound, and the list (§5 Ring ladder).
   - Live buses (BACKLOG F13): your own free AT API key, pasted once.

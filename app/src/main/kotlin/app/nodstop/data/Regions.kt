@@ -15,6 +15,8 @@ object Regions {
         val name: String, val operator: String, val welcome: String, val tagOff: String? = null, val hail: String? = null,
         /** How you ask the bus to stop: a sleeper who wakes in time but doesn't is still carried past (ideas round 3). */
         val bell: String? = null,
+        /** Its city centre: where a map with nothing on it yet opens (docs/design/user-path.md step 1). */
+        val centre: LatLng? = null,
     )
 
     val all = listOf(
@@ -22,6 +24,7 @@ object Regions {
             "Auckland · Tāmaki Makaurau", "Auckland Transport",
             "Kia ora, Auckland. Sleep on the bus: we'll wake you before your stop, and long before you move to Australia.",
             tagOff = "Tag off your HOP card", hail = "wave it down", bell = "Press the bell",
+            centre = LatLng(-36.8485, 174.7633),
         ),
     )
 

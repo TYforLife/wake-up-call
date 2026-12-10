@@ -26,6 +26,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Modifier
@@ -43,10 +47,21 @@ fun SetupScreen(rows: List<SetupRowUi>, samsung: Boolean, a: SetupActions, modif
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             ScreenTitle("Before your first ride")
             Lead("Allow these so the alarm always reaches you.")
+            Text(SetupText.progress(rows), style = NType.eyebrow, color = c.muted, modifier = Modifier.padding(top = 8.dp))
+            // A checklist (docs/design/user-path.md step 2): each row's number in a disc, a filled tick once allowed.
             rows.forEachIndexed { i, r ->
                 ListRow(
                     r.title, r.subtitle, divider = i < rows.lastIndex,
-                    trailing = { if (r.ok) Icon(NIcons.Check, "Allowed", tint = c.fg) else Pill("Allow", { a.allow(r.id) }) },
+                    leading = {
+                        Box(
+                            Modifier.size(32.dp).clip(CircleShape).background(if (r.ok) c.primary else c.fill),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (r.ok) Icon(NIcons.Check, "Allowed", tint = c.onPrimary, modifier = Modifier.size(18.dp))
+                            else Text("${i + 1}", style = NType.eyebrow, color = c.fg)
+                        }
+                    },
+                    trailing = { if (!r.ok) Pill("Allow", { a.allow(r.id) }) },
                 )
             }
             if (samsung) {
@@ -104,18 +119,24 @@ fun SettingsScreen(ui: SettingsUi, a: SettingsActions, modifier: Modifier = Modi
     Column(modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 12.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             ScreenTitle("Settings")
-            Spacer(Modifier.height(12.dp))
-            ListRow("Home and work", ui.homeWork, onClick = a.homeWork, trailing = { Chevron() })
+            // Sections, and each row that opens with its icon in a disc (docs/design/user-path.md step 11).
+            Spacer(Modifier.height(16.dp))
+            Eyebrow("Your commute")
+            ListRow("Home and work", ui.homeWork, onClick = a.homeWork, leading = { IconDisc(NIcons.Home) }, trailing = { Chevron() })
+            ListRow("Live buses", ui.liveBuses, onClick = a.liveBuses, leading = { IconDisc(NIcons.Routes) }, trailing = { Chevron() })
+            ListRow("Where Sleepers works", "Auckland, for now", divider = false, onClick = a.coverage, leading = { IconDisc(NIcons.Locate) }, trailing = { Chevron() })
+            Spacer(Modifier.height(20.dp))
+            Eyebrow("Waking you")
             // The sound and the bus-close buzz (F19) live on one screen: both named here so the buzz can be found.
-            ListRow("Alarm and buzzes", ui.sound, onClick = a.sound, trailing = { Chevron() })
-            ListRow("Live buses", ui.liveBuses, onClick = a.liveBuses, trailing = { Chevron() })
+            ListRow("Alarm and buzzes", ui.sound, onClick = a.sound, leading = { IconDisc(NIcons.Bell) }, trailing = { Chevron() })
+            ListRow("Important contacts", ui.contacts, onClick = a.contacts, leading = { IconDisc(NIcons.Person) }, trailing = { Chevron() })
             SwitchRow("Quiet other notifications", "While the screen is off, on a trip", ui.quiet, a.quiet)
             SwitchRow("Ring out loud after 60 s", "If vibration didn't wake you", ui.speaker, a.speaker)
-            SwitchRow("Ask how the timing was", "After each ring", ui.ask, a.ask)
-            ListRow("Important contacts", ui.contacts, onClick = a.contacts, trailing = { Chevron() })
-            ListRow("Report a missed alarm", "Shares the trip log, locations hidden", onClick = a.report, trailing = { Chevron() })
-            if (ui.liveOff) ListRow("Progress on the lock screen", "Optional, Android 16", trailing = { Pill("Allow", a.live) })
-            ListRow("Where Sleepers works", "Auckland, for now", divider = false, onClick = a.coverage, trailing = { Chevron() })
+            SwitchRow("Ask how the timing was", "After each ring", ui.ask, a.ask, divider = ui.liveOff)
+            if (ui.liveOff) ListRow("Progress on the lock screen", "Optional, Android 16", divider = false, trailing = { Pill("Allow", a.live) })
+            Spacer(Modifier.height(20.dp))
+            Eyebrow("Help")
+            ListRow("Report a missed alarm", "Shares the trip log, locations hidden", divider = false, onClick = a.report, leading = { IconDisc(NIcons.Warn) }, trailing = { Chevron() })
             // The about line closes the list, so it scrolls with it and never covers a row (docs/design/system/README.md
             // "Brand"): the stop data's credit, then the icon, the name, where it's made, the build. A long press opens Debug.
             Spacer(Modifier.height(24.dp))

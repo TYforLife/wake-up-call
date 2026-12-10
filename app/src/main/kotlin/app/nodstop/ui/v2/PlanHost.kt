@@ -1,5 +1,7 @@
 package app.nodstop.ui.v2
 
+import app.nodstop.data.Regions
+
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -376,6 +378,15 @@ fun PlanHost(
             skip = { skip?.invoke() },
         ),
         Modifier.statusBarsPadding().navigationBarsPadding(),
+        // The first ride on the map, as Google shows its best one; before there's one, where you start and where you go.
+        map = if (fromPos != null && toPos != null) { m ->
+            val first = rs?.firstOrNull()?.lead
+            val shape = remember(first, fromPos, toPos, i) {
+                if (first != null && i != null) JourneyShape.of(first, fromPos, toPos, { i.stops[it].pos }, { i.stops[it].name }, i::modeOf)
+                else JourneyShape.Shape(emptyList(), listOf(JourneyShape.Mark(fromPos, JourneyShape.Mark.Kind.START), JourneyShape.Mark(toPos, JourneyShape.Mark.Kind.END)))
+            }
+            JourneyMap(shape, LocalN.current, m)
+        } else null,
     )
     if (picking) TimeDialog(
         time, LocalTime.now().toSecondOfDay(),
@@ -443,6 +454,12 @@ fun HomeWorkHost(go: (Screen) -> Unit, back: () -> Unit) {
                     skip = { if (home) step = 1 else done() },
                 ),
                 Modifier.statusBarsPadding().navigationBarsPadding(),
+                // You (the pūkeko) and, picking work, home already on it; else the city.
+                map = { m ->
+                    val homePos = if (home) null else saved().first?.pos
+                    val shape = JourneyShape.Shape(emptyList(), listOfNotNull(homePos?.let { JourneyShape.Mark(it, JourneyShape.Mark.Kind.END, "Home") }))
+                    JourneyMap(shape, LocalN.current, m, me = here, fallback = Regions.here.centre)
+                },
             )
         }
         2, 3 -> {

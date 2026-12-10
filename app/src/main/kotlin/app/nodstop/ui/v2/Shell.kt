@@ -3,6 +3,7 @@ package app.nodstop.ui.v2
 import app.nodstop.data.AtLive
 import app.nodstop.data.Departures
 import app.nodstop.data.Planner
+import app.nodstop.data.Regions
 import app.nodstop.engine.CoordParser
 import app.nodstop.engine.LatLng
 import app.nodstop.data.TransitData
@@ -137,6 +138,30 @@ private fun goesTo(r: Route): PlaceUi? {
     return PlanText.destination(r.name, last, home, work)
 }
 
+/**
+ * A saved route as the map draws it (docs/design/user-path.md steps 4 and 10): each bus along its road from the
+ * timetable, worked out off the main thread; null until then, or with no route.
+ */
+@Composable
+fun rememberRouteShape(r: Route?): JourneyShape.Shape? {
+    val ctx = LocalContext.current
+    val shape by produceState<JourneyShape.Shape?>(null, r) {
+        val route = r ?: run { value = null; return@produceState }
+        val ix = TransitData.get(ctx)
+        val tt = TransitData.timetable(ctx)
+        value = withContext(Dispatchers.Default) {
+            JourneyShape.ofRoute(route, goesTo(route)?.pos) { i ->
+                val d = route.legs[i]
+                val bus = d.bus
+                val board = d.boardCoords?.let { CoordParser.parse(it) }
+                val alight = CoordParser.parse(d.coords)
+                if (ix == null || tt == null || bus == null || board == null || alight == null) null else Departures.road(ix, tt, bus, board, alight)
+            }
+        }
+    }
+    return shape
+}
+
 /** The phone's last known position, up to 10 minutes old (no GPS turned on for it); null without one. */
 private suspend fun lastPosition(ctx: android.content.Context): LatLng? = suspendCoroutine { c ->
     FusedLocationSource(ctx).lastKnown(10 * 60_000L) { c.resume(it?.pos) }
@@ -195,21 +220,7 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
         }
     }
     // The picked route on Now's map (docs/design/user-path.md step 4): each bus along its road from the timetable.
-    val shown = routes.firstOrNull { it.id == picked } ?: routes.firstOrNull()
-    val shape by produceState<JourneyShape.Shape?>(null, shown) {
-        val r = shown ?: run { value = null; return@produceState }
-        val ix = TransitData.get(ctx)
-        val tt = TransitData.timetable(ctx)
-        value = withContext(Dispatchers.Default) {
-            JourneyShape.ofRoute(r, goesTo(r)?.pos) { i ->
-                val d = r.legs[i]
-                val bus = d.bus
-                val board = d.boardCoords?.let { CoordParser.parse(it) }
-                val alight = CoordParser.parse(d.coords)
-                if (ix == null || tt == null || bus == null || board == null || alight == null) null else Departures.road(ix, tt, bus, board, alight)
-            }
-        }
-    }
+    val shape = rememberRouteShape(routes.firstOrNull { it.id == picked } ?: routes.firstOrNull())
     // Every trip log, read once each (BACKLOG F30): off the main thread.
     val shareScope = rememberCoroutineScope()
     val sleep by produceState<SleepUi?>(null, resumeTick) { value = withContext(Dispatchers.IO) { sleepOnTheBus() } }
@@ -276,7 +287,7 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
         map = { m ->
             // Below the floating search bar and chips at the top; above the sheet's rounded edge at the bottom.
             val pad = PaddingValues(top = 88.dp + with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }, bottom = 36.dp)
-            JourneyMap(shape ?: JourneyShape.Shape(emptyList(), emptyList()), LocalN.current, m, me = here, padding = pad)
+            JourneyMap(shape ?: JourneyShape.Shape(emptyList(), emptyList()), LocalN.current, m, me = here, padding = pad, fallback = Regions.here.centre)
         },
     )
     offerQuiet?.let { id ->

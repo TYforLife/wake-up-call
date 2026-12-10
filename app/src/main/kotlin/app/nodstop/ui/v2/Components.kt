@@ -244,6 +244,14 @@ fun MapChip(text: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? 
     }
 }
 
+/** A row's icon in a disc (docs/design/user-path.md, rule 2): with a chevron, the row reads as something to open. */
+@Composable
+fun IconDisc(icon: ImageVector, tint: Color = LocalN.current.fg) {
+    Box(Modifier.size(40.dp).clip(CircleShape).background(LocalN.current.fill), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
+    }
+}
+
 @Composable
 fun Chevron() {
     Icon(NIcons.Chevron, contentDescription = null, tint = LocalN.current.faint, modifier = Modifier.size(20.dp))

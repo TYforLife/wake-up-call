@@ -206,6 +206,7 @@ class ScreensV2ScreenshotTest {
                 "Set Hill Ave", canAddBus = true,
             ),
             RouteDetailActions(),
+            map = flatMap,
         )
     }
 
@@ -286,6 +287,7 @@ class ScreensV2ScreenshotTest {
                 ),
             ),
             PlanActions(),
+            map = flatMap,
         )
     }
 
@@ -322,7 +324,12 @@ class ScreensV2ScreenshotTest {
 
     /** The same first screen at night: the disc turns white and the mark black. */
     @Test fun home_night() = shot("home-night", dark = true) {
-        PlacePickScreen(PlacePickUi("Where's home?", SetupText.WELCOME, "", emptyList(), "I'm home now", brand = true), PlacePickActions())
+        PlacePickScreen(PlacePickUi("Where's home?", SetupText.WELCOME, "", emptyList(), "I'm home now", brand = true), PlacePickActions(), map = flatMap)
+    }
+
+    /** First run, before typing (user path, step 1): the map of the city, or of you. */
+    @Test fun home_map() = shot("home-map") {
+        PlacePickScreen(PlacePickUi("Where's home?", SetupText.WELCOME, "", emptyList(), "I'm home now", brand = true), PlacePickActions(), map = flatMap)
     }
 
     /** First run, step 2 (BACKLOG F34): work, the same screen as home. */
@@ -351,6 +358,7 @@ class ScreensV2ScreenshotTest {
                 canSkip = true,
             ),
             PlanActions(),
+            map = flatMap,
         )
     }
 }

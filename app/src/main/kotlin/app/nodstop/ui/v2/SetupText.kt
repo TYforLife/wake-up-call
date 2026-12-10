@@ -91,6 +91,12 @@ object SetupText {
 
     fun canContinue(rows: List<SetupRowUi>): Boolean = rows.all { it.ok }
 
+    /** Over Setup's list (docs/design/user-path.md step 2): "2 of 5 done", or "All done". */
+    fun progress(rows: List<SetupRowUi>): String {
+        val done = rows.count { it.ok }
+        return if (done == rows.size) "All done" else "$done of ${rows.size} done"
+    }
+
     /** "Mum, Daycare"; "None yet". */
     fun contacts(names: List<String>): String = if (names.isEmpty()) "None yet" else names.joinToString(", ")
 

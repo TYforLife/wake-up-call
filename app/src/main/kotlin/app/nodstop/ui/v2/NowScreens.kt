@@ -124,7 +124,7 @@ fun NowIdle(ui: NowIdleUi, a: NowActions, map: @Composable (Modifier) -> Unit, m
     val c = LocalN.current
     val selected = ui.routes.firstOrNull { it.id == ui.selectedId } ?: ui.routes.firstOrNull()
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val sheetMax = maxHeight * 0.64f
+        val sheetMax = maxHeight * 0.72f
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 map(Modifier.fillMaxSize())
@@ -148,7 +148,7 @@ fun NowIdle(ui: NowIdleUi, a: NowActions, map: @Composable (Modifier) -> Unit, m
             Sheet(Modifier.offsetUp(28).heightIn(max = sheetMax)) {
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     Text(ui.greeting, style = NType.eyebrow, color = c.muted, modifier = Modifier.padding(bottom = 4.dp))
-                    NowStatus(ui, a)
+                    NowAlerts(ui, a)
                     if (ui.routes.isEmpty()) {
                         Text("Where do you ride?", style = NType.rowBig, color = c.fg)
                         Lead("Add home and work, and ${Brand.NAME} finds your buses and every stop to wake you at.")
@@ -162,9 +162,15 @@ fun NowIdle(ui: NowIdleUi, a: NowActions, map: @Composable (Modifier) -> Unit, m
                             }
                         }
                         selected?.takeIf { it.problem == null }?.let { r ->
-                            LinkButton("Other ways for ${r.title}", { a.otherWays(r.id) })
+                            Row(Modifier.padding(top = 8.dp)) { Pill("Other ways for ${r.title}", { a.otherWays(r.id) }) }
                         }
                     }
+                    // Below your routes, so what you came for stays in view (docs/design/user-path.md step 9).
+                    if (ui.lastTrip.isNotEmpty() || ui.rate.isNotEmpty()) AfterTripCard(ui, a)
+                    if (ui.demo) ListRow(
+                        "See how it works", "A 1-minute pretend ride that rings", onClick = a.demo, divider = false,
+                        leading = { Icon(NIcons.Bell, null, tint = c.fg) }, trailing = { Chevron() },
+                    )
                 }
                 NowStart(ui, a, selected)
             }
@@ -172,18 +178,14 @@ fun NowIdle(ui: NowIdleUi, a: NowActions, map: @Composable (Modifier) -> Unit, m
     }
 }
 
-/** What needs you before a ride, at the top of the sheet: setup, a trip still on, the last trip, the rating. */
+/** What needs you before a ride, at the top of the sheet: setup, and a trip still on. */
 @Composable
-private fun NowStatus(ui: NowIdleUi, a: NowActions) {
+private fun NowAlerts(ui: NowIdleUi, a: NowActions) {
     val c = LocalN.current
     if (ui.notReady > 0) ListRow(
         if (ui.notReady == 1) "1 thing to set up" else "${ui.notReady} things to set up",
         "So the alarm always reaches you", subtitleDanger = true, onClick = a.fixSetup,
         leading = { Icon(NIcons.Warn, null, tint = c.danger) }, trailing = { Chevron() },
-    )
-    if (ui.demo) ListRow(
-        "See how it works", "A 1-minute pretend ride that rings", onClick = a.demo,
-        leading = { Icon(NIcons.Bell, null, tint = c.fg) }, trailing = { Chevron() },
     )
     ui.interruptedAlarm?.let { at ->
         ListRow(
@@ -191,7 +193,6 @@ private fun NowStatus(ui: NowIdleUi, a: NowActions) {
             trailing = { Pill("Stop", a.stopInterrupted) },
         )
     }
-    if (ui.lastTrip.isNotEmpty() || ui.rate.isNotEmpty()) AfterTripCard(ui, a)
 }
 
 /**
