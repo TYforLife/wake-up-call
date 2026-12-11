@@ -389,11 +389,11 @@ class TextsTest {
 
     @Test
     fun `after the trip, the card leads with how long you slept (user path, step 9)`() {
-        assertEquals("You slept 23 min", AfterTripText.headline(23 * 60_000L, verdicts = true))
-        assertEquals("You slept 1 h 5 min", AfterTripText.headline(65 * 60_000L, verdicts = false))
-        assertEquals("Your last trip", AfterTripText.headline(30_000L, verdicts = true), "under a minute isn't sleep")
-        assertEquals("Your last trip", AfterTripText.headline(null, verdicts = true))
-        assertEquals(AfterTripText.RATE, AfterTripText.headline(null, verdicts = false), "only the rating left: its question")
+        assertEquals("You slept 23 min", AfterTripText.headline(23 * 60_000L))
+        assertEquals("You slept 1 h 5 min", AfterTripText.headline(65 * 60_000L))
+        assertEquals("Your last trip", AfterTripText.headline(30_000L), "under a minute isn't sleep")
+        assertEquals("Your last trip", AfterTripText.headline(null))
+        assertEquals("How was the timing at Harbour St?", AfterTripText.rate("Harbour St"))
         assertEquals(listOf("too_early", "good", "too_late"), AfterTripText.RATINGS.map { it.second }, "what the trip log keeps")
     }
 }

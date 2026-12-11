@@ -47,19 +47,6 @@ import app.nodstop.ui.Screen
 /** Most buses in one route (the old editor's limit; the commute's longest is three). */
 private const val MAX_BUSES = 3
 
-/** Routes: your routes as rows (mockup `routes`). */
-@Composable
-fun RoutesTab(go: (Screen) -> Unit) {
-    val app = App.instance
-    val routes by app.routes.routes.collectAsState()
-    val learned by app.learned.all.collectAsState()
-    RoutesList(
-        routes.map { r -> RouteText.row(r) { learned[Route.stopKey(it)] } },
-        RoutesActions(open = { go(Screen.Route(it)) }, add = { newRoute(go) }, find = { go(Screen.Plan()) }, homeWork = { go(Screen.HomeWork) }, board = { go(Screen.Board) }),
-        Modifier.statusBarsPadding(),
-    )
-}
-
 /**
  * A new route in two taps (PLAN Run 11, B1): + makes "Route N" with Stop 1 and opens the map at once. Save, and the
  * route is ready; back out, and it's gone. No names to type: tap one later to change it.

@@ -220,6 +220,12 @@ new, or repeats something, add it here in the same PR.
   as well and bench mark successful apps." Then "First plan the entire user path", then build. He wants pūkeko
   hints. The plan is `docs/design/user-path.md` (PLAN Run 17). Every screen about a place shows the map; every tap
   target must look tappable; the screen's button names what it does.
+- 2026-12-11, again on the experience: "I like the design but not so much of user experience… dont think anything
+  got improved. Change how the app feels and lands." He asked for several ideas wireframed across every user path,
+  iterated to a winner, then the full design built, "and do it correct this time. Dont need my permission for final
+  one. Ill review in post sight." So Run 17's layout pass wasn't enough: he judges how it feels, not what moved. The
+  pick, "Lights out", is `docs/design/lights-out.md` (PLAN Run 18): one screen with no tab bar, one card at a time,
+  one trust line, and a trip that is always at night. Don't add lines back to the landing; a new thing replaces one.
 
 ## Things he has decided; don't change them unless he asks
 - **Name: Sleepers**, with a capital S (2026-11-25). The name people see comes from `Brand.NAME`; `ArchitectureTest`

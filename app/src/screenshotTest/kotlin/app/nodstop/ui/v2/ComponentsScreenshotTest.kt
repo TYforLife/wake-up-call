@@ -61,9 +61,9 @@ class ComponentsScreenshotTest {
     }
 
     @Test fun choices() = shot("choices") {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChoiceTile(NIcons.Work, "To work", "Central Station, then Harbour St", true, {}, figure = "4 min", figureLine = "866 · then 7:51")
-            ChoiceTile(NIcons.Home, "From work", "3 buses · Hill Ave", false, {}, figure = "17:12", figureLine = "70")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RouteChip(NIcons.Work, "To work", true, {})
+            RouteChip(NIcons.Home, "From work", false, {})
         }
         Segmented(listOf("Auto", "150 m", "250 m", "400 m"), 2, {})
         Column {
@@ -81,9 +81,7 @@ class ComponentsScreenshotTest {
         )
     }
 
-    @Test fun hold_and_tabs() = shot("hold_and_tabs") {
+    @Test fun hold() = shot("hold") {
         HoldToStop(1_000, {}, shownProgress = 0.375f)
-        TabBar(Tab.NOW, live = true, onSelect = {})
-        TabBar(Tab.ROUTES, live = false, onSelect = {})
     }
 }

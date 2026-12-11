@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import app.nodstop.App
+import app.nodstop.data.Route
 import app.nodstop.alarm.AlarmSound
 import app.nodstop.alarm.Sounds
 import app.nodstop.data.AtLive
@@ -73,10 +74,12 @@ fun SetupHost(resumeTick: Int, done: () -> Unit) {
     )
 }
 
-/** Settings (mockup `settings`). */
+/** Routes and settings (docs/design/lights-out.md, "No tab bar"): one page, from ≡ on the landing or ⋯ on a trip. */
 @Composable
-fun SettingsTab(resumeTick: Int, go: (Screen) -> Unit) {
+fun MenuHost(resumeTick: Int, go: (Screen) -> Unit, back: () -> Unit) {
     val ctx = LocalContext.current
+    val routes by App.instance.routes.routes.collectAsState()
+    val learned by App.instance.learned.all.collectAsState()
     val s = App.instance.settings
     val quiet by s.dndDuringTrips.collectAsState()
     val speaker by s.speakerLastResort.collectAsState()
@@ -85,7 +88,9 @@ fun SettingsTab(resumeTick: Int, go: (Screen) -> Unit) {
     val refresh = remember { mutableIntStateOf(0) }
     val live = remember(resumeTick, refresh.intValue) { Readiness.checks(ctx).firstOrNull { it.id == Readiness.LIVE } }
     val fix = rememberFixer { refresh.intValue++ }
-    SettingsScreen(
+    MenuScreen(
+        routes.map { r -> RouteText.row(r) { learned[Route.stopKey(it)] } },
+        RoutesActions(open = { go(Screen.Route(it)) }, add = { newRoute(go) }, homeWork = { go(Screen.HomeWork) }, board = { go(Screen.Board) }),
         SettingsUi(quiet, speaker, ask, SetupText.contacts(vips), "Build ${BuildConfig.BUILD_NUMBER} · ${BuildConfig.GIT_SHA}", live?.ok == false,
             credits = remember { app.nodstop.data.TransitData.attribution(ctx) },
             homeWork = remember(resumeTick) { PlanText.homeWork(s.home?.title, s.work?.title) },
@@ -107,7 +112,8 @@ fun SettingsTab(resumeTick: Int, go: (Screen) -> Unit) {
             coverage = { go(Screen.Coverage) },
             liveBuses = { go(Screen.LiveBuses) },
         ),
-        Modifier.statusBarsPadding(),
+        back,
+        Modifier.statusBarsPadding().navigationBarsPadding(),
     )
 }
 

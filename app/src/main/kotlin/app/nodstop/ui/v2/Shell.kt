@@ -19,6 +19,14 @@ import app.nodstop.alarm.RingService
 import app.nodstop.trip.FusedLocationSource
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.LocalActivity
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -106,12 +114,49 @@ fun suggestedRoute(routes: List<Route>, history: List<RouteSuggest.Start>, cal: 
     )
 }
 
-/** Now, idle or riding (PLAN Run 8, M3), with its state. */
+/** How long the screen stays dark with "Sleep well." after Start, before the trip's map comes up under it. */
+private const val LIGHTS_OUT_MS = 1_400L
+
+/**
+ * The app's one screen (docs/design/lights-out.md): the landing with no trip, the trip at night from Start until it
+ * ends. Starting here turns the lights out: "Sleep well." on black for a moment, then the trip fades in under it.
+ */
 @Composable
 fun NowTab(resumeTick: Int, go: (Screen) -> Unit) {
     val trip by TripService.status.collectAsState()
     val t = trip
-    if (t == null) NowIdleTab(resumeTick, go) else NowRidingTab(t, go)
+    var wasIdle by remember { mutableStateOf(t == null) }
+    var lightsOut by remember { mutableStateOf<LandText.LightsOut?>(null) }
+    var showLightsOut by remember { mutableStateOf(false) }
+    LaunchedEffect(t == null) {
+        if (t != null && wasIdle) {
+            lightsOut = LandText.lightsOut(t.routeName, t.legNames)
+            showLightsOut = true
+            kotlinx.coroutines.delay(LIGHTS_OUT_MS)
+            showLightsOut = false
+        }
+        wasIdle = t == null
+    }
+    if (t == null) NowIdleTab(resumeTick, go)
+    else NodstopV2Theme(dark = true) {
+        NightSystemBars()
+        Box(Modifier.fillMaxSize()) {
+            NowRidingTab(t, go)
+            AnimatedVisibility(showLightsOut, enter = EnterTransition.None, exit = fadeOut(tween(700))) {
+                lightsOut?.let { LightsOutScreen(it) }
+            }
+        }
+    }
+}
+
+/** White status and navigation bar icons while the screen is at night; back to following the phone after. */
+@Composable
+private fun NightSystemBars() {
+    val activity = LocalActivity.current as? ComponentActivity ?: return
+    DisposableEffect(activity) {
+        activity.enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        onDispose { activity.enableEdgeToEdge() }
+    }
 }
 
 /**
@@ -194,16 +239,16 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
     // With the AT key, the picked route's bus by AT's times (review list #29): one small request a minute while Now
     // is open, only its next runs' trip ids sent.
     val atKey by app.settings.atKey.collectAsState()
-    // "Leave in 4 min for the 7:42" for the picked route (BACKLOG F43), from its planned walk, with the same times,
+    // "Leave in 4 min" for the picked route (BACKLOG F43), from its planned walk, with the same times,
     // only while the phone's last known position is where that walk starts.
-    var leave by remember { mutableStateOf<String?>(null) }
+    var leave by remember { mutableStateOf<LeaveUi?>(null) }
     // Where you are, for the map on Now and "Leave in": the last known position, with no GPS turned on for it.
     var here by remember { mutableStateOf<LatLng?>(null) }
     val nextBuses by produceState(emptyMap<String, NextBusUi>(), routes, resumeTick, picked, atKey) {
         while (true) {
             val nowS = java.time.LocalTime.now().toSecondOfDay()
             val live = atKey?.let { k -> routes.firstOrNull { it.id == picked }?.let { r -> liveFirstLeg(ctx, k, r, nowS) } }
-            var leaveLine: String? = null
+            var leaveLine: LeaveUi? = null
             val at = lastPosition(ctx)
             here = at
             value = routes.mapNotNull { r ->
@@ -232,7 +277,9 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
     }
     val ui = NowIdleUi(
         greeting = Greeting.of(cal.get(Calendar.HOUR_OF_DAY)),
-        routes = routes.map { RouteOption(it.id, it.name, routeSubtitle(it), RouteText.problem(it), RouteText.goes(it.name), nextBuses[it.id]) },
+        routes = routes.map {
+            RouteOption(it.id, it.name, routeSubtitle(it), RouteText.problem(it), RouteText.goes(it.name), nextBuses[it.id], it.legs.map { l -> l.name })
+        },
         selectedId = picked,
         notReady = notReady,
         interruptedAlarm = persisted?.let { app.scheduler.scheduledAtMs?.let(::hm) ?: "" },
@@ -264,6 +311,8 @@ private fun NowIdleTab(resumeTick: Int, go: (Screen) -> Unit) {
             skipRating = { app.settings.setPendingRating(null) },
             // No routes yet: home and work by address (PLAN Run 13, T5).
             addRoute = { go(Screen.HomeWork) },
+            openRoute = { go(Screen.Route(it)) },
+            menu = { go(Screen.Menu) },
             whereTo = { go(Screen.Plan()) },
             // A saved route's other ways from here (BACKLOG F54): Plan a trip to where it goes, updating it when used.
             otherWays = { id -> routes.firstOrNull { it.id == id }?.let { r -> go(Screen.Plan(to = goesTo(r), routeName = r.name)) } },
@@ -458,6 +507,7 @@ private fun NowRidingTab(t: TripService.TripUi, go: (Screen) -> Unit) {
         onAction = { TripService.instance?.skipLeg() },
         onRecentre = { recentre++ },
         onStopTrip = { confirmStop = true },
+        onMenu = { go(Screen.Menu) },
         onShare = {
             // One line of text, sent only where you choose (BACKLOG F16): never a position or a link.
             val bus = routes.firstOrNull { it.name == t.routeName }?.legs?.getOrNull(t.legIndex)?.bus
@@ -521,22 +571,6 @@ fun StopTripDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
         confirmButton = { TextButton(onClick = { onDismiss(); onConfirm() }) { Text("Stop trip", color = LocalN.current.danger) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
-}
-
-/** The three tabs, with the tab bar at the bottom (PLAN Run 8, M2). */
-@Composable
-fun TabbedShell(tab: Tab, onTab: (Tab) -> Unit, resumeTick: Int, go: (Screen) -> Unit) {
-    val trip by TripService.status.collectAsState()
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (tab) {
-                Tab.NOW -> NowTab(resumeTick, go)
-                Tab.ROUTES -> RoutesTab(go)
-                Tab.SETTINGS -> SettingsTab(resumeTick, go)
-            }
-        }
-        Box(Modifier.navigationBarsPadding()) { TabBar(tab, trip != null, onTab) }
-    }
 }
 
 /** Earbuds in right now, kept up to date as they connect and disconnect (review list #34). */

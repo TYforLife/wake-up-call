@@ -24,8 +24,9 @@ object NIcons {
     }
 
     val Now = icon("now", 1.8f, listOf(circle(12f, 12f, 8f)), listOf(circle(12f, 12f, 2.5f)))
+    /** ≡ on the landing: Routes and settings. */
+    val Menu = icon("menu", 2f, listOf("M4 7h16M4 12h16M4 17h16"))
     val Routes = icon("routes", 1.8f, listOf(circle(6f, 18f, 2f), circle(18f, 6f, 2f), "M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"))
-    val Settings = icon("settings", 1.8f, listOf("M4 7h10M18 7h2M4 17h4M12 17h8", circle(16f, 7f, 2f), circle(10f, 17f, 2f)))
     val Chevron = icon("chevron", 2f, listOf("M9 6l6 6-6 6"))
     val Back = icon("back", 2f, listOf("M15 6l-6 6 6 6"))
     val Bell = icon("bell", 1.8f, listOf("M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z", "M10 20a2 2 0 0 0 4 0"))

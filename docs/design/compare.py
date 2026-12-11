@@ -4,8 +4,9 @@ Usage:
     python3 docs/design/compare.py [SNAPSHOTS_DIR] [OUT_DIR]
 
 SNAPSHOTS_DIR defaults to app/src/test/snapshots (what `recordRoborazziDebug -Pscreenshots` writes);
-OUT_DIR defaults to build/compare. For each screen id in docs/design/screens.json it pairs
-docs/design/screens/<id>.png with <SNAPSHOTS_DIR>/v2_<id>.png and writes <OUT_DIR>/compare_<id>.png: the mockup
+OUT_DIR defaults to build/compare. For each screen id in docs/design/screens.json (v2) and docs/design/v3/screens.json
+(the "Lights out" round, docs/design/lights-out.md: its screens replace the v2 ones each lists) it pairs
+docs/design/screens/<id>.png (v3: docs/design/v3/<id>.png) with <SNAPSHOTS_DIR>/v2_<id>.png and writes <OUT_DIR>/compare_<id>.png: the mockup
 on the left, the app on the right, at the same height. Also writes <OUT_DIR>/index.md with a table of
 which screens are built, and exits 0 either way (it reports; CI decides). Needs Pillow.
 """
@@ -45,11 +46,14 @@ def main() -> int:
     snaps = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "app" / "src" / "test" / "snapshots"
     out_dir = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "build" / "compare"
     out_dir.mkdir(parents=True, exist_ok=True)
-    screens = json.loads((DESIGN / "screens.json").read_text())
+    v3 = json.loads((DESIGN / "v3" / "screens.json").read_text())
+    replaced = {r for s in v3 for r in s["replaces"]}
+    v2 = [s for s in json.loads((DESIGN / "screens.json").read_text()) if s["id"] not in replaced]
+    screens = [(s, DESIGN / "screens") for s in v2] + [(s, DESIGN / "v3") for s in v3]
     rows = ["| Screen | Built |", "| --- | --- |"]
     built = 0
-    for s in screens:
-        mock_path = DESIGN / "screens" / f"{s['id']}.png"
+    for s, folder in screens:
+        mock_path = folder / f"{s['id']}.png"
         shot_path = snaps / f"v2_{s['id']}.png"
         shot = Image.open(shot_path) if shot_path.exists() else None
         built += shot is not None

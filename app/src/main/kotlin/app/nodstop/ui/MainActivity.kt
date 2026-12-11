@@ -44,8 +44,8 @@ import app.nodstop.ui.v2.SoundsHost
 import app.nodstop.ui.v2.CoverageHost
 import app.nodstop.ui.v2.LiveBusesHost
 import app.nodstop.ui.v2.SubScreen
-import app.nodstop.ui.v2.Tab
-import app.nodstop.ui.v2.TabbedShell
+import app.nodstop.ui.v2.MenuHost
+import app.nodstop.ui.v2.NowTab
 
 sealed interface Screen {
     data object Home : Screen
@@ -69,6 +69,8 @@ sealed interface Screen {
     /** Shared from Google Maps (PLAN Run 12, C1). */
     data class Share(val text: String) : Screen
     data object Setup : Screen
+    /** Routes and settings, one page (docs/design/lights-out.md, "No tab bar"). */
+    data object Menu : Screen
     data object Contacts : Screen
     /** Settings → Alarm sound (BACKLOG 3). */
     data object Sounds : Screen
@@ -83,9 +85,10 @@ sealed interface Screen {
     /** Debug → Learn spike (docs/LEARN.md L0). */
     data object LearnSpike : Screen
 
-    /** Where Back goes: a stop goes back to its route; everything else to the tabs. */
+    /** Where Back goes: a stop to its route; what Routes and settings opens back to it; everything else to Now. */
     val parent: Screen? get() = when (this) {
         is Stop -> Route(routeId)
+        is Route, Contacts, Sounds, Board, Coverage, LiveBuses, Debug -> Menu
         else -> null
     }
 }
@@ -140,13 +143,11 @@ private fun AppRoot(
     pendingPlan: MutableState<app.nodstop.ui.v2.PlaceUi?>,
 ) {
     val ctx = LocalContext.current
-    // v2 (PLAN Run 8, M2): three tabs, plus the old screens as sub-screens until Run 9 replaces them.
-    var tab by remember { mutableStateOf(Tab.NOW) }
+    // One screen, Now (docs/design/lights-out.md), and the screens it opens on top of it.
     var sub by remember { mutableStateOf<Screen?>(null) }
     val go: (Screen) -> Unit = { s ->
         when (s) {
-            Screen.Home -> sub = null
-            Screen.Trip -> { sub = null; tab = Tab.NOW }
+            Screen.Home, Screen.Trip -> sub = null
             else -> sub = s
         }
     }
@@ -195,14 +196,14 @@ private fun AppRoot(
     }
 
     if (sub != null) BackHandler { sub = sub?.parent }
-    else if (tab != Tab.NOW) BackHandler { tab = Tab.NOW }
 
     // Ringing while the app is open: the alarm takes over this screen, no banner to hunt for.
     val ring by RingService.state.collectAsState()
     val s = sub
     val back = { sub = sub?.parent }
     when (s) {
-        null -> NodstopV2Theme { TabbedShell(tab, { tab = it }, resumeTick, go) }
+        null -> NodstopV2Theme { NowTab(resumeTick, go) }
+        Screen.Menu -> NodstopV2Theme { SubScreen { MenuHost(resumeTick, go, back) } }
         is Screen.Route -> NodstopV2Theme { SubScreen { RouteHost(s.routeId, go, back) } }
         is Screen.Stop -> NodstopV2Theme { SubScreen { StopHost(s.routeId, s.leg, s.fresh, back) } }
         Screen.Setup -> NodstopV2Theme { SubScreen { SetupHost(resumeTick, back) } }

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Start: lights out</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #000000; font-family: 'Roboto Flex', Roboto, sans-serif; color: #f5f5f5">
+  <svg aria-hidden="true" width="390" height="844" viewBox="0 0 390 844" style="position: absolute; left: 0; top: 0; opacity: 0.35"><rect width="390" height="844" fill="#242f3e"/><path d="M0 0 H170 C 140 70 70 110 0 120 Z" fill="#17263c"/><rect x="262" y="300" width="110" height="92" rx="10" fill="#263c3f"/><g fill="none" stroke="#38414e" stroke-linecap="round"><path d="M-10 262 L400 214" stroke-width="12"/><path d="M92 -10 L150 860" stroke-width="12"/><path d="M-10 430 L400 388" stroke-width="8"/><path d="M252 -10 L220 860" stroke-width="8"/><path d="M-10 640 L400 610" stroke-width="8"/><path d="M332 -10 L370 860" stroke-width="6"/><path d="M-10 176 L400 132" stroke-width="6"/></g><path d="M114 422 C 122 380 128 330 134 280 C 166 268 204 260 236 254 C 238 232 242 214 246 196" stroke="#8ab4f8" stroke-width="6" fill="none" stroke-linecap="round"/></svg>
+  <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.55)"></div>
+  <div style="position: absolute; left: 24px; right: 24px; top: 330px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; gap: 8px; align-items: center"><span style="width: 10px; height: 10px; border-radius: 50%; background: #ff6a33"></span><p style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; color: #9a9a9a">To work is on</p></div>
+    <p style="margin: 0; font-size: 34px; line-height: 40px; font-weight: 700; letter-spacing: -0.02em">Sleep well.</p>
+    <p style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 600">I’ll wake you before Central Station, then Harbour St.</p>
+  </div>
+  <p style="position: absolute; left: 24px; right: 24px; bottom: 40px; margin: 0; font-size: 15px; line-height: 20px; color: #9a9a9a">The screen fades to night as you tap Start. After about a second, the trip’s map and sheet come up underneath, still in night.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
