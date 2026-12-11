@@ -118,23 +118,26 @@ internal fun SleepersMap(
 /** How long a map may take to load before it says it didn't. */
 private const val MAP_LOAD_WAIT_MS = 10_000L
 
-/** Sleepers' marks as Google draws its own: discs, the blue dot and its heading beam. Made once per colours. */
+/**
+ * Sleepers' marks as Google draws its own: discs, the blue dot and its heading beam. Made once per colours, each on
+ * first use: Google's map draws marks only after it has started, and a mark made before then crashes the app.
+ */
 internal class MapIcons(ctx: Context, c: MapPalette.Colors, private val density: Float) {
     private val blue = c.me.toInt()
-    val stop: BitmapDescriptor = disc(5f, Color.WHITE, c.otherStop.toInt(), 2.5f)
-    val onOff: BitmapDescriptor = disc(6f, Color.WHITE, c.routeCasing.toInt(), 3f)
-    val wake: BitmapDescriptor = disc(6f, Color.WHITE, blue, 3f)
+    val stop: BitmapDescriptor by lazy { disc(5f, Color.WHITE, c.otherStop.toInt(), 2.5f) }
+    val onOff: BitmapDescriptor by lazy { disc(6f, Color.WHITE, c.routeCasing.toInt(), 3f) }
+    val wake: BitmapDescriptor by lazy { disc(6f, Color.WHITE, blue, 3f) }
     /** A stop the bus calls at on the way: Google's small white dot on the route. */
-    val busStop: BitmapDescriptor = disc(3f, Color.WHITE, c.routeCasing.toInt(), 1.5f)
-    val me: BitmapDescriptor = dot()
+    val busStop: BitmapDescriptor by lazy { disc(3f, Color.WHITE, c.routeCasing.toInt(), 1.5f) }
+    val me: BitmapDescriptor by lazy { dot() }
     /** You on the trip map (PLAN Run 16 G7): the pūkeko awake on foot, asleep in the bus's window, on the blue halo. */
-    val pukekoFoot: BitmapDescriptor = bird(ctx, R.drawable.ic_marker_foot)
-    val pukekoBus: BitmapDescriptor = bird(ctx, R.drawable.ic_marker_bus)
+    val pukekoFoot: BitmapDescriptor by lazy { bird(ctx, R.drawable.ic_marker_foot) }
+    val pukekoBus: BitmapDescriptor by lazy { bird(ctx, R.drawable.ic_marker_bus) }
     /** The bus coming for you (G8): a route-blue disc with a white bus. */
-    val bus: BitmapDescriptor = busIcon(c.route.toInt())
+    val bus: BitmapDescriptor by lazy { busIcon(c.route.toInt()) }
     /** A station or a wharf on your trip (BACKLOG F29): a dark blue disc with a white train or boat, as Google marks them. */
-    private val train: BitmapDescriptor = glyph(NIcons.TRAIN_STROKES, NIcons.TRAIN_FILLS, c.routeCasing.toInt())
-    private val ferry: BitmapDescriptor = glyph(NIcons.FERRY_STROKES, emptyList(), c.routeCasing.toInt())
+    private val train: BitmapDescriptor by lazy { glyph(NIcons.TRAIN_STROKES, NIcons.TRAIN_FILLS, c.routeCasing.toInt()) }
+    private val ferry: BitmapDescriptor by lazy { glyph(NIcons.FERRY_STROKES, emptyList(), c.routeCasing.toInt()) }
 
     /** The mark of a stop only trains or only ferries call at; null for a bus stop, which keeps its disc. */
     fun station(mode: Mode): BitmapDescriptor? = when (mode) {
@@ -142,7 +145,7 @@ internal class MapIcons(ctx: Context, c: MapPalette.Colors, private val density:
         Mode.FERRY -> ferry
         Mode.BUS -> null
     }
-    val beam: BitmapDescriptor = BitmapDescriptorFactory.fromBitmap(beamBitmap())
+    val beam: BitmapDescriptor by lazy { BitmapDescriptorFactory.fromBitmap(beamBitmap()) }
 
     private fun px(dp: Float) = dp * density
 
