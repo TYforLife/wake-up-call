@@ -62,8 +62,23 @@ need no new dependency. Prose here is the last resort, kept for things that need
 one case: record it in `docs/OWNER.md`, and don't turn it into a new hard rule unless he says it is one. Never
 loosen a check to get green. If a check is wrong, change it in its own commit and say why in the PR.
 
+**Bugs become checks** (Tae, 2026-12-11). Every bug we find and fix, whether Tae hit it on a bus, a review caught
+it or you found it, ships with:
+
+1. **A test that fails without the fix.** Prove it fails first: run it before the fix, or in CI when it can't run
+   here. Test what he saw, such as "the app opens", not only the line that changed.
+2. **A row in `docs/BUGS.md`**: the date, what he saw in his words, the cause, and the check, as `TestClass` or
+   `TestClass.test name`. `BugLedgerTest` fails if a listed check is renamed or deleted.
+3. **A `fix:` commit.** CI's "Every fix comes with its check" step fails a branch whose fix commits come without
+   a test and a `docs/BUGS.md` row.
+
+Then ask whether the same kind of bug can happen elsewhere. If one check can cover the whole class (every screen
+opens, every receiver is in the manifest), write that instead of one for this case.
+
 | Rule | Checked by |
 | --- | --- |
+| Bugs become checks: each fixed bug keeps a test that catches it | `BugLedgerTest`, `tools/fix_has_check.sh` (CI) |
+| The app opens through the launcher's activity | `LaunchTest` (CI, blocks the merge) |
 | 1. One ring path | `ArchitectureTest` (one `setAlarmClock`, no other exact or waking alarm, audio only in the ring service), `RingPathTest` |
 | 2. Dead-man's switch, 4. ring earlier | `InvariantPropertyTest` (also on the bus's road with a wrong timetable), `SkipPropertyTest` (a stop skipped at Start still rings), `DistanceWakeEdgeTest` and `UpdateLegsTest` (a distance wake never rings later than the 30 s minimum), engine scenario tests, `ReplayTest` |
 | A stop wakes you by a time or a distance along the bus's road, never a circle (DESIGN §2.6, §2.7) | `DistanceWakeTest`, `CourseTest`, `CourseRideTest`, `RouteTextTest` (`WakeChoice`), `ArchitectureTest` (no circle code) |
