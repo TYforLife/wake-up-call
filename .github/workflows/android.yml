@@ -25,6 +25,11 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Every fix comes with its check (CLAUDE.md "Bugs become checks")
+        if: github.ref != 'refs/heads/main'
+        run: |
+          git fetch --no-tags --filter=blob:none --unshallow origin +refs/heads/main:refs/remotes/origin/main
+          tools/fix_has_check.sh
       - name: Stop index script matches its fixture (PLAN Run 12)
         run: |
           python3 tools/gtfs_index.py --dir tools/testdata/gtfs --out build/gtfs-fixture
@@ -113,8 +118,8 @@ jobs:
           f=app/build/test-results/testDebugUnitTest/TEST-app.nodstop.data.RealWalkTest.xml
           if [ -f "$f" ]; then sed -n '/<system-out>/,/<\/system-out>/p' "$f"; else echo "no walking results"; fi
           python3 tools/walk_reference.py --explain app/build/footpaths/disagree.tsv || true
-      - name: Ring path on the JVM (PLAN Run 10, A2; a failure blocks the merge)
-        run: ./gradlew :app:testDebugUnitTest -Pscreenshots --tests '*RingPathTest' --console=plain
+      - name: Ring path and the app opening, on the JVM (PLAN Run 10, A2; docs/BUGS.md; a failure blocks the merge)
+        run: ./gradlew :app:testDebugUnitTest -Pscreenshots --tests '*RingPathTest' --tests '*LaunchTest' --console=plain
       - name: Screenshots (PLAN U0; never blocks the APK)
         id: shots
         continue-on-error: true

@@ -226,6 +226,9 @@ new, or repeats something, add it here in the same PR.
   one. Ill review in post sight." So Run 17's layout pass wasn't enough: he judges how it feels, not what moved. The
   pick, "Lights out", is `docs/design/lights-out.md` (PLAN Run 18): one screen with no tab bar, one card at a time,
   one trust line, and a trip that is always at night. Don't add lines back to the landing; a new thing replaces one.
+- 2026-12-11, after that build: "After update the app doesn't open..." Then, as a standing rule: "when a issue
+  occurs and we find it and fix it, we add it to the checks or rules." This is a hard rule: CLAUDE.md "Bugs become
+  checks", with the ledger in `docs/BUGS.md`. A fix without a test that catches it isn't finished.
 
 ## Things he has decided; don't change them unless he asks
 - **Name: Sleepers**, with a capital S (2026-11-25). The name people see comes from `Brand.NAME`; `ArchitectureTest`

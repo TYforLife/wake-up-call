@@ -22,7 +22,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
-class LaunchScreenshotTest {
+class LaunchTest {
     private val app: App get() = RuntimeEnvironment.getApplication() as App
 
     @Test
