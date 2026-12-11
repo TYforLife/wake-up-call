@@ -146,6 +146,8 @@ dependencies {
 // ArchitectureTest scans the whole repo (key files, manifests, workflows), not only the source sets. Declaring the repo as
 // an input means a cached test result can never hide a file committed since.
 tasks.withType<Test>().configureEach {
+    // A failure prints its whole stack trace in the CI log, as :engine and :brief do: the log is all a phone can read.
+    testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     inputs.files(
         rootProject.fileTree(rootDir) { exclude("**/build/**", ".gradle/**", ".git/**", ".kotlin/**", ".idea/**", "app/src/main/assets/gtfs/**") }
     ).withPropertyName("repoScannedByArchitectureTest").withPathSensitivity(PathSensitivity.RELATIVE)
