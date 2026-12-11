@@ -75,6 +75,7 @@ loosen a check to get green. If a check is wrong, change it in its own commit an
 | Target SDK 36, nothing copied off the phone (DESIGN §5) | `ArchitectureTest` |
 | Every map is Google's, and no Google key is in the repo (PLAN Run 16, Maps Platform Terms 3.2.3(e)) | `ArchitectureTest` |
 | The home screen widget keeps the notification's unlock rule and the v2 colours (DESIGN §5 Widget) | `WidgetResourcesTest`, `WidgetTextTest` |
+| One screen with no tab bar, one trust line, and every trip at night (docs/design/lights-out.md) | `ArchitectureTest`, `LandTextTest` |
 | Release key only in GitHub secrets, debug APK installs next to the Play build (DESIGN §6) | `ArchitectureTest` |
 | Android pitfalls (permissions, Compose, leaks) | `:app:lintDebug`, warnings as errors, baseline in `app/lint-baseline.xml` |
 

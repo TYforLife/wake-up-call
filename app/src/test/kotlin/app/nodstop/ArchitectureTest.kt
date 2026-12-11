@@ -215,6 +215,19 @@ class ArchitectureTest {
     }
 
     @Test
+    fun `one screen with no tab bar, and every trip at night (owner, 2026-12-11, docs-design-lights-out)`() {
+        val tabs = Regex("""\bTabBar\b|\bNavigationBar\(|\bTabRow\(|\benum class Tab\b""")
+        val hits = kt(app).flatMap { f -> code(f).filter { (_, l) -> tabs.containsMatchIn(l) }.map { (i, _) -> "${rel(f)}:${i + 1}" } }
+        assertTrue(hits.isEmpty(), "a tab bar at $hits: Now is the one screen, and Routes and settings is one page behind ≡")
+        val shell = File(app, "ui/v2/Shell.kt").readText()
+        val now = shell.substring(shell.indexOf("fun NowTab("), shell.indexOf("private fun NightSystemBars("))
+        assertTrue(
+            Regex("""NodstopV2Theme\(dark = true\)\s*\{\s*NightSystemBars\(\)[\s\S]*NowRidingTab\(""").containsMatchIn(now),
+            "the trip is always at night, from Start until it ends: NowTab draws NowRidingTab inside NodstopV2Theme(dark = true)",
+        )
+    }
+
+    @Test
     fun `one kind of link, without an underline (docs-design-system README)`() {
         val underlined = kt(app).filter { f -> code(f).any { (_, l) -> "TextDecoration.Underline" in l } }.map(::rel)
         assertTrue(underlined.isEmpty(), "underlined text at $underlined: a text action is LinkButton")

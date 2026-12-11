@@ -19,8 +19,14 @@ data class PlaceUi(
     enum class Kind { HERE, HOME, WORK, ADDRESS, STOP }
 }
 
-/** A route's next bus on its tile: the wait ("4 min") and the bus ("866 · then 7:51"). */
-data class NextBusUi(val wait: String, val bus: String)
+/**
+ * A route's next bus, for the landing card ([LandText.hero]): the bus ([route]), how far away it leaves ([waitS]), its
+ * time ([at], "7:42"), the one after ([then]), and whether [at] is AT's live time.
+ */
+data class NextBusUi(val route: String, val waitS: Int, val at: String, val then: String? = null, val live: Boolean = false)
+
+/** When to leave for the picked route's next bus (BACKLOG F43): in [minutes] (0: now), for the bus at [at]. */
+data class LeaveUi(val minutes: Int, val at: String, val live: Boolean = false)
 
 /** One ride in the list, like Google's: "7:42 → 8:20", "38 min", the buses, and how it starts. */
 data class RideUi(val times: String, val minutes: String, val buses: List<String>, val sub: String)
@@ -217,16 +223,14 @@ object PlanText {
     const val COUNTDOWN_S = 30 * 60
 
     /**
-     * A route's next bus as its tile shows it (docs/design/user-path.md step 4): the wait, biggest ("4 min", "Now", or
-     * "7:42" when it's more than [COUNTDOWN_S] away), and the bus with the one after ("866 · then 7:51", "· live" when
-     * the first is AT's time). Null for none, by the same rules as [nextBuses].
+     * A route's next bus and the one after, by AT's time where [liveS] has one (docs/design/lights-out.md, the landing
+     * card). Null for none, by the same rules as [nextBuses].
      */
     fun nextBus(bus: String, departuresS: List<Int>, nowS: Int, liveS: Map<Int, Int> = emptyMap()): NextBusUi? {
         val next = upcoming(departuresS, nowS, liveS).take(2)
         val first = next.firstOrNull() ?: return null
         val at = liveS[first] ?: first
-        val then = next.getOrNull(1)?.let { " · then ${clock(liveS[it] ?: it)}" }.orEmpty()
-        return NextBusUi(wait(at - nowS, clock(at)), bus + then + if (liveS.containsKey(first)) " · live" else "")
+        return NextBusUi(bus, at - nowS, clock(at), next.getOrNull(1)?.let { clock(liveS[it] ?: it) }, liveS.containsKey(first))
     }
 
     /** A bus [waitS] away, leaving at [at] ("7:42"): "Now" under a minute, "4 min" up to [COUNTDOWN_S], else [at]. */
@@ -287,18 +291,16 @@ object PlanText {
     }
 
     /**
-     * "Leave in 4 min for the 7:42" (BACKLOG F43): the first of [departuresS] (AT's time from [liveS] when it has one)
-     * you can still reach, walking [walkS] from where the route was planned and arriving [AT_STOP_EARLY_S] early;
-     * "Leave now for the 7:42" when it's time. Null without a walk or a bus in the next [LEAVE_AHEAD_S]. Words only.
+     * When to leave (BACKLOG F43): the first of [departuresS] (AT's time from [liveS] when it has one) you can still
+     * reach, walking [walkS] from where the route was planned and arriving [AT_STOP_EARLY_S] early, and the whole
+     * minutes until you must go (0: now). Null without a walk or a bus in the next [LEAVE_AHEAD_S].
      */
-    fun leaveIn(departuresS: List<Int>, liveS: Map<Int, Int>, walkS: Int?, nowS: Int): String? {
+    fun leaveIn(departuresS: List<Int>, liveS: Map<Int, Int>, walkS: Int?, nowS: Int): LeaveUi? {
         val walk = walkS ?: return null
         val (dep, leave) = departuresS.map { liveS[it] ?: it }.sorted()
             .map { it to it - walk - AT_STOP_EARLY_S }.firstOrNull { (_, leave) -> leave >= nowS - 30 } ?: return null
         if (leave - nowS > LEAVE_AHEAD_S) return null
-        val min = (leave - nowS) / 60
-        val live = if (liveS.values.contains(dep)) " · live" else ""
-        return if (min <= 0) "Leave now for the ${clock(dep)}$live" else "Leave in $min min for the ${clock(dep)}$live"
+        return LeaveUi(maxOf(0, (leave - nowS) / 60), clock(dep), liveS.values.contains(dep))
     }
 
     /**

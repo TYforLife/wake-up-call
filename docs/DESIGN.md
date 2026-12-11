@@ -643,7 +643,9 @@ Run 12. Google's content is never shown on another map, Maps Platform Terms 3.2.
 
 ### Screens
 
-v2 (PLAN Runs 8 and 9): three tabs, **Now**, **Routes**, **Settings** (`ui/v2/`). The design is in `docs/design/`;
+One screen, **Now** (PLAN Run 18, `docs/design/lights-out.md`): the landing with no trip, the trip at night from Start
+until it ends. **Routes and settings** is one page behind ≡ beside "Where to?" (and in ⋯ on a trip); there is no tab
+bar (`ArchitectureTest`). The screens are in `ui/v2/`; the design is in `docs/design/`;
 the colours are checked against `docs/design/tokens.v2.json` by `TokensTest`. It is black and white in the system
 font, with one black primary button per screen and plain lists with hairlines. The only colour is the orange accent
 (a trip is live) and red (a problem). The rules, the brand's included (the pūkeko, its colours, the two places inside
@@ -682,53 +684,66 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     is off. After that it opens from Now's red row, or when a trip can't start.
   - The optional checks are not here: Live trip progress is in Settings, and chat notification access is in
     Important contacts.
-- **Now, idle** (`now`, `now-empty`, `now-week`; docs/design/user-path.md step 4): the same shape as riding.
+- **Now, idle: the landing** (`now`, `now-leave`, `now-not-ready`, `now-route-problem`, `now-trip-on`, `now-empty`,
+  `now-week`, `now-last-trip`; docs/design/lights-out.md, "Land"): the same shape as riding.
   - A full-bleed Google map (`JourneyMap`) with you as the pūkeko on foot (the phone's last known position, no GPS
     turned on for it) and the picked route (`JourneyShape.ofRoute`): its walks, each bus along its road from the
     timetable (`Departures.road`; else on to off in a line), where you get on and off, and where it goes as the pin.
-    Framed to you and the route; picking another route moves the map to it.
-  - On the map: a **Where to?** search bar (Plan a trip, BACKLOG F25), and your week as chips: this month's sleep with
-    the pūkeko asleep (a tap shares the card, BACKLOG F47), and this week's alarms.
-  - A sheet over the map (at most about three quarters of the screen; what's below scrolls), the greeting at its top,
-    then a red row when setup needs you and a row for a trip still on. With nothing to frame, the map opens on
+    Framed to you and the route; picking another route moves the map to it. With nothing to frame, it opens on
     Auckland's centre (`Region.centre`).
-  - **See how it works** (BACKLOG F49), until tried and only while the phone has no trip log: a 1-minute pretend ride
-    to one stop (`TripService.startDemo`: Debug's simulated bus, 1 km out at 40 km/h) through the real alarm path, so
-    it rings like a real stop. Simulated: not learned from, not counted in the week's alarms.
-  - Your routes as tiles (`ChoiceTile`: a house for home, a bag for work), with the likely one picked (`RouteSuggest`:
-    the route you start most at about this time, ±2 h, on this kind of day; else the last started; else the first).
-    Each with its first bus's next one, biggest: "4 min" up to 30 min away, else "7:43", and under it "866 · then
-    7:51"; with the AT key, the picked one's by AT's time, one small request a minute while Now is open ("· live",
-    `PlanText.nextBus`, `AtLive.departures`).
-  - **Other ways for <route>** (BACKLOG F54), a pill under the tiles: the selected route's other ways from here, leaving now: Plan a trip to where it goes
-    (`PlanText.destination`: "To work" to Work, "From work" or "To home" to Home, else its last stop), the options
-    folded like Google's list. Using one updates that route.
-  - Above Start, about the phone (BACKLOG F52, `StartText`, read each time Now comes back): "Battery 12%: plug in if
-    you can" under 15% and not charging; "Power saving is on: GPS may be slower. The alarm still rings."; or both in
-    one line. Below that, "No earbuds: it'll only vibrate" while no earbuds are connected and the phone speaker is off
-    (review list #34; it follows them connecting and disconnecting). Words only: Start still starts.
-  - Above Start, with pūkeko footprints, for the picked route when Plan a trip knows its first walk (BACKLOG F43,
-    `PlanText.leaveIn`): "Leave in 4 min for the 7:42", the first bus you can still reach walking the planned walk and arriving a minute
-    early, by AT's time when there is one ("· live"); "Leave now for the 7:42" when it's time. Nothing when the next
-    is over 30 min away. Only while the phone's last known position (no GPS turned on for it) is within 200 m of
-    where that walk starts (`PlanText.atWalkStart`): anywhere else the time would be wrong (ideas round 4). Redrawn
-    each minute with the next buses. Words only.
-  - One button that names the route it starts: **Start To work**, with "Wakes you about 45 s before each stop" under
-    it. No routes yet: "Where do you ride?" and **Set up home and work**.
-  - A red row ("1 thing to set up") when a required check is off.
-  - A row for an interrupted trip, with its alarm time and Stop.
+  - On the map: a **Where to?** search bar (Plan a trip, BACKLOG F25) with **≡** (Routes and settings) beside it, and
+    your week as chips: this month's sleep with the pūkeko asleep (a tap shares the card, BACKLOG F47), and this
+    week's alarms.
+  - A sheet over the map (at most about three quarters of the screen) holding **one card at a time**, in this order:
+    a trip still on, the last trip until Done, the likely trip.
+  - **A trip still on**: a trip whose app was closed while its alarm is still set: the live dot, "A trip is still on",
+    "Alarm at 7:49", and **Stop trip** (confirmed).
+  - **The likely trip** (`LandText`):
+    - Your routes as chips when there are two or more (a house for home, a bag for work), the likely one picked
+      (`RouteSuggest`: the route you start most at about this time, ±2 h, on this kind of day; else the last started;
+      else the first).
+    - **One big line**, what to do next. Where the route's walk starts (the phone's last known position within 200 m
+      of it, `PlanText.atWalkStart`; anywhere else the time would be wrong, ideas round 4) and Plan a trip knows that
+      walk: "Leave in 4 min", or "Leave now", for the first bus you can still reach walking it and arriving a minute
+      early (BACKLOG F43, `PlanText.leaveIn`), with "For the 866 at 7:42" under it; nothing when that bus is over
+      30 min away. Elsewhere, the first bus's next run: "866 in 4 min" up to 30 min away, else "866 at 7:43", with
+      "Then 7:51" under it (`PlanText.nextBus`). With the AT key, the picked route's by AT's time, one small request
+      a minute while Now is open ("Live time", `AtLive.departures`). Redrawn each minute. With no bus known, the
+      route's name.
+    - **One trust line**, in this order: a required setup check that's off, in red, opening Setup ("1 thing to set
+      up so it always wakes you"); a route that can't start, in red ("Hill Ave needs a stop", `RouteText.problem`);
+      the phone (BACKLOG F52, `StartText`, read each time Now comes back): "Battery 12%: plug in if you can" under
+      15% and not charging, "Power saving is on: GPS may be slower. The alarm still rings.", or both, and "No
+      earbuds: it'll only vibrate" while none are connected and the phone speaker is off (review list #34; it follows
+      them connecting and disconnecting); else, with a tick, "Ready to wake you before Central Station, then Harbour
+      St". Words only: Start still starts.
+    - One button that names the route it starts: **Start To work**. A route that can't start: **Finish From work**,
+      which opens it.
+    - **Other ways** (BACKLOG F54), a link under it: the selected route's other ways from here, leaving now: Plan a
+      trip to where it goes (`PlanText.destination`: "To work" to Work, "From work" or "To home" to Home, else its
+      last stop), the options folded like Google's list. Using one updates that route.
+    - **See how it works** (BACKLOG F49), a link, until tried and only while the phone has no trip log: a 1-minute
+      pretend ride to one stop (`TripService.startDemo`: Debug's simulated bus, 1 km out at 40 km/h) through the real
+      alarm path, so it rings like a real stop. Simulated: not learned from, not counted in the week's alarms.
+    - No routes yet: "Where do you ride?" and **Set up home and work**.
   - Starting the first trip offers to quiet other notifications.
-  - **After the trip, one card** (docs/design/user-path.md step 9, `AfterTripText`), under the routes so the one you
-    picked stays in view: the
-    pūkeko awake, and "You slept 23 min" (that trip's sleep, `Sleep.ride`), else "Your last trip".
-    - **Last trip** (PLAN Run 10, A0, `TripVerdict`): one line per stop that had an alarm, read from the trip log,
-      including rings that cold-started the app. Calm: "Rang at Harbour St · Buzzed · screen on". Red, with a
-      one-tap Send (the hidden log and the ring report): "Didn't ring at Harbour St", "May not have buzzed: phone on
+  - **After the trip** (docs/design/lights-out.md, "Morning"; `AfterTripText`), the card in place of the likely trip
+    until Done: the pūkeko awake, the greeting, and "You slept 23 min" (that trip's sleep, `Sleep.ride`), else "Your
+    last trip".
+    - **Last trip** (PLAN Run 10, A0, `TripVerdict`): one line per stop that had an alarm, with a tick, read from the
+      trip log, including rings that cold-started the app. Calm: "Rang at Harbour St · Buzzed · screen on". Red, with
+      a one-tap Send (the hidden log and the ring report): "Didn't ring at Harbour St", "May not have buzzed: phone on
       Mute without access", or "The alarm screen didn't open". Neutral when you got off or stopped first.
-    - "How was the ring timing?": each stop not yet rated, with three big buttons (Too early, Good, Too late), one
-      tap per stop. Kept in the trip log as evidence; they don't change the alarm.
-    - Done clears the card.
-- **Now, riding** (`riding`, `riding-night`, `gps-lost`, `transfer`):
+    - "How was the timing at Harbour St?": each stop not yet rated, with three big buttons (Too early, Good, Too
+      late), one tap per stop. Kept in the trip log as evidence; they don't change the alarm.
+    - **Done** clears the card.
+- **Lights out** (`lights-out`): Start turns the screen black for about a second and a half: the live dot, "To work is
+  on", "Sleep well.", and "I'll wake you before Central Station, then Harbour St." (`LandText.lightsOut`). Then the
+  trip fades in under it. Only when the trip starts from the landing.
+- **Now, riding** (`riding`, `riding-waiting`, `riding-collapsed`, `riding-journey`, `riding-wake`, `gps-lost`,
+  `transfer`; docs/design/lights-out.md, "Ride"):
+  - **Always at night**, from Start until the trip ends, whatever the phone's theme: Google's night map, the true-black
+    sheet and white status bar icons (`NowTab`, `ArchitectureTest`). The sheet opens with the orange live dot.
   - A full-bleed Google map (PLAN Run 16; `SleepersMap`, `MapPalette`):
     - Google's own map, with its streets, places and bus stops. At night it uses Google's night map.
     - On the bus, the leg you're on is split where you are, like Google's directions: the road ridden fades to grey,
@@ -792,8 +807,9 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     - It's not the scheduled system alarm. While GPS is fine that's the dead-man's switch (§2), a few minutes ahead
       and pushed on with every fix.
     - With no time left known it says "Alarm set". With GPS lost it says the real "at the latest" time.
-  - One sheet over the map: "Get off at", the stop, "6 min · 2.3 km", "Alarm about 7:45 · stop ~7:46", and I'm off
-    this bus. The alarm is meant to come first. Woken at a distance it says so: "Alarm about 7:42 at 400 m · stop
+  - One sheet over the map: "Get off at", the stop, then **"Alarm about 7:45 · stop ~7:46" as the big line** with the
+    bell, "6 min · 2.3 km" small under it (no countdown to watch: OWNER.md, 2026-11-23), and I'm off this bus. The
+    alarm is meant to come first. Woken at a distance it says so: "Alarm about 7:42 at 400 m · stop
     ~7:46". On a bus Plan a trip knows: "On the 866 · 4 stops to" (`Status.stopsLeft`, from its road).
     - Waiting: "4.1 km · waiting for the bus". For a route made by Plan a trip, each stop also knows its bus and
       where you get on (`LegDraft.bus`, display only, never the alarm), so waiting says "871 due 7:43, then 7:51"
@@ -808,7 +824,7 @@ screen of a first run opens with the icon and the name instead of Back, and one 
       (the failsafe).
     - **It folds to one line** for more map (PLAN B3, `CompactSheetText`): "Harbour St · 6 min · alarm 7:45",
       with I'm off this bus. Drag it down or touch the map to fold it; drag it up or tap it to open it.
-  - Stop trip is in the ⋯ menu, and is confirmed.
+  - The ⋯ menu: Share my arrival, **Routes and settings**, and Stop trip, which is confirmed.
 - **The ring** (`ring`):
   - Black in both themes. "Wake up" (or "Urgent message"), then one line ("Harbour St in about 45 s", is close,
     passed, GPS, test).
@@ -825,8 +841,10 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - Under it, the weather at the stop (BACKLOG F31): "Light rain, 14°" (`WeatherText`), from Open-Meteo, asked once
     with the stop's area rounded to 0.01° (about 1 km). Nothing when it doesn't answer; never on a test ring.
   - Then While you slept as plain rows (tap one to share it), then Done.
-- **Routes** (`routes`): a "Where to?" bar (the same as Now's), Departures, then your routes, each with where it goes in
-  a disc (a house, a bag; docs/design/user-path.md step 10). **Plan a trip** (PLAN Run 13, T4), like Google's:
+- **Routes and settings** (`menu`; docs/design/lights-out.md, "No tab bar"): one page. **Your routes** first, each
+  with where it goes in a disc (a house, a bag; docs/design/user-path.md step 10), then New route and Departures; with
+  no routes yet, Home and work first. Then the settings (below). Back returns to it from what it opens.
+- **Plan a trip** (PLAN Run 13, T4), from "Where to?", like Google's:
   - From (Your location by default) and To, each with suggestions as you type: Home and Work, addresses, then AT
     stops. A swap button, and a **Leave now** chip: tap it for **Leave at** or **Arrive by** and a time.
   - Google's map above the list once From and To are set (docs/design/user-path.md step 3): the first ride, as
@@ -943,7 +961,7 @@ screen of a first run opens with the icon and the name instead of Back, and one 
   - Shared directions: a new route whose stops are the directions' waypoints and destination. The start is dropped:
     it's where you get on.
   - Receiving only (`ShareIn`).
-- **Settings** (`settings`): in three sections, Your commute, Waking you and Help, each row that opens with its icon
+- **Settings**, the second half of Routes and settings: in three sections, Waking you, Your commute and Help, each row that opens with its icon
   in a disc (docs/design/user-path.md step 11):
   - Home and work: the two places, and the steps to change them (PLAN Run 13).
   - Alarm sound: the chosen sound, and the list (§5 Ring ladder).

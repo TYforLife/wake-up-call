@@ -112,47 +112,63 @@ class SettingsActions(
     val liveBuses: () -> Unit = {},
 )
 
-/** Settings: six rows; everything technical is in Debug, behind a long press on the build line (PLAN Run 9, M6). */
+/**
+ * The settings, the second section of Routes and settings: your commute, waking you, help. Everything technical is in
+ * Debug, behind a long press on the build line (PLAN Run 9, M6).
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SettingsScreen(ui: SettingsUi, a: SettingsActions, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 12.dp)) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            ScreenTitle("Settings")
-            // Sections, and each row that opens with its icon in a disc (docs/design/user-path.md step 11).
-            Spacer(Modifier.height(16.dp))
-            Eyebrow("Your commute")
-            ListRow("Home and work", ui.homeWork, onClick = a.homeWork, leading = { IconDisc(NIcons.Home) }, trailing = { Chevron() })
-            ListRow("Live buses", ui.liveBuses, onClick = a.liveBuses, leading = { IconDisc(NIcons.Routes) }, trailing = { Chevron() })
-            ListRow("Where Sleepers works", "Auckland, for now", divider = false, onClick = a.coverage, leading = { IconDisc(NIcons.Locate) }, trailing = { Chevron() })
-            Spacer(Modifier.height(20.dp))
-            Eyebrow("Waking you")
-            // The sound and the bus-close buzz (F19) live on one screen: both named here so the buzz can be found.
-            ListRow("Alarm and buzzes", ui.sound, onClick = a.sound, leading = { IconDisc(NIcons.Bell) }, trailing = { Chevron() })
-            ListRow("Important contacts", ui.contacts, onClick = a.contacts, leading = { IconDisc(NIcons.Person) }, trailing = { Chevron() })
-            SwitchRow("Quiet other notifications", "While the screen is off, on a trip", ui.quiet, a.quiet)
-            SwitchRow("Ring out loud after 60 s", "If vibration didn't wake you", ui.speaker, a.speaker)
-            SwitchRow("Ask how the timing was", "After each ring", ui.ask, a.ask, divider = ui.liveOff)
-            if (ui.liveOff) ListRow("Progress on the lock screen", "Optional, Android 16", divider = false, trailing = { Pill("Allow", a.live) })
-            Spacer(Modifier.height(20.dp))
-            Eyebrow("Help")
-            ListRow("Report a missed alarm", "Shares the trip log, locations hidden", divider = false, onClick = a.report, leading = { IconDisc(NIcons.Warn) }, trailing = { Chevron() })
-            // The about line closes the list, so it scrolls with it and never covers a row (docs/design/system/README.md
-            // "Brand"): the stop data's credit, then the icon, the name, where it's made, the build. A long press opens Debug.
-            Spacer(Modifier.height(24.dp))
-            ui.credits?.let { Hint(it, Modifier.fillMaxWidth(), center = true) }
-            Column(
-                Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = a.debug).padding(vertical = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    BrandMark(24.dp)
-                    Text(Brand.NAME, style = NType.secondary.copy(fontWeight = FontWeight.SemiBold), color = LocalN.current.fg, modifier = Modifier.padding(start = 8.dp))
-                }
-                Hint("${SetupText.MADE_IN} · ${ui.build}", center = true)
-            }
+fun SettingsSection(ui: SettingsUi, a: SettingsActions) {
+    // Sections, and each row that opens with its icon in a disc (docs/design/user-path.md step 11).
+    Eyebrow("Waking you")
+    // The sound and the bus-close buzz (F19) live on one screen: both named here so the buzz can be found.
+    ListRow("Alarm and buzzes", ui.sound, onClick = a.sound, leading = { IconDisc(NIcons.Bell) }, trailing = { Chevron() })
+    ListRow("Important contacts", ui.contacts, onClick = a.contacts, leading = { IconDisc(NIcons.Person) }, trailing = { Chevron() })
+    SwitchRow("Quiet other notifications", "While the screen is off, on a trip", ui.quiet, a.quiet)
+    SwitchRow("Ring out loud after 60 s", "If vibration didn't wake you", ui.speaker, a.speaker)
+    SwitchRow("Ask how the timing was", "After each ring", ui.ask, a.ask, divider = ui.liveOff)
+    if (ui.liveOff) ListRow("Progress on the lock screen", "Optional, Android 16", divider = false, trailing = { Pill("Allow", a.live) })
+    Spacer(Modifier.height(20.dp))
+    Eyebrow("Your commute")
+    ListRow("Home and work", ui.homeWork, onClick = a.homeWork, leading = { IconDisc(NIcons.Home) }, trailing = { Chevron() })
+    ListRow("Live buses", ui.liveBuses, onClick = a.liveBuses, leading = { IconDisc(NIcons.Routes) }, trailing = { Chevron() })
+    ListRow("Where Sleepers works", "Auckland, for now", divider = false, onClick = a.coverage, leading = { IconDisc(NIcons.Locate) }, trailing = { Chevron() })
+    Spacer(Modifier.height(20.dp))
+    Eyebrow("Help")
+    ListRow("Report a missed alarm", "Shares the trip log, locations hidden", divider = false, onClick = a.report, leading = { IconDisc(NIcons.Warn) }, trailing = { Chevron() })
+    // The about line closes the list, so it scrolls with it and never covers a row (docs/design/system/README.md
+    // "Brand"): the stop data's credit, then the icon, the name, where it's made, the build. A long press opens Debug.
+    Spacer(Modifier.height(24.dp))
+    ui.credits?.let { Hint(it, Modifier.fillMaxWidth(), center = true) }
+    Column(
+        Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = a.debug).padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BrandMark(24.dp)
+            Text(Brand.NAME, style = NType.secondary.copy(fontWeight = FontWeight.SemiBold), color = LocalN.current.fg, modifier = Modifier.padding(start = 8.dp))
         }
+        Hint("${SetupText.MADE_IN} · ${ui.build}", center = true)
+    }
+}
+
+/**
+ * Routes and settings, one page behind ≡ on the landing and ⋯ while riding (docs/design/lights-out.md, "No tab bar"):
+ * your routes first, then the settings.
+ */
+@Composable
+fun MenuScreen(
+    routes: List<RouteRowUi>, ra: RoutesActions, settings: SettingsUi, sa: SettingsActions, back: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 12.dp)) {
+        TitleBar { IconCircle(NIcons.Back, "Back", back) }
+        ScreenTitle("Routes and settings")
+        Spacer(Modifier.height(8.dp))
+        RoutesSection(routes, ra)
+        Spacer(Modifier.height(20.dp))
+        SettingsSection(settings, sa)
     }
 }
 

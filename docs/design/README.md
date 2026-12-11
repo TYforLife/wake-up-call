@@ -2,6 +2,11 @@
 
 The rules every screen follows, the brand's included, are in `system/README.md`.
 
+The latest round, **Lights out** (PLAN Run 18, 2026-12-11), changed how the app lands and feels: one screen with no
+tab bar, one card at a time, and a trip that is always at night. Its decisions and screens are `lights-out.md`; its
+mockups are `v3/<id>.png` (rendered from the canvas's artboards in `v3/src/` by `v3/render.js`), and they replace the
+v2 mockups each lists in `v3/screens.json`.
+
 Redesigned from scratch after the owner's review of v1 ("hate the colours, the lack of simplicity and aesthetic").
 Inspiration only, from what the most-used apps share (maps, ride-hailing, messaging, the phone's clock and settings):
 

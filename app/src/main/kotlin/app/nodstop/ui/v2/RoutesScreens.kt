@@ -51,55 +51,38 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.nodstop.engine.Wake
 
-// ---- Routes (mockup `routes`) ----
+// ---- Your routes, the first section of Routes and settings ----
 
 class RoutesActions(
-    val open: (String) -> Unit = {}, val add: () -> Unit = {}, val find: () -> Unit = {}, val homeWork: () -> Unit = {},
-    val board: () -> Unit = {},
+    val open: (String) -> Unit = {}, val add: () -> Unit = {}, val homeWork: () -> Unit = {}, val board: () -> Unit = {},
 )
 
 /**
- * Your routes as rows, each with where it goes in a disc; a problem is the row's red second line (PLAN Run 9, M5).
- * Plan a trip is the same "Where to?" bar as Now's (docs/design/user-path.md step 10).
+ * Your routes as rows, each with where it goes in a disc; a problem is the row's red second line (PLAN Run 9, M5). Then
+ * a new route and Departures. No routes yet: home and work by address first (PLAN Run 13, T5).
  */
 @Composable
-fun RoutesList(rows: List<RouteRowUi>, a: RoutesActions, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 24.dp)) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            TitleBar {
-                Box(Modifier.weight(1f)) { ScreenTitle("Routes") }
-                IconCircle(NIcons.Plus, "Add a route", a.add)
-            }
-            // The quickest way to a route with all its stops (feedback round 4): search, or paste Google Maps directions.
-            MapSearchBar("Where to?", a.find, Modifier.padding(vertical = 8.dp))
-            // No routes yet: home and work by address sets up both commutes (PLAN Run 13, T5).
-            if (rows.isEmpty()) ListRow(
-                "Home and work", "Type two addresses: both commutes, every stop", onClick = a.homeWork,
-                leading = { IconDisc(NIcons.Home) }, trailing = { Chevron() },
-            )
-            ListRow(
-                "Departures", "Any stop's next buses", onClick = a.board,
-                leading = { IconDisc(NIcons.Clock) }, trailing = { Chevron() },
-            )
-            if (rows.isEmpty()) Lead("Add the buses you take, and where you get off.")
-            else Eyebrow("Your routes")
-            rows.forEachIndexed { i, r ->
-                val icon = when (RouteText.goes(r.title)) {
-                    RouteOption.Goes.HOME -> NIcons.Home
-                    RouteOption.Goes.WORK -> NIcons.Work
-                    RouteOption.Goes.ELSEWHERE -> NIcons.Routes
-                }
-                ListRow(
-                    r.title, r.subtitle, big = true, subtitleDanger = r.problem, divider = i < rows.lastIndex,
-                    onClick = { a.open(r.id) }, leading = { IconDisc(icon) }, trailing = { Chevron() },
-                )
-            }
+fun RoutesSection(rows: List<RouteRowUi>, a: RoutesActions) {
+    Eyebrow("Your routes")
+    if (rows.isEmpty()) ListRow(
+        "Home and work", "Type two addresses: both commutes, every stop", onClick = a.homeWork,
+        leading = { IconDisc(NIcons.Home) }, trailing = { Chevron() },
+    )
+    rows.forEach { r ->
+        val icon = when (RouteText.goes(r.title)) {
+            RouteOption.Goes.HOME -> NIcons.Home
+            RouteOption.Goes.WORK -> NIcons.Work
+            RouteOption.Goes.ELSEWHERE -> NIcons.Routes
         }
-        if (rows.isEmpty()) PrimaryButton("Add a route", a.add)
+        ListRow(
+            r.title, r.subtitle, subtitleDanger = r.problem,
+            onClick = { a.open(r.id) }, leading = { IconDisc(icon) }, trailing = { Chevron() },
+        )
     }
+    ListRow("New route", "Opens the map", onClick = a.add, leading = { IconDisc(NIcons.Plus) }, trailing = { Chevron() })
+    ListRow("Departures", "Any stop's next buses", divider = false, onClick = a.board, leading = { IconDisc(NIcons.Clock) }, trailing = { Chevron() })
 }
 
-// ---- A route (mockup `route`) ----
 
 data class RouteDetailUi(
     val name: String,

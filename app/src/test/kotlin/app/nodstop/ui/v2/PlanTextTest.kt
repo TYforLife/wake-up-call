@@ -148,16 +148,15 @@ class PlanTextTest {
     }
 
     @Test
-    fun `a route's tile counts its next bus down, then shows the clock (user path, step 4)`() {
+    fun `a route's next bus and the one after, AT's time first (the landing card)`() {
         fun s(h: Int, m: Int) = h * 3600 + m * 60
         val deps = listOf(s(7, 35), s(7, 43), s(7, 51))
-        assertEquals(NextBusUi("3 min", "866 · then 7:51"), PlanText.nextBus("866", deps, s(7, 40)))
-        assertEquals(NextBusUi("Now", "866 · then 7:51"), PlanText.nextBus("866", deps, s(7, 43) - 30))
-        assertEquals(NextBusUi("7:51", "866"), PlanText.nextBus("866", listOf(s(7, 51)), s(7, 10)), "more than 30 min away: the clock")
-        assertEquals(NextBusUi("30 min", "866"), PlanText.nextBus("866", listOf(s(7, 40)), s(7, 10)))
+        assertEquals(NextBusUi("866", 180, "7:43", "7:51"), PlanText.nextBus("866", deps, s(7, 40)))
+        assertEquals(NextBusUi("866", 30, "7:43", "7:51"), PlanText.nextBus("866", deps, s(7, 43) - 30))
+        assertEquals(NextBusUi("866", 41 * 60, "7:51"), PlanText.nextBus("866", listOf(s(7, 51)), s(7, 10)))
         // AT's time wins, a minute late still counting, and says so.
-        assertEquals(NextBusUi("6 min", "866 · then 7:51 · live"), PlanText.nextBus("866", deps, s(7, 40), mapOf(s(7, 43) to s(7, 46))))
-        assertEquals(NextBusUi("Now", "866 · then 7:51 · live"), PlanText.nextBus("866", deps, s(7, 44), mapOf(s(7, 43) to s(7, 43) + 30)))
+        assertEquals(NextBusUi("866", 360, "7:46", "7:51", live = true), PlanText.nextBus("866", deps, s(7, 40), mapOf(s(7, 43) to s(7, 46))))
+        assertEquals(NextBusUi("866", -30, "7:43", "7:51", live = true), PlanText.nextBus("866", deps, s(7, 44), mapOf(s(7, 43) to s(7, 43) + 30)))
         assertEquals(null, PlanText.nextBus("866", listOf(s(7, 35)), s(7, 40)))
     }
 

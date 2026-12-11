@@ -40,37 +40,36 @@ class ScreensV2ScreenshotTest {
     }
 
     private val routes = listOf(
-        RouteOption("work", "To work", "Central Station, then Harbour St", goes = RouteOption.Goes.WORK, next = NextBusUi("4 min", "866 · then 7:51")),
-        RouteOption("home", "From work", "3 buses · Hill Ave", goes = RouteOption.Goes.HOME, next = NextBusUi("17:12", "70")),
+        RouteOption(
+            "work", "To work", "Central Station, then Harbour St", goes = RouteOption.Goes.WORK,
+            next = NextBusUi("866", 4 * 60, "7:42", "7:51"), stops = listOf("Central Station", "Harbour St"),
+        ),
+        RouteOption(
+            "home", "From work", "3 buses · Hill Ave", goes = RouteOption.Goes.HOME,
+            next = NextBusUi("70", 12 * 60, "17:12", "17:24"), stops = listOf("Queen St", "Park Rd", "Hill Ave"),
+        ),
     )
 
-    @Composable
-    private fun withTabs(live: Boolean, tab: Tab = Tab.NOW, content: @Composable () -> Unit) {
-        Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxWidth()) { content() }
-            TabBar(tab, live, {})
-        }
-    }
+    /** Riding is always at night (docs/design/lights-out.md, "Ride"). */
+    private fun night(id: String, content: @Composable () -> Unit) = shot(id, dark = true, content)
 
-    private val riding = TripSheetUi("Get off at", "Harbour St", "6 min · 2.3 km", false, "Alarm about 7:45", false, "I'm off this bus")
+    private val riding = TripSheetUi("On the 866 ✓ · 4 stops to", "Harbour St", "6 min · 2.3 km", false, "Alarm about 7:45 · stop ~7:46", false, "I'm off this bus")
 
-    @Test fun now() = shot("now") { withTabs(false) { NowIdle(NowIdleUi("Good morning", routes, "work"), NowActions(), flatMap) } }
+    @Test fun now() = shot("now") { NowIdle(NowIdleUi("Good morning", routes, "work"), NowActions(), flatMap) }
 
     /** No routes yet: the map, "Where to?", and one button to set up home and work. */
-    @Test fun now_empty() = shot("now-empty") { withTabs(false) { NowIdle(NowIdleUi("Good morning", emptyList(), null), NowActions(), flatMap) } }
+    @Test fun now_empty() = shot("now-empty") { NowIdle(NowIdleUi("Good morning", emptyList(), null), NowActions(), flatMap) }
 
     /** Your week on the map: the pūkeko asleep beside your sleep, and the alarms that got through. */
     @Test fun now_week() = shot("now-week", dark = true) {
-        withTabs(false) {
-            NowIdle(
-                NowIdleUi(
-                    "Good evening", routes, "home", leave = "Leave in 4 min for the 17:12",
-                    sleep = SleepUi("You slept 14 h on the bus this month", "3 h 20 min this week"),
-                    rings = SleepUi("This week: 9 stops, all woken in time", "All rang 30–60 s before your stop"),
-                ),
-                NowActions(), flatMap,
-            )
-        }
+        NowIdle(
+            NowIdleUi(
+                "Good evening", routes, "home", leave = LeaveUi(4, "17:12"),
+                sleep = SleepUi("You slept 14 h on the bus this month", "3 h 20 min this week"),
+                rings = SleepUi("This week: 9 stops, all woken in time", "All rang 30–60 s before your stop"),
+            ),
+            NowActions(), flatMap,
+        )
     }
 
     /** The sleep card as it's shared (BACKLOG F47): the pūkeko asleep above this month's sleep. */
@@ -84,84 +83,88 @@ class ScreensV2ScreenshotTest {
     }
 
     @Test fun now_sleep() = shot("now-sleep") {
-        withTabs(false) {
-            NowIdle(
-                NowIdleUi("Good evening", routes, "home", sleep = SleepUi("You slept 14 h on the bus this month", "3 h 20 min this week · last ride 25 min")),
-                NowActions(), flatMap,
-            )
-        }
+        NowIdle(
+            NowIdleUi("Good evening", routes, "home", sleep = SleepUi("You slept 14 h on the bus this month", "3 h 20 min this week · last ride 25 min")),
+            NowActions(), flatMap,
+        )
     }
 
     // BACKLOG F52: low battery, above Start.
     @Test fun now_low_battery() = shot("now-low-battery") {
-        withTabs(false) { NowIdle(NowIdleUi("Good evening", routes, "home", startWarning = StartText.warning(12, charging = false, powerSave = false), leave = "Leave in 4 min for the 7:42 · live"), NowActions(), flatMap) }
+        NowIdle(NowIdleUi("Good evening", routes, "home", startWarning = StartText.warning(12, charging = false, powerSave = false), leave = LeaveUi(4, "7:42", live = true)), NowActions(), flatMap)
     }
-    @Test fun now_not_ready() = shot("now-not-ready") { withTabs(false) { NowIdle(NowIdleUi("Good morning", routes, "work", notReady = 1), NowActions(), flatMap) } }
+    @Test fun now_not_ready() = shot("now-not-ready") { NowIdle(NowIdleUi("Good morning", routes, "work", notReady = 1), NowActions(), flatMap) }
+
+    /** The landing when you're where the walk starts: when to leave is the big line (BACKLOG F43). */
+    @Test fun now_leave() = shot("now-leave") { NowIdle(NowIdleUi("Good morning", routes, "work", leave = LeaveUi(4, "7:42")), NowActions(), flatMap) }
+
+    /** A route that can't start yet: the trust line says why, in red, and the button finishes it. */
+    @Test fun now_route_problem() = shot("now-route-problem") {
+        NowIdle(NowIdleUi("Good evening", routes.map { if (it.id == "home") it.copy(problem = "Hill Ave needs a stop") else it }, "home"), NowActions(), flatMap)
+    }
+
+    /** The app was closed during a trip whose alarm is still set: the only card until it's stopped. */
+    @Test fun now_trip_on() = shot("now-trip-on") { NowIdle(NowIdleUi("Good morning", routes, "work", interruptedAlarm = "7:49"), NowActions(), flatMap) }
+
+    /** Start: the screen goes to night with "Sleep well." before the trip comes up (docs/design/lights-out.md). */
+    @Test fun lights_out() = night("lights-out") { LightsOutScreen(LandText.lightsOut("To work", listOf("Central Station", "Harbour St"))) }
+
+    /** At the stop, waiting for a bus whose next run is known: the wait is the big line. */
+    @Test fun riding_waiting() = night("riding-waiting") {
+        NowRiding(
+            TripSheetUi("Waiting for the 866", "3 min", "866 due 7:42, then 7:51", true, "Get off at Central Station. Alarm set until you're on it.", false, "I'm off this bus"),
+            {}, {}, {}, flatMap,
+        )
+    }
 
     @Test fun now_last_trip() = shot("now-last-trip") {
-        withTabs(false) {
-            NowIdle(
-                NowIdleUi(
-                    "Good evening", routes, "home",
-                    lastTrip = listOf(
-                        app.nodstop.alarm.VerdictLine("Central Station", "Rang at Central Station", "Buzzed · screen on", false),
-                        app.nodstop.alarm.VerdictLine("Harbour St", "Rang at Harbour St", "May not have buzzed: phone on Mute without access", true),
-                    ),
-                    lastSleptMs = 23 * 60_000L,
-                    rate = listOf(RateLeg(1, "Harbour St")),
+        NowIdle(
+            NowIdleUi(
+                "Good evening", routes, "home",
+                lastTrip = listOf(
+                    app.nodstop.alarm.VerdictLine("Central Station", "Rang at Central Station", "Buzzed · screen on", false),
+                    app.nodstop.alarm.VerdictLine("Harbour St", "Rang at Harbour St", "May not have buzzed: phone on Mute without access", true),
                 ),
-                NowActions(), flatMap,
-            )
-        }
+                lastSleptMs = 23 * 60_000L,
+                rate = listOf(RateLeg(1, "Harbour St")),
+            ),
+            NowActions(), flatMap,
+        )
     }
 
-    @Test fun riding() = shot("riding") { withTabs(true) { NowRiding(riding, {}, {}, {}, flatMap) } }
+    @Test fun riding() = night("riding") { NowRiding(riding, {}, {}, {}, flatMap) }
 
     /** PLAN Run 11, B3: the sheet folded to one line, for more map. */
-    @Test fun riding_collapsed() = shot("riding-collapsed") {
-        withTabs(true) {
-            NowRiding(
-                riding, {}, {}, {}, flatMap,
-                compact = CompactSheetUi("Harbour St · 6 min · alarm 7:45", false, "I'm off this bus"), expanded = false,
-            )
-        }
+    @Test fun riding_collapsed() = night("riding-collapsed") {
+        NowRiding(
+            riding, {}, {}, {}, flatMap,
+            compact = CompactSheetUi("Harbour St · 6 min · alarm 7:45", false, "I'm off this bus"), expanded = false,
+        )
     }
 
     /** Owner, 2026-11-24: the sheet pulled all the way up shows the whole journey. */
-    @Test fun riding_journey() = shot("riding-journey") {
-        withTabs(true) {
-            NowRiding(
-                riding, {}, {}, {}, flatMap, full = true,
-                journey = listOf(
-                    JourneyRowUi("Done", "Central Station", "871 from Wairau Road", JourneyRowUi.State.DONE),
-                    JourneyRowUi("~7:46", "Harbour St", "866 from Stop A · next stop", JourneyRowUi.State.NOW),
-                    JourneyRowUi("~8:12", "Hill Ave", "70 from Queen St · leaves 7:52", JourneyRowUi.State.LATER),
-                ),
-            )
-        }
+    @Test fun riding_journey() = night("riding-journey") {
+        NowRiding(
+            riding, {}, {}, {}, flatMap, full = true,
+            journey = listOf(
+                JourneyRowUi("Done", "Central Station", "871 from Wairau Road", JourneyRowUi.State.DONE),
+                JourneyRowUi("~7:46", "Harbour St", "866 from Stop A · next stop", JourneyRowUi.State.NOW),
+                JourneyRowUi("~8:12", "Hill Ave", "70 from Queen St · leaves 7:52", JourneyRowUi.State.LATER),
+            ),
+        )
     }
 
     /** PLAN Run 11, B4; Run 14: a stop tapped on the map: when it wakes you. */
-    @Test fun riding_wake() = shot("riding-wake") {
-        withTabs(true) {
-            NowRiding(riding, {}, {}, {}, flatMap, overlay = { WakeSheet(WakeSheetUi("Harbour St", Wake.Distance(400.0)), {}, {}) })
-        }
+    @Test fun riding_wake() = night("riding-wake") {
+        NowRiding(riding, {}, {}, {}, flatMap, overlay = { WakeSheet(WakeSheetUi("Harbour St", Wake.Distance(400.0)), {}, {}) })
     }
 
-    @Test fun riding_night() = shot("riding-night", dark = true) {
-        withTabs(true) { NowRiding(riding.copy(alarm = "Alarm about 22:45"), {}, {}, {}, flatMap) }
+    @Test fun gps_lost() = night("gps-lost") {
+        NowRiding(TripSheetUi("Get off at", "Harbour St", "2.9 km · 40 s ago", true, "GPS lost. Alarm at 7:44 at the latest.", true, "I'm off this bus"), {}, {}, {}, flatMap)
     }
 
-    @Test fun gps_lost() = shot("gps-lost") {
-        withTabs(true) {
-            NowRiding(TripSheetUi("Get off at", "Harbour St", "2.9 km · 40 s ago", true, "GPS lost. Alarm at 7:44 at the latest.", true, "I'm off this bus"), {}, {}, {}, flatMap)
-        }
-    }
-
-    @Test fun transfer() = shot("transfer") {
-        withTabs(true) {
-            NowRiding(TripSheetUi("Off at Central Station · next stop", "Harbour St", "Waiting for bus 2", true, "Alarm set until you're on it", false, "Skip this bus"), {}, {}, {}, flatMap)
-        }
+    @Test fun transfer() = night("transfer") {
+        NowRiding(TripSheetUi("Off at Central Station · next stop", "Harbour St", "Waiting for bus 2", true, "Alarm set until you're on it", false, "Skip this bus"), {}, {}, {}, flatMap)
     }
 
     @Test fun ring() = shot("ring", dark = true) { AlarmRing(RingTextUi("Wake up", "Harbour St in about 45 s"), 1_000, {}, holdProgress = 0.375f) }
@@ -185,13 +188,13 @@ class ScreensV2ScreenshotTest {
 
     // ---- Run 9, M5: Routes, a route, set a stop ----
 
-    @Test fun routes() = shot("routes") {
-        withTabs(false, Tab.ROUTES) {
-            RoutesList(
-                listOf(RouteRowUi("work", "To work", "2 buses · 12 rides", false), RouteRowUi("home", "From work", "Hill Ave needs a stop", true)),
-                RoutesActions(),
-            )
-        }
+    /** Routes and settings, one page behind ≡ (docs/design/lights-out.md, "No tab bar"). */
+    @Test fun menu() = shot("menu") {
+        MenuScreen(
+            listOf(RouteRowUi("work", "To work", "2 buses · 12 rides", false), RouteRowUi("home", "From work", "Hill Ave needs a stop", true)),
+            RoutesActions(),
+            SettingsUi(quiet = true, speaker = false, ask = true, contacts = "Mum, Daycare", build = "Build 64"), SettingsActions(), {},
+        )
     }
 
     @Test fun route() = shot("route") {
@@ -227,12 +230,6 @@ class ScreensV2ScreenshotTest {
             ),
             samsung = false, SetupActions(),
         )
-    }
-
-    @Test fun settings() = shot("settings") {
-        withTabs(false, Tab.SETTINGS) {
-            SettingsScreen(SettingsUi(quiet = true, speaker = false, ask = true, contacts = "Mum, Daycare", build = "Build 64"), SettingsActions())
-        }
     }
 
     // ---- Run 9, M7: the trip notification on the lock screen ----

@@ -25,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
@@ -165,48 +166,21 @@ fun ListRow(
 }
 
 /**
- * A choice you pick between, as a tile (docs/design/user-path.md, rule 2): its icon in a disc, a title, a second
- * line, and at the end what matters most, biggest ([figure], e.g. the next bus's "4 min") over a small line. Picked: the
- * tile is outlined in `fg` and its disc filled, so a tap always shows.
+ * A route to pick on the landing, as a chip (docs/design/lights-out.md, "Land"): its icon and name. Picked: filled
+ * `primary`, so a tap always shows.
  */
 @Composable
-fun ChoiceTile(
-    icon: ImageVector,
-    title: String,
-    subtitle: String?,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    subtitleDanger: Boolean = false,
-    figure: String? = null,
-    figureLine: String? = null,
-) {
+fun RouteChip(icon: ImageVector, title: String, selected: Boolean, onClick: () -> Unit) {
     val c = LocalN.current
-    val shape = RoundedCornerShape(Tokens.RADIUS_BUTTON.dp)
     Row(
-        modifier.fillMaxWidth().heightIn(min = Tokens.ROW.dp + 8.dp).clip(shape)
-            .background(if (selected) c.bg else c.fill)
-            .border(if (selected) 2.dp else 0.dp, if (selected) c.fg else c.fill, shape)
+        Modifier.heightIn(min = Tokens.TAP.dp).clip(CircleShape).background(if (selected) c.primary else c.fill)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = Tokens.SPACE_4.dp, vertical = Tokens.SPACE_3.dp),
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Tokens.SPACE_3.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(
-            Modifier.size(40.dp).clip(CircleShape).background(if (selected) c.primary else c.bg),
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, null, tint = if (selected) c.onPrimary else c.fg, modifier = Modifier.size(22.dp)) }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = NType.row, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) Text(
-                subtitle, style = NType.secondary, color = if (subtitleDanger) c.danger else c.muted,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (figure != null) Column(horizontalAlignment = Alignment.End) {
-            Text(figure, style = NType.figure, color = c.fg)
-            if (figureLine != null) Text(figureLine, style = NType.eyebrow, color = c.muted, maxLines = 1)
-        }
+        Icon(icon, null, tint = if (selected) c.onPrimary else c.fg, modifier = Modifier.size(18.dp))
+        Text(title, style = NType.secondary.copy(fontWeight = NType.button.fontWeight), color = if (selected) c.onPrimary else c.fg, maxLines = 1)
     }
 }
 
@@ -330,7 +304,7 @@ fun Sheet(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
     val shape = RoundedCornerShape(topStart = Tokens.RADIUS_SHEET.dp, topEnd = Tokens.RADIUS_SHEET.dp)
     Column(
         modifier.fillMaxWidth().shadow(16.dp, shape, ambientColor = Color.Black.copy(alpha = .12f), spotColor = Color.Black.copy(alpha = .12f))
-            .clip(shape).background(c.bg).padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 20.dp),
+            .clip(shape).background(c.bg).navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp).width(36.dp).height(5.dp).clip(CircleShape).background(c.line))
@@ -358,7 +332,12 @@ data class TripSheetUi(
     val otherWays: String? = null,
 )
 
-/** The sheet while riding: where you get off, how long, that the alarm is set, one button. */
+/**
+ * The sheet while riding, always at night (docs/design/lights-out.md, "Ride"): the live dot and where you are, the stop
+ * you get off at, then the alarm. On the bus the alarm's time is the big line and how far is a small one under it: no
+ * countdown to watch (OWNER.md, 2026-11-23, "let me sleep"). Waiting, or with GPS lost, the sheet's own figure leads.
+ * One button.
+ */
 @Composable
 fun TripSheet(
     ui: TripSheetUi, onAction: () -> Unit, modifier: Modifier = Modifier, onSkipped: () -> Unit = {},
@@ -369,6 +348,7 @@ fun TripSheet(
     onOtherWays: () -> Unit = {},
 ) {
     val c = LocalN.current
+    val asleep = ui.alarm != null && !ui.alarmDanger && !ui.figureMuted
     Sheet(modifier) {
         if (ui.skipped != null) Row(
             Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically,
@@ -378,9 +358,12 @@ fun TripSheet(
             Text(ui.skipped, style = NType.secondary.copy(fontWeight = NType.button.fontWeight), color = c.fg, modifier = Modifier.weight(1f))
             ui.skippedAction?.let { Pill(it, onSkipped) }
         }
-        Eyebrow(ui.eyebrow)
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LiveDot(size = 10.dp)
+            Text(ui.eyebrow, style = NType.eyebrow, color = c.muted)
+        }
         Text(ui.stop, style = NType.stop, color = c.fg)
-        Text(
+        if (!asleep) Text(
             ui.figure,
             style = if (ui.figureMuted) NType.body.copy(fontWeight = NType.eyebrow.fontWeight) else NType.figure,
             color = if (ui.figureMuted) c.muted else c.fg,
@@ -389,16 +372,22 @@ fun TripSheet(
             val change = onAlarm?.takeIf { !ui.alarmDanger }
             Row(
                 (if (change != null) Modifier.clickable(onClickLabel = "Change when it wakes you", onClick = change) else Modifier)
-                    .padding(top = 6.dp, bottom = 12.dp),
+                    .padding(top = if (asleep) 2.dp else 6.dp, bottom = if (asleep) 0.dp else 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(if (ui.alarmDanger) NIcons.Warn else NIcons.Bell, null, tint = if (ui.alarmDanger) c.danger else c.muted, modifier = Modifier.size(18.dp))
+                Icon(
+                    if (ui.alarmDanger) NIcons.Warn else NIcons.Bell, null,
+                    tint = when { ui.alarmDanger -> c.danger; asleep -> c.fg; else -> c.muted },
+                    modifier = Modifier.size(if (asleep) 22.dp else 18.dp),
+                )
                 Text(
-                    ui.alarm, style = if (ui.alarmDanger) NType.secondary.copy(fontWeight = NType.button.fontWeight) else NType.secondary,
-                    color = if (ui.alarmDanger) c.danger else c.muted, modifier = Modifier.weight(1f, fill = false),
+                    ui.alarm,
+                    style = when { asleep -> NType.figure; ui.alarmDanger -> NType.secondary.copy(fontWeight = NType.button.fontWeight); else -> NType.secondary },
+                    color = when { ui.alarmDanger -> c.danger; asleep -> c.fg; else -> c.muted }, modifier = Modifier.weight(1f, fill = false),
                 )
                 if (change != null) Chevron()
             }
+            if (asleep) Text(ui.figure, style = NType.secondary, color = c.muted, modifier = Modifier.padding(bottom = 12.dp))
         } else Spacer(Modifier.height(12.dp))
         ui.change?.let {
             Text(
@@ -484,39 +473,6 @@ fun HoldToStop(holdMs: Int, onDone: () -> Unit, shownProgress: Float? = null) {
             )
         }
         Text("Hold", style = NType.holdLabel, color = Color(0xFFF5F5F5))
-    }
-}
-
-// ---- navigation ----
-
-enum class Tab(val label: String) { NOW("Now"), ROUTES("Routes"), SETTINGS("Settings") }
-
-/** The three places. The active tab is `fg`; while a trip is live, Now carries the accent dot. */
-@Composable
-fun TabBar(selected: Tab, live: Boolean, onSelect: (Tab) -> Unit) {
-    val c = LocalN.current
-    Column(Modifier.fillMaxWidth().background(c.bg)) {
-        HorizontalDivider(thickness = 1.dp, color = c.line)
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp)) {
-            for (t in Tab.entries) {
-                val on = t == selected
-                val tint = if (on) c.fg else c.muted
-                Column(
-                    Modifier.weight(1f).heightIn(min = Tokens.TAP.dp)
-                        .selectable(selected = on, role = Role.Tab, onClick = { onSelect(t) }),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    Box {
-                        Icon(
-                            when (t) { Tab.NOW -> NIcons.Now; Tab.ROUTES -> NIcons.Routes; Tab.SETTINGS -> NIcons.Settings },
-                            contentDescription = null, tint = tint, modifier = Modifier.size(24.dp),
-                        )
-                        if (t == Tab.NOW && live) LiveDot(Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-1).dp))
-                    }
-                    Text(t.label, style = NType.tab, color = tint)
-                }
-            }
-        }
     }
 }
 

@@ -1,0 +1,11 @@
+[
+ {"id": "now-leave", "title": "Land: the likely trip", "note": "One big line: when to leave. One trust line. Start names the route.", "dark": false, "replaces": ["now"]},
+ {"id": "now-last-trip", "title": "Land after a ride", "note": "The morning card replaces the likely trip until Done.", "dark": false, "replaces": []},
+ {"id": "now-not-ready", "title": "Land with something to fix", "note": "The trust line turns red and says what to fix.", "dark": false, "replaces": []},
+ {"id": "lights-out", "title": "Start: lights out", "note": "Black, the live dot, Sleep well. Then the trip comes up under it, still at night.", "dark": true, "replaces": []},
+ {"id": "riding-waiting", "title": "At the stop", "note": "The wait is the big line; the stop you wake before is under it.", "dark": true, "replaces": []},
+ {"id": "riding", "title": "Asleep", "note": "Always night. The alarm's time is the big line; no countdown.", "dark": true, "replaces": ["riding", "riding-night"]},
+ {"id": "transfer", "title": "Changing buses", "note": "Same sheet: off one bus, waiting for the next.", "dark": true, "replaces": ["transfer"]},
+ {"id": "gps-lost", "title": "GPS lost", "note": "The map greys out; one red line says when it rings at the latest.", "dark": true, "replaces": ["gps-lost"]},
+ {"id": "menu", "title": "Routes and settings", "note": "One page behind ≡, instead of two tabs.", "dark": false, "replaces": ["routes", "settings"]}
+]

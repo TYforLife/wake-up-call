@@ -976,6 +976,21 @@ and the options, is `docs/design/user-path.md`. Each step is its own PR, merged 
 - [x] **P7. Setup and Settings rows**: Setup as a numbered checklist with "2 of 5 done"; Settings in three sections,
   icons in discs.
 
+## Run 18: Lights out, how the app lands and feels (owner, 2026-12-11)
+
+"Let's do another UX revamp. I like the design but not so much of user experience… dont think anything got improved.
+Change how the app feels and lands." Designed first on a canvas (four ideas, scored, iterated to "Lights out"), then
+built in one PR; the decisions and the screens are `docs/design/lights-out.md`. The ring path doesn't change.
+
+- [x] **L1. No tab bar.** Now is the one screen; Routes and settings is one page behind ≡ (and ⋯ on a trip).
+- [x] **L2. One card at a time** on the landing: a trip still on, the last trip until Done, or the likely trip.
+- [x] **L3. The likely trip**: routes as chips, one big line ("Leave in 4 min", "866 in 4 min"), one trust line, Start,
+  Other ways as a link (`LandText`).
+- [x] **L4. Lights out**: Start turns the screen black with "Sleep well." before the trip comes up.
+- [x] **L5. Riding is always at night**, and on the bus the alarm's time is the big line, not the minutes.
+- [x] **L6. Checks**: `LandTextTest`; `ArchitectureTest` keeps the tab bar out and the trip at night; the mockups in
+  `docs/design/v3/` paired with the screenshots by `compare.py`.
+
 ## Later (not for automated runs yet)
 These come after Gate C:
 - privacy explanation and onboarding before the permission screens;
