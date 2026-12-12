@@ -3,11 +3,6 @@ package app.nodstop.ui.v2
 import androidx.compose.foundation.background
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -156,13 +152,22 @@ fun NowIdle(ui: NowIdleUi, a: NowActions, map: @Composable (Modifier) -> Unit, m
                     }
                 }
             }
-            // The sheet overlaps the map by its rounded corners, as while riding.
-            Sheet(Modifier.offsetUp(28).heightIn(max = sheetMax)) {
-                when {
-                    ui.interruptedAlarm != null -> TripStillOn(ui.interruptedAlarm, a)
-                    ui.lastTrip.isNotEmpty() || ui.rate.isNotEmpty() -> AfterTripCard(ui, a)
-                    selected == null -> NoRoutes(ui, a)
-                    else -> LikelyTrip(ui, a, selected)
+            // The sheet overlaps the map by its rounded corners, as while riding. The likely trip folds to one line for
+            // more map: drag it down; drag it up or tap it to open it (owner, 2026-12-12).
+            val likely = selected.takeIf { ui.interruptedAlarm == null && ui.lastTrip.isEmpty() && ui.rate.isEmpty() }
+            var folded by rememberSaveable { mutableStateOf(false) }
+            Box(Modifier.offsetUp(28).animateContentSize()) {
+                if (likely != null && folded) CompactTripSheet(
+                    LandText.folded(likely, ui.leave, ui.notReady),
+                    { if (likely.problem != null) a.openRoute(likely.id) else a.start(likely.id) },
+                    onExpand = { folded = false }, drag = SheetDrag(up = { folded = false }),
+                ) else Sheet(Modifier.heightIn(max = sheetMax), drag = likely?.let { SheetDrag(down = { folded = true }) }) {
+                    when {
+                        ui.interruptedAlarm != null -> TripStillOn(ui.interruptedAlarm, a)
+                        ui.lastTrip.isNotEmpty() || ui.rate.isNotEmpty() -> AfterTripCard(ui, a)
+                        selected == null -> NoRoutes(ui, a)
+                        else -> LikelyTrip(ui, a, selected)
+                    }
                 }
             }
         }
@@ -342,40 +347,32 @@ fun NowRiding(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 44.dp),
             )
         }
-        // Drag the sheet down to fold it, up to open it (PLAN B3).
-        val threshold = with(LocalDensity.current) { 24.dp.toPx() }
-        var dragged by remember { mutableFloatStateOf(0f) }
-        val drag = Modifier.draggable(
-            rememberDraggableState { dragged += it }, Orientation.Vertical,
-            onDragStarted = { dragged = 0f },
-            // Up: folded → the sheet → the whole journey. Down: back the same way (owner, 2026-11-24).
-            onDragStopped = {
-                when {
-                    dragged < -threshold && !expanded -> onExpandedChange(true)
-                    dragged < -threshold && journey != null -> onFullChange(true)
-                    dragged > threshold && full -> onFullChange(false)
-                    dragged > threshold -> onExpandedChange(false)
-                }
-            },
+        // Drag the sheet down to fold it, up to open it (PLAN B3). Up: folded → the sheet → the whole journey. Down:
+        // back the same way (owner, 2026-11-24).
+        val drag = SheetDrag(
+            up = { if (!expanded) onExpandedChange(true) else if (journey != null) onFullChange(true) },
+            down = { if (full) onFullChange(false) else onExpandedChange(false) },
         )
         // The sheet overlaps the map by its rounded corners.
-        Box(Modifier.offsetUp(28).animateContentSize().then(drag)) {
+        Box(Modifier.offsetUp(28).animateContentSize()) {
             when {
                 overlay != null -> overlay()
                 // Started past a stop: the full sheet, so it's seen (BACKLOG 5).
-                expanded || compact == null || sheet.skipped != null ->
-                    TripSheet(sheet, onAction, onSkipped = onSkipped, journey = journey?.takeIf { full && expanded }, onAlarm = onAlarm, onOtherWays = onOtherWays)
-                else -> CompactTripSheet(compact, onAction, onExpand = { onExpandedChange(true) })
+                expanded || compact == null || sheet.skipped != null -> TripSheet(
+                    sheet, onAction, onSkipped = onSkipped, journey = journey?.takeIf { full && expanded }, onAlarm = onAlarm,
+                    onOtherWays = onOtherWays, drag = drag,
+                )
+                else -> CompactTripSheet(compact, onAction, onExpand = { onExpandedChange(true) }, drag = drag)
             }
         }
     }
 }
 
-/** The trip sheet folded to one line: where, when, the alarm, and I'm off this bus. Tap to open it. */
+/** A sheet folded to one line: on a trip, where, when, the alarm and I'm off this bus; on the landing, the route and Start. Tap to open it. */
 @Composable
-fun CompactTripSheet(ui: CompactSheetUi, onAction: () -> Unit, onExpand: () -> Unit, modifier: Modifier = Modifier) {
+fun CompactTripSheet(ui: CompactSheetUi, onAction: () -> Unit, onExpand: () -> Unit, modifier: Modifier = Modifier, drag: SheetDrag? = null) {
     val c = LocalN.current
-    Sheet(modifier.clickable(onClickLabel = "Show more", onClick = onExpand)) {
+    Sheet(modifier.clickable(onClickLabel = "Show more", onClick = onExpand), drag) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (ui.danger) Icon(NIcons.Warn, null, tint = c.danger)
             Text(

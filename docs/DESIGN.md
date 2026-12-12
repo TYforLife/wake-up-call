@@ -639,7 +639,10 @@ only by Debug → Learn spike, `docs/LEARN.md`), `RECEIVE_BOOT_COMPLETED` (a tri
 restart), `INTERNET` (Google's map, PLAN Run 16: Google sees roughly which area you're looking at, and its Maps SDK sends Google
 device and crash data and a pseudonymous ID of its own; and, only when you paste or share a `maps.app.goo.gl` short
 link, that link is sent to Google to open it: `ShortLinks` follows its redirects to Google hosts over https only, PLAN
-Run 12. Google's content is never shown on another map, Maps Platform Terms 3.2.3(e)).
+Run 12. Google's content is never shown on another map, Maps Platform Terms 3.2.3(e)). `ACCESS_NETWORK_STATE`: a map that hasn't
+loaded after 10 s says "No signal, so no map yet" when Android sees no working network, else that Google's map didn't
+load; the debug build names what to check (the key's Android app restriction, Maps SDK for Android, billing;
+`MapText`). The ring never needs the map.
 
 ### Screens
 
@@ -696,6 +699,10 @@ screen of a first run opens with the icon and the name instead of Back, and one 
     week's alarms.
   - A sheet over the map (at most about three quarters of the screen) holding **one card at a time**, in this order:
     a trip still on, the last trip until Done, the likely trip.
+  - The likely trip **folds to one line** for more map, as on a trip: drag it down; drag it up or tap it to open it.
+    Folded: "To work · 866 in 4 min" with **Start** (`LandText.folded`); a problem in red in its place, with
+    **Finish** for a route that can't start. A sheet shows the grab handle only when it drags (`Sheet`'s `SheetDrag`,
+    `SheetDragTest`): the other cards, Set a stop and the wake sheet have none.
   - **A trip still on**: a trip whose app was closed while its alarm is still set: the live dot, "A trip is still on",
     "Alarm at 7:49", and **Stop trip** (confirmed).
   - **The likely trip** (`LandText`):

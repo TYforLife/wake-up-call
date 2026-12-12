@@ -396,4 +396,11 @@ class TextsTest {
         assertEquals("How was the timing at Harbour St?", AfterTripText.rate("Harbour St"))
         assertEquals(listOf("too_early", "good", "too_late"), AfterTripText.RATINGS.map { it.second }, "what the trip log keeps")
     }
+
+    @Test
+    fun `a map that didn't load says whether it's the signal or Google`() {
+        assertEquals("No signal, so no map yet. Your alarm doesn't need it.", MapText.failed(online = false, debug = true))
+        assertEquals("Google's map didn't load. Your alarm doesn't need it.", MapText.failed(online = true, debug = false))
+        assertTrue("Maps key" in MapText.failed(online = true, debug = true), "the owner's build names what to check")
+    }
 }
