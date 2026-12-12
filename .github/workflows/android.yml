@@ -118,8 +118,8 @@ jobs:
           f=app/build/test-results/testDebugUnitTest/TEST-app.nodstop.data.RealWalkTest.xml
           if [ -f "$f" ]; then sed -n '/<system-out>/,/<\/system-out>/p' "$f"; else echo "no walking results"; fi
           python3 tools/walk_reference.py --explain app/build/footpaths/disagree.tsv || true
-      - name: Ring path and the app opening, on the JVM (PLAN Run 10, A2; docs/BUGS.md; a failure blocks the merge)
-        run: ./gradlew :app:testDebugUnitTest -Pscreenshots --tests '*RingPathTest' --tests '*LaunchTest' --console=plain
+      - name: Ring path, the app opening and sheets that drag, on the JVM (PLAN Run 10, A2; docs/BUGS.md; a failure blocks the merge)
+        run: ./gradlew :app:testDebugUnitTest -Pscreenshots --tests '*RingPathTest' --tests '*LaunchTest' --tests '*SheetDragTest' --console=plain
       - name: Screenshots (PLAN U0; never blocks the APK)
         id: shots
         continue-on-error: true
