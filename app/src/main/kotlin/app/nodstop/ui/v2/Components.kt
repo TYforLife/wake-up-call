@@ -9,6 +9,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -297,17 +305,43 @@ fun Hint(text: String, modifier: Modifier = Modifier, center: Boolean = false) {
     )
 }
 
-/** The sheet over the map: rounded top, a grab handle, the screen's words. */
+/** What dragging a sheet does: [up] or [down] runs when a drag of at least [SHEET_DRAG_DP] ends that way. */
+class SheetDrag(val up: (() -> Unit)? = null, val down: (() -> Unit)? = null)
+
+/** How far a sheet must be dragged to fold or open (PLAN Run 11, B3). */
+const val SHEET_DRAG_DP = 24
+
+/** The grab handle's test tag: a sheet shows one only when it drags. */
+const val SHEET_HANDLE = "sheet-handle"
+
+/**
+ * The sheet over the map: rounded top and the screen's words. With [drag], the grab handle, and the whole sheet
+ * drags (owner, 2026-12-12: a handle that doesn't drag is a broken promise). Without, the same space and no handle.
+ */
 @Composable
-fun Sheet(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun Sheet(modifier: Modifier = Modifier, drag: SheetDrag? = null, content: @Composable ColumnScope.() -> Unit) {
     val c = LocalN.current
     val shape = RoundedCornerShape(topStart = Tokens.RADIUS_SHEET.dp, topEnd = Tokens.RADIUS_SHEET.dp)
+    val threshold = with(LocalDensity.current) { SHEET_DRAG_DP.dp.toPx() }
+    var dragged by remember { mutableFloatStateOf(0f) }
+    val state = rememberDraggableState { dragged += it }
+    val drags = if (drag == null) Modifier else Modifier.draggable(
+        state, Orientation.Vertical,
+        onDragStarted = { dragged = 0f },
+        onDragStopped = {
+            when {
+                dragged <= -threshold -> drag.up?.invoke()
+                dragged >= threshold -> drag.down?.invoke()
+            }
+        },
+    )
     Column(
         modifier.fillMaxWidth().shadow(16.dp, shape, ambientColor = Color.Black.copy(alpha = .12f), spotColor = Color.Black.copy(alpha = .12f))
-            .clip(shape).background(c.bg).navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 20.dp),
+            .clip(shape).background(c.bg).then(drags).navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp).width(36.dp).height(5.dp).clip(CircleShape).background(c.line))
+        val handle = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp).width(36.dp).height(5.dp)
+        if (drag != null) Box(handle.clip(CircleShape).background(c.line).testTag(SHEET_HANDLE)) else Spacer(handle)
         content()
     }
 }
@@ -346,10 +380,11 @@ fun TripSheet(
     /** Tapping the alarm line: change when this stop wakes you, one tap from where you are (ideas round 2). */
     onAlarm: (() -> Unit)? = null,
     onOtherWays: () -> Unit = {},
+    drag: SheetDrag? = null,
 ) {
     val c = LocalN.current
     val asleep = ui.alarm != null && !ui.alarmDanger && !ui.figureMuted
-    Sheet(modifier) {
+    Sheet(modifier, drag) {
         if (ui.skipped != null) Row(
             Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),

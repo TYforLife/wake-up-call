@@ -9,7 +9,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -80,5 +83,24 @@ class SheetDragTest {
 
         up(line)
         rule.onNodeWithText(line).assertDoesNotExist()
+    }
+
+    @Test
+    fun `only a sheet that drags shows a handle`() {
+        var card by mutableStateOf("likely")
+        rule.setContent {
+            NodstopV2Theme {
+                when (card) {
+                    "likely" -> NowIdle(NowIdleUi("Good morning", routes, "work"), NowActions(), flatMap)
+                    "after" -> NowIdle(NowIdleUi("Good morning", routes, "work", rate = listOf(RateLeg(0, "Harbour St"))), NowActions(), flatMap)
+                    else -> WakeSheet(WakeSheetUi("Harbour St", app.nodstop.engine.Wake.Time(45.0)), {}, {})
+                }
+            }
+        }
+        rule.onNodeWithTag(SHEET_HANDLE).assertExists()
+        card = "after"
+        rule.onAllNodesWithTag(SHEET_HANDLE).assertCountEquals(0)
+        card = "wake"
+        rule.onAllNodesWithTag(SHEET_HANDLE).assertCountEquals(0)
     }
 }

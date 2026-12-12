@@ -6,4 +6,5 @@ One row per bug, newest first. The last column names the checks as `TestClass` o
 
 | Date | What Tae saw | Cause | Check |
 | --- | --- | --- | --- |
+| 2026-12-12 | "the drag handle in the middle of this screen doesn't work" (the landing) | Every sheet drew a grab handle, but only the trip's sheet dragged: the landing's (Run 18), Set a stop's and the wake sheet's did nothing. A sheet now draws its handle only when it is given a drag, and the landing's likely trip folds to one line. | `SheetDragTest` |
 | 2026-12-11 | "After update the app doesn't open..." (found while reproducing it in CI) | Each map built its marks while being drawn the first time, before Google's map had started, and Google throws on a mark made that early. Marks are now made on first use, which is only once the map has started. | `LaunchTest.the app opens on Now` |

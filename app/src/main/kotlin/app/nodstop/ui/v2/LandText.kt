@@ -59,6 +59,19 @@ object LandText {
     /** "Central Station, then Harbour St": each stop that wakes you, in order. */
     fun stops(names: List<String>): String = names.map { it.ifBlank { "your stop" } }.ifEmpty { listOf("your stop") }.joinToString(", then ")
 
+    /**
+     * The likely trip folded to one line (owner, 2026-12-12), with Start, or Finish for a route that can't start:
+     * "To work · 866 in 4 min"; a problem in red in place of the time ("From work · Hill Ave needs a stop").
+     */
+    fun folded(r: RouteOption, leave: LeaveUi?, notReady: Int): CompactSheetUi {
+        val trust = trust(r, notReady, null)
+        val problem = trust.kind == Trust.Kind.PROBLEM
+        val what = if (problem) trust.text else hero(r, leave).big
+        return CompactSheetUi(
+            if (what == r.title) r.title else "${r.title} · $what", problem, if (r.problem != null) "Finish" else "Start",
+        )
+    }
+
     /** The primary button: start the route, or open it when it can't start yet. */
     fun button(r: RouteOption): String = if (r.problem != null) "Finish ${r.title}" else "Start ${r.title}"
 
