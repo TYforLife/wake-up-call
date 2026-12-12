@@ -1,6 +1,8 @@
 package app.nodstop.map
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -29,8 +31,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import app.nodstop.BuildConfig
 import app.nodstop.R
 import app.nodstop.engine.LatLng
+import app.nodstop.ui.v2.MapText
 import app.nodstop.ui.v2.NColors
 import app.nodstop.ui.v2.NIcons
 import app.nodstop.engine.Mode
@@ -84,8 +88,9 @@ internal fun SleepersMap(
     onMapLoaded: () -> Unit = {},
     content: @Composable @GoogleMapComposable () -> Unit = {},
 ) {
-    // A map that never loads says why it might not have (review list #23): when Google's trial ends or the key is
-    // refused, every map goes blank. The ring never needs the map.
+    // A map that never loads says why it might not have (review list #23, [MapText]): when Google's trial ends or the
+    // key is refused, every map goes blank. The ring never needs the map.
+    val ctx = LocalContext.current
     var loaded by remember { mutableStateOf(false) }
     var waited by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(MAP_LOAD_WAIT_MS); waited = true }
@@ -107,12 +112,18 @@ internal fun SleepersMap(
             content = content,
         )
         if (waited && !loaded) Text(
-            "Map didn't load. No signal, or the Maps key or Google billing needs a look.",
+            MapText.failed(online(ctx), BuildConfig.DEBUG),
             style = MaterialTheme.typography.bodySmall, color = ComposeColor.White,
             modifier = Modifier.align(Alignment.Center).padding(24.dp)
                 .background(ComposeColor(0xCC000000), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
         )
     }
+}
+
+/** Whether the phone has a network that reaches the internet, as Android checked it. */
+private fun online(ctx: Context): Boolean {
+    val cm = ctx.getSystemService(ConnectivityManager::class.java) ?: return false
+    return cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
 }
 
 /** How long a map may take to load before it says it didn't. */

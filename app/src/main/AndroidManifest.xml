@@ -3,6 +3,8 @@
 
     <!-- Google's map, footpaths for walks, AT's timetable and live buses (DESIGN §5 Permissions). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- A map that didn't load says whether the phone is offline (MapText). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

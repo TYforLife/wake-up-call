@@ -121,3 +121,4 @@ sent anywhere." DESIGN §10 W1–W6, enforced by `NotifyIsolationTest`.
 - `POST_PROMOTED_NOTIFICATIONS`: the Android 16 Live Update.
 - `MODIFY_AUDIO_SETTINGS`: the earbuds' volume during the ring.
 - `WAKE_LOCK`, `VIBRATE`, `POST_NOTIFICATIONS`, `INTERNET`.
+- `ACCESS_NETWORK_STATE`: a map that didn't load says whether the phone is offline.

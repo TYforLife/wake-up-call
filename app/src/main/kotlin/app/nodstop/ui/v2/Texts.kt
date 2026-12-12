@@ -332,6 +332,18 @@ object AwakeText {
     }
 }
 
+/**
+ * A map that didn't load says why it might not have (review list #23; owner, 2026-12-12). The ring never needs the
+ * map. With no signal, that; online, Google refused it: the debug build, the one the owner tests, names what to check.
+ */
+object MapText {
+    fun failed(online: Boolean, debug: Boolean): String = when {
+        !online -> "No signal, so no map yet. Your alarm doesn't need it."
+        debug -> "Google refused the map. Check the Maps key's Android app restriction, Maps SDK for Android and billing."
+        else -> "Google's map didn't load. Your alarm doesn't need it."
+    }
+}
+
 /** Good morning / afternoon / evening, by the hour. */
 object Greeting {
     fun of(hour: Int) = when (hour) {
